@@ -1482,26 +1482,16 @@
       "2027-12-29",
       "2027-12-30"
     ],
-    "generatedAt": "2026-11-27T15:29:58.617Z",
+    "generatedAt": "2026-11-27T15:29:42.967Z",
     "futureSessionPolicy": "依目前公告交易日；臨時休市可能變更",
     "sourceSha256": "79b9c509a48ecb746e7936fda5aa1a956283a90368a7a7d1f1e1b53799e23787",
     "historicalSource": "https://www.twse.com.tw/exchangeReport/FMTQIK",
-    "historicalSnapshotHash": "38ff723d83170622e4886f7b1746171127f2484842a36f2d446ee89df2da0922",
-    "end": "2026-11-27",
-    "independentIndexCalendar": true
+    "historicalSnapshotHash": "38ff723d83170622e4886f7b1746171127f2484842a36f2d446ee89df2da0922"
   },
   "sourceReceipt": {
     "url": "https://vip-6-market-api.liu060703.workers.dev/?market=TAIEX",
     "officialRecovery": null,
-    "retrievedAt": "2026-11-27T15:29:58.617Z",
-    "sha256": "d62e80e3a528e822fc148ecfed3fb1eb146c1a32600197a736f113a2f15dc20e",
-    "officialChecks": [
-      {
-        "month": "2026-11",
-        "url": "https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=20261101",
-        "sha256": "6fe4676f567f94625446768efb176d425a749a67b4294147f692a481323827bb"
-      }
-    ],
-    "expectedCompletedDate": "2026-11-27"
+    "retrievedAt": "2026-11-27T15:29:42.967Z",
+    "sha256": "d62e80e3a528e822fc148ecfed3fb1eb146c1a32600197a736f113a2f15dc20e"
   }
 }
