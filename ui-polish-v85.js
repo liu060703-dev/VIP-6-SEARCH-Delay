@@ -9,10 +9,7 @@ try{
   {label:'大盤',selector:'.market-shortcut',tab:'market',fallback:'upMarket'},
   {label:'主升',selector:'.momentum-shortcut',tab:'filters',filter:'momentum',fallback:'upMomentum'},
   {label:'當沖',selector:'.daytrade-shortcut',tab:'filters',filter:'daytrade',fallback:'upDaytrade'},
-  {label:'飆股',selector:'#strongStockShortcut',tab:'filters',filter:'strong'},
-  {label:'寶塔線',selector:'#towerGoldPanel',tab:'filters',filter:'tower'},
-  {label:'餐廳',selector:'#restaurantPanel',tab:'filters',filter:'restaurant'},
-  {label:'結構',selector:'#structurePanel',tab:'filters',filter:'structure'}
+  {label:'飆股',selector:'#strongStockShortcut',tab:'filters',filter:'strong'}
  ];
  const noteStates=new WeakMap(),exportStates=new WeakMap(),versionNodes=new WeakSet(),observedRoots=new WeakSet();
  const exportSelector='.momentum-image-actions,.daytrade-image-actions,.strong-stock-image-actions';
@@ -98,7 +95,7 @@ try{
  const pending=new Set();
  const schedule=safe(scope=>{pending.add(scope);if(frame)return;frame=requestAnimationFrame(safe(()=>{frame=0;for(const host of pending)if(host.isConnected)enhance(host);pending.clear();}));});
  function watchResults(){
-  for(const selector of ['#momentumResult','#dayTradeResult','#marketResult','#result','#strongStockResult','#towerGoldPanel','#restaurantPanel','#structurePanel']){
+  for(const selector of ['#momentumResult','#dayTradeResult','#marketResult','#result','#strongStockResult']){
    const host=query(selector);if(!host||observedRoots.has(host))continue;observedRoots.add(host);
    // Observe content changes only. Our own class/ARIA updates cannot retrigger this observer.
    new MutationObserver(safe(records=>{if(records.some(r=>r.type==='characterData'||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1||n.nodeType===3)))schedule(host);})).observe(host,{childList:true,subtree:true,characterData:true});

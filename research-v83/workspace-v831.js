@@ -6,10 +6,7 @@ const $=id=>doc.getElementById(id),el=(tag,cls,txt)=>{const e=doc.createElement(
 const filters=[
  {key:'momentum',label:'① 主升段'},
  {key:'daytrade',label:'② 明日當沖'},
- {key:'strong',label:'③ 強勢飆股'},
- {key:'tower',label:'④ 寶塔線'},
- {key:'restaurant',label:'⑤ 餐廳量價'},
- {key:'structure',label:'⑥ 結構反轉'}
+ {key:'strong',label:'③ 強勢飆股'}
 ];
 let currentTab='stock',currentFilter='momentum',lastFocus=null,openMode=null,observedCode='';
 let tabs=[],filterButtons=[];
@@ -100,7 +97,6 @@ function select(tab,filter){
  setHidden($('workspaceFilterPicker'),tab!=='filters');
  $('workspaceTabIntroduction').textContent=tab==='stock'?'輸入股票代號或名稱，完成查詢後即可查看研究、下載或分享圖片報告。':tab==='market'?'保留原本大盤行情與趨勢研究，僅顯示大盤相關入口。':'一次顯示一套選股工具；候選排行、停止及圖片匯出均保留。';
  if(tab==='stock')renderSummary();
- if(tab==='filters'&&currentFilter==='tower')$('towerGoldPanel')?.scrollIntoView({block:'nearest'});
 }
 function heading(title){const div=el('div','workspace-v831-header');div.append(el('span','workspace-v831-title',title),el('span','workspace-v831-version',(root.ShitouReleaseV50?.displayCode||'V8.8')+'｜研究工作台'));return div;}
 function build(){
@@ -115,14 +111,12 @@ function build(){
  }
  tabRow.addEventListener('keydown',event=>{if(event.key!=='ArrowRight'&&event.key!=='ArrowLeft')return;event.preventDefault();const idx=tabs.findIndex(b=>b.dataset.target===currentTab),shift=event.key==='ArrowRight'?1:-1,next=tabs[(idx+tabs.length+shift)%tabs.length];select(next.dataset.target);next.focus();});
  nav.append(tabRow);
- const picker=el('div','workspace-v831-filter-tabs');picker.id='workspaceFilterPicker';picker.setAttribute('role','group');picker.setAttribute('aria-label','六套選股策略');
+ const picker=el('div','workspace-v831-filter-tabs');picker.id='workspaceFilterPicker';picker.setAttribute('role','group');picker.setAttribute('aria-label','三套選股策略');
  for(const f of filters){const b=el('button','workspace-v831-filter',f.label);b.type='button';b.dataset.filter=f.key;b.addEventListener('click',()=>select('filters',f.key));filterButtons.push(b);picker.append(b);}
  nav.append(picker);
  const intro=el('p','workspace-v831-intro');intro.id='workspaceTabIntroduction';nav.append(intro);
  const advanced=el('details','workspace-v831-advanced'),summary=el('summary',null,'進階工具及版本資訊'),details=el('div','workspace-v831-advanced-content');
  const source=doc.querySelector('.header .version-pill');if(source)details.append(el('div',null,source.textContent||''));
- const tower=el('a',null,'前往寶塔線點金術');tower.href='#towerGoldPanel';tower.addEventListener('click',event=>{event.preventDefault();select('filters','tower');$('towerGoldPanel')?.scrollIntoView({block:'start'});});
- details.append(tower);
  const extra=el('button',null,'顯示策略研究附層與量價研究工具');extra.type='button';extra.id='workspaceAdvancedResearchToggle';
  extra.setAttribute('aria-pressed','false');
  extra.addEventListener('click',()=>{const on=doc.body.dataset.workspaceAdvancedV831!=='true';doc.body.dataset.workspaceAdvancedV831=String(on);extra.setAttribute('aria-pressed',String(on));extra.textContent=on?'隱藏策略研究附層與量價研究工具':'顯示策略研究附層與量價研究工具';if(on)select('filters');});
@@ -161,7 +155,6 @@ function build(){
  search?.addEventListener('click',onSearchStart,true);
  if(search)new MutationObserver(()=>renderSummary()).observe(search,{attributes:true,attributeFilter:['disabled']});
  input?.addEventListener('keydown',e=>{if(e.key==='Enter')onSearchStart();},true);
- const shortcut=$('towerGoldShortcut');shortcut?.addEventListener('click',e=>{e.preventDefault();select('filters','tower');$('towerGoldPanel')?.scrollIntoView({block:'start'});});
  doc.body.classList.add('workspace-v831');
  select('stock');
  renderSummary();
