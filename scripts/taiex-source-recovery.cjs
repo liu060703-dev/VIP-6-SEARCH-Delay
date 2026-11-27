@@ -1,6 +1,6 @@
 'use strict';
 // Same official URLs, parsers, completed-day filter and report builder as the Worker.
-const WORKER='https://shitou-taiwanmarket-api.d318426.workers.dev/?market=TAIEX';
+const WORKER='https://vip-6-market-api.liu060703.workers.dev/?market=TAIEX';
 async function json(url,{fetcher=fetch}={}){
  const r=await fetcher(url,{signal:AbortSignal.timeout(60000),headers:{Accept:'application/json'}});if(!r.ok)throw Error(new URL(url).host+' HTTP '+r.status);
  const text=await r.text();if(/^\s*</.test(text))throw Error('TEMPORARY_NON_JSON '+new URL(url).host+' returned an HTML error page');

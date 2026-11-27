@@ -8,7 +8,7 @@ const filters=[
  {key:'daytrade',label:'② 明日當沖'},
  {key:'strong',label:'③ 強勢飆股'}
 ];
-let currentTab='stock',currentFilter='momentum',lastFocus=null,openMode=null,observedCode='';
+let currentTab='market',currentFilter='momentum',lastFocus=null,openMode=null,observedCode='';
 let tabs=[],filterButtons=[];
 function setHidden(elm,flag){if(elm&&elm.hidden!==!!flag)elm.hidden=!!flag;}
 function completeStock(){
@@ -56,11 +56,7 @@ function renderSummary(){
  $('workspaceStockName').textContent=name+'（'+code+'）';
  $('workspaceStockDate').textContent='行情基準：'+String(report.closeDate)+'｜收盤 '+(Number.isFinite(Number(report.close))?Number(report.close)+' 元':'待核對');
  $('workspaceStockRisk').textContent=riskDescription(a,report);
- const hasResearch=!!(a&&$('researchStock')?.querySelector('.research-stock-card'));
- $('workspaceFourReportButton').disabled=!hasResearch;
- $('workspaceFourReportButton').textContent=a?.limitedHistory?'查看已核驗行情觀察':'查看四策略研究報告';
- $('workspaceFourReportButton').title=hasResearch?'直接查看已產生的四策略研究，不重新計算':'研究報告尚未就緒，先查看原始技術報告';
- $('workspaceStockHelp').textContent=a?.limitedHistory?'已備妥核驗行情與可計算的短期數據；完整策略與交易價位仍有資料限制。':hasResearch?'研究報告已備妥。按鈕只開啟既有內容，不會重新查詢或計算。':'已保留原始個股技術報告；四策略研究尚未完成載入。';
+ $('workspaceStockHelp').textContent='已保留完整個股技術明細。點擊按鈕直接檢視既有分析內容，不會重新查詢或計算。';
  const nextCode=code+'|'+report.closeDate,newResult=observedCode!==nextCode;observedCode=nextCode;
  if(newResult&&currentTab==='stock'&&!openMode)$('stockReportActionsPanel')?.scrollIntoView({block:'start',behavior:root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth'});
 }
@@ -95,43 +91,22 @@ function select(tab,filter){
  for(const b of tabs){const yes=b.dataset.target===tab;b.setAttribute('aria-selected',String(yes));b.tabIndex=yes?0:-1;}
  for(const b of filterButtons)b.setAttribute('aria-pressed',String(b.dataset.filter===currentFilter));
  setHidden($('workspaceFilterPicker'),tab!=='filters');
- $('workspaceTabIntroduction').textContent=tab==='stock'?'輸入股票代號或名稱，完成查詢後即可查看研究、下載或分享圖片報告。':tab==='market'?'保留原本大盤行情與趨勢研究，僅顯示大盤相關入口。':'一次顯示一套選股工具；候選排行、停止及圖片匯出均保留。';
+ const introEl=$('workspaceTabIntroduction');
+ if(introEl)introEl.textContent=tab==='stock'?'輸入股票代號或名稱，完成查詢後即可查看研究、下載或分享圖片報告。':tab==='market'?'保留原本大盤行情與趨勢研究，僅顯示大盤相關入口。':'一次顯示一套選股工具；候選排行、停止及圖片匯出均保留。';
  if(tab==='stock')renderSummary();
 }
-function heading(title){const div=el('div','workspace-v831-header');div.append(el('span','workspace-v831-title',title),el('span','workspace-v831-version',(root.ShitouReleaseV50?.displayCode||'V8.8')+'｜研究工作台'));return div;}
 function build(){
  const main=doc.querySelector('main.container'),first=main?.querySelector(':scope > section.panel');
- if(!first||$('workspaceV831'))return;
+ if(!first||$('workspaceStockSummary'))return;
  first.id='workspaceSearchPanel';
- const nav=el('section');nav.id='workspaceV831';nav.setAttribute('aria-label','石頭少爺功能分頁');
- nav.append(heading('研究工作台'));
- const tabRow=el('div','workspace-v831-tabs');tabRow.setAttribute('role','tablist');tabRow.setAttribute('aria-label','研究分類');
- for(const [key,label] of [['stock','🔎 個股查詢'],['market','📈 大盤研究'],['filters','🚀 策略選股']]){
-  const b=el('button','workspace-v831-tab',label);b.type='button';b.dataset.target=key;b.id='workspaceTab'+key;b.setAttribute('role','tab');b.setAttribute('aria-controls','workspaceSearchPanel');b.addEventListener('click',()=>select(key));tabs.push(b);tabRow.append(b);
- }
- tabRow.addEventListener('keydown',event=>{if(event.key!=='ArrowRight'&&event.key!=='ArrowLeft')return;event.preventDefault();const idx=tabs.findIndex(b=>b.dataset.target===currentTab),shift=event.key==='ArrowRight'?1:-1,next=tabs[(idx+tabs.length+shift)%tabs.length];select(next.dataset.target);next.focus();});
- nav.append(tabRow);
- const picker=el('div','workspace-v831-filter-tabs');picker.id='workspaceFilterPicker';picker.setAttribute('role','group');picker.setAttribute('aria-label','三套選股策略');
- for(const f of filters){const b=el('button','workspace-v831-filter',f.label);b.type='button';b.dataset.filter=f.key;b.addEventListener('click',()=>select('filters',f.key));filterButtons.push(b);picker.append(b);}
- nav.append(picker);
- const intro=el('p','workspace-v831-intro');intro.id='workspaceTabIntroduction';nav.append(intro);
- const advanced=el('details','workspace-v831-advanced'),summary=el('summary',null,'進階工具及版本資訊'),details=el('div','workspace-v831-advanced-content');
- const source=doc.querySelector('.header .version-pill');if(source)details.append(el('div',null,source.textContent||''));
- const extra=el('button',null,'顯示策略研究附層與量價研究工具');extra.type='button';extra.id='workspaceAdvancedResearchToggle';
- extra.setAttribute('aria-pressed','false');
- extra.addEventListener('click',()=>{const on=doc.body.dataset.workspaceAdvancedV831!=='true';doc.body.dataset.workspaceAdvancedV831=String(on);extra.setAttribute('aria-pressed',String(on));extra.textContent=on?'隱藏策略研究附層與量價研究工具':'顯示策略研究附層與量價研究工具';if(on)select('filters');});
- details.append(extra);
- const theme=el('button',null,'切換日間／夜間模式');theme.type='button';theme.addEventListener('click',()=>$('themeToggleButton')?.click());details.append(theme);
- advanced.append(summary,details);nav.append(advanced);
- main.insertBefore(nav,first);
  const card=el('section');card.id='workspaceStockSummary';card.hidden=true;card.setAttribute('aria-label','個股查詢結果精簡摘要');
  const stockName=el('div','workspace-stock-name');stockName.id='workspaceStockName';
  const date=el('div','workspace-stock-date');date.id='workspaceStockDate';
  const risk=el('div','workspace-stock-risk');risk.id='workspaceStockRisk';risk.setAttribute('role','status');
- const actions=el('div','workspace-stock-actions'),four=el('button',null,'查看四策略研究報告'),full=el('button','workspace-secondary','查看完整個股技術明細');
- four.id='workspaceFourReportButton';full.id='workspaceFullReportButton';
- four.type=full.type='button';four.addEventListener('click',()=>openReport('four'));full.addEventListener('click',()=>openReport('full'));
- actions.append(four,full);const help=el('p','workspace-stock-help');help.id='workspaceStockHelp';
+ const actions=el('div','workspace-stock-actions'),full=el('button','workspace-secondary','查看完整個股技術明細');
+ full.id='workspaceFullReportButton';
+ full.type='button';full.addEventListener('click',()=>openReport('full'));
+ actions.append(full);const help=el('p','workspace-stock-help');help.id='workspaceStockHelp';
  card.append(stockName,date,risk,actions,help);
  const actionSlot=el('div');actionSlot.id='workspaceStockActionsSlot';first.after(actionSlot);actionSlot.after(card);
  const exportPanel=$('stockReportActionsPanel');if(exportPanel){
@@ -156,7 +131,7 @@ function build(){
  if(search)new MutationObserver(()=>renderSummary()).observe(search,{attributes:true,attributeFilter:['disabled']});
  input?.addEventListener('keydown',e=>{if(e.key==='Enter')onSearchStart();},true);
  doc.body.classList.add('workspace-v831');
- select('stock');
+ select('market');
  renderSummary();
 }
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',build,{once:true});else build();

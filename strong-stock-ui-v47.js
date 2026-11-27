@@ -228,7 +228,7 @@
       const bundle=await loadDayTradeMarketBundleV377736();
       const meta=bundle.meta||{},market=F.validateMarket(meta,bundle.snapshotRows,new Date());
       if(!market.ok)throw new Error(`${market.reason}${marketDateDiagnostic(meta)}｜本次未進行選股；請等待官方資料更新並確認 Market Worker 已同步後重試。`);
-      const pool=marketPool(bundle,limit?.value||'140'),total=pool.deep.length;
+      const pool=marketPool(bundle,limit?.value||'all'),total=pool.deep.length;
       if(!total)throw new Error('無有效深度分析範圍；請檢查市場及產業資料');
       const health=root.ShitouDeepScanHealthV1;
       if(!health)throw new Error('DEEP_SCAN 健康檢查模組未載入，停止全市場掃描');

@@ -1191,7 +1191,13 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
   <div class="container">
 
-    <h1><span class="ui-brand-mark">🪨</span> 石頭少爺 Agent <span class="ui-release-short">V8.8</span></h1>
+    <h1>
+      <span class="ui-brand-mark">🪨</span> 石頭少爺 Agent
+      <span class="header-right-tools">
+        <span class="ui-release-short">V8.8</span>
+        <button id="themeToggleButton" class="header-theme-btn" type="button" onclick="toggleDarkMode()" aria-pressed="false" title="切換日間／夜間介面">🌙 夜間模式</button>
+      </span>
+    </h1>
 
     <p>盤後個股判讀＋大盤／產業／個股強弱＋三盤量價波段＋主升段／當沖風險確認</p>
 
@@ -1219,46 +1225,22 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
     <div class="quick-actions">
       <button id="clearInputButton" class="mini-btn" type="button" onclick="clearStockInput()" title="清除股票輸入欄位">✕ 清除輸入</button>
-      <button id="themeToggleButton" class="mini-btn" type="button" onclick="toggleDarkMode()" aria-pressed="false" title="切換日間／夜間介面">🌙 夜間模式</button>
       <button id="reloadPageButton" class="mini-btn" type="button" onclick="reloadPage()" title="重新整理目前頁面（類似 F5）">🔄 重新整理</button>
-      <button id="stockSimpleAnalysisButton" class="mini-btn" type="button" title="產生無浮水印個股精簡分析圖片">Ai模擬明日走勢圖片報告</button>
-      <button id="stockSimpleAnalysisWatermarkButton" class="mini-btn" type="button" title="產生含石頭少爺台股分析標題的浮水印版個股報告">浮水印版Ai模擬明日走勢圖片報告</button>
     </div>
 
-    <details class="help-fold"><summary>股票名稱與資料來源說明</summary><div class="hint">可輸入股票代號或繁體中文股票名稱，例如「8039」「台虹」「4939」「亞電」。已內建 1,963 檔上市／上櫃股票代碼與名稱索引，中文名稱可直接快速解析；TWSE／TPEx 官方名稱清單仍會在背景載入校正。</div></details>
-
     <div class="market-shortcut">
-      <div class="section-title ui-inline-3">📈 台股大盤加權指數</div>
-<p class="ui-strategy-summary">先看大盤方向，再核對支撐、壓力與風險。</p>
-      <div class="market-action-row">
-        <a class="market-outlook-entry" href="./market-outlook.html" aria-label="開啟獨立大盤趨勢推演">
-          <span class="market-outlook-entry-icon" aria-hidden="true">📈</span>
-          <span class="market-outlook-entry-copy">
-            <strong>獨立大盤趨勢推演</strong>
-            <small>隔日走勢劇本・重要點位・風險提醒</small>
-          </span>
-          <span class="market-outlook-entry-arrow" aria-hidden="true">↗</span>
-        </a>
-        <button id="marketAnalyzeButton" class="btn market-btn market-quick-analyze" type="button" onclick="analyzeMarketIndex()">📈 一鍵分析台股大盤加權指數</button>
+      <div id="embeddedMarketOutlookWrap" class="embedded-outlook-wrap">
+        <iframe id="embeddedMarketOutlookFrame" class="embedded-outlook-frame" src="./market-outlook.html?embed=1&v=V8.8-CLEAN5" title="獨立大盤趨勢推演"></iframe>
       </div>
-
       <div id="marketLoading" class="loading">⏳ 正在取得臺灣加權股價指數資料並分析...</div>
       <div id="marketError" class="error"></div>
-
-<details class="help-fold"><summary>查看說明、時段與風險提醒</summary><div class="ui-help-content"><div class="hint">按一次取得臺灣加權股價指數正式盤後資料；先看市場是順風、震盪還是偏弱，再看價格三線、量能三線與波段回撤位置。ABC／N字保留作輔助，不把單一比例當成反轉答案。</div></div></details>
-</div>
+    </div>
 
     <div class="momentum-shortcut">
       <div class="section-title ui-inline-4">🚀 主動式主升掃描</div>
 <p class="ui-strategy-summary">找出正在轉強的股票，再核對量價與風險。</p>
 
-      <div class="rule ui-inline-6">
-        <label for="momentumDeepLimit">主升深入分析範圍：</label>
-        <select id="momentumDeepLimit" class="ui-inline-7">
-          <option value="70">主升快篩排序前70檔（較快）</option><option value="140">主升快篩排序前140檔</option><option value="all">全部主升快篩合格股票（較久）</option>
-        </select>
-
-      </div>
+      <input type="hidden" id="momentumDeepLimit" value="all">
       <div class="momentum-action-row">
         <button id="momentumScanButton" class="btn momentum-btn" type="button" onclick="runMomentumScanV3769()">🚀 主動式主升掃描</button>
         <button id="momentumStopButton" class="momentum-stop-btn" type="button" onclick="stopMomentumScanV3762()">■ 停止掃描</button>
@@ -1277,14 +1259,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
       <div class="section-title ui-inline-4">⚡ 明日當沖盤前適配（已檢查突破警訊）</div>
 <p class="ui-strategy-summary">挑選下一交易日的觀察股，開盤後仍要確認。</p>
 
-      <div class="rule ui-inline-6">
-        <label for="dayTradeDeepLimit">深入分析範圍：</label>
-        <select id="dayTradeDeepLimit" class="ui-inline-7">
-          <option value="70">快篩排序前 70 檔（較快）</option>
-          <option value="140">前140檔（沿用既有安全上限，避免資料服務超載）</option>
-        </select>
-
-      </div>
+      <input type="hidden" id="dayTradeDeepLimit" value="all">
       <div class="daytrade-action-row">
         <button id="dayTradeScanButton" class="btn daytrade-btn" type="button" title="交易日建議 17:35～18:00 查詢；報告的市場日期與個股日期必須一致" onclick="runDayTradeScanV1()">⚡ 明日當沖盤前適配（已檢查突破警訊）</button>
         <button id="dayTradeStopButton" class="momentum-stop-btn" type="button" onclick="stopDayTradeScanV1()">■ 停止掃描</button>
@@ -1315,11 +1290,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
 
 
-      <div class="rule ui-inline-8"><label for="strongStockDeepLimit">完整日K深入分析範圍：</label>
-        <select id="strongStockDeepLimit" class="ui-inline-9">
-          <option value="70">快篩前70檔</option><option value="140" selected>快篩前140檔</option><option value="all">全部快篩合格股（可能需較久）</option>
-        </select>
-      </div>
+      <input type="hidden" id="strongStockDeepLimit" value="all">
       <div class="strong-stock-actions">
         <button id="strongStockScanButton" class="btn" type="button" onclick="runStrongStockScanV47()">🔎 查詢強勢飆股濾網</button>
         <button id="strongStockStopButton" class="momentum-stop-btn show" type="button" onclick="stopStrongStockScanV47()" disabled>■ 停止</button>
@@ -1978,7 +1949,6 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
             <div class="stock-image-generator-note">大字、短句、空手／持股分流，適合手機快速查看。</div>
             <div class="stock-image-generator-actions">
               <button id="generateStockBeginnerImageButton" class="copy-btn image-btn" type="button" onclick="generateStockBeginnerInfographicV51(false)">🖼️ 生成新手簡易個股圖片分析報告</button>
-              <button id="generateStockBeginnerWatermarkImageButton" class="copy-btn watermark-image-btn" type="button" onclick="generateStockBeginnerInfographicV51(true)">🛡️ 生成新手簡易個股圖片分析報告（防盜浮水印）</button>
             </div>
           </div>
           <div class="stock-image-generator-card" data-mode="professional">
@@ -1986,7 +1956,6 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
             <div class="stock-image-generator-note">保留完整技術資料，結論與操作說明同步改成白話。</div>
             <div class="stock-image-generator-actions">
               <button id="generateStockProfessionalImageButton" class="copy-btn image-btn" type="button" onclick="generateStockProfessionalInfographicV51(false)">🖼️ 生成專業個股圖片分析報告</button>
-              <button id="generateStockProfessionalWatermarkImageButton" class="copy-btn watermark-image-btn" type="button" onclick="generateStockProfessionalInfographicV51(true)">🛡️ 生成專業個股圖片分析報告（防盜浮水印）</button>
             </div>
           </div>
         </div>
@@ -25017,7 +24986,7 @@ function momentumPositiveV377737(v){
   const x=momentumNumberV377737(v);return x!==null&&x>0?x:null;
 }
 function momentumDeepLimitV377737(){
-  const value=document.getElementById("momentumDeepLimit")?.value;
+  const value=document.getElementById("momentumDeepLimit")?.value||"all";
   return value==="all"?Infinity:value==="140"?140:MOMENTUM_DEEP_LIMIT_V3765;
 }
 async function loadMomentumMarketBundleV377737(){
@@ -27482,8 +27451,8 @@ function dayTradePositiveV377736(value){
 }
 
 function dayTradeDeepLimitV377736(){
-  const value=document.getElementById("dayTradeDeepLimit")?.value;
-  return value==="all"?DAYTRADE_SAFE_MAX_V41:value==="140"?140:DAYTRADE_DEEP_LIMIT_V1;
+  const value=document.getElementById("dayTradeDeepLimit")?.value||"all";
+  return value==="all"?Infinity:value==="140"?140:DAYTRADE_DEEP_LIMIT_V1;
 }
 
 function dayTradeGradeV377736(score,fake){
@@ -35034,7 +35003,6 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./report-layout-v563.js?v=V8.7.2"></script>
 <script src="./shitou-v50-ui.js?v=V8.7.2"></script>
 
-<script src="./teacher-three-pan-ui.js?v=V8.7.2"></script>
 <script src="./data/market/scan-exclusions.js?v=V8.7.2"></script>
 <script src="./scan-report-rsi-v5328.js?v=V8.7.2"></script>
 <script src="./stock-image-colors-v1.js?v=V8.7.2"></script>
@@ -35091,15 +35059,15 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-report-v1.js?v=V8.8-COPY1"></script>
 <script src="./engulf-range-report-v1.js?v=V8.8-COPY1"></script>
 <script src="./drax-price-reminder-v1.js?v=V8.7.2"></script>
-<script src="./research-integration-v1.js?v=V8.7.2-MODELSTATE1-STREAMSCAN3"></script>
+<script src="./research-integration-v1.js?v=V8.8-CLEAN2"></script>
 <script src="./research-v83/stock-simple-report.js?v=V8.8-COPY1"></script>
 <script src="./stock-audit-alert-v82.js?v=V8.7.2"></script>
 <script src="./release-compact-v1.js?v=V8.7.2"></script>
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
-<link rel="stylesheet" href="./ux-enhance-v1.css?v=V8.8-UX1">
-<script src="./ui-polish-v85.js?v=V8.8-CLEAN1" defer></script>
+<link rel="stylesheet" href="./ux-enhance-v1.css?v=V8.8-CLEAN4">
+<script src="./ui-polish-v85.js?v=V8.8-CLEAN4" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
-<script src="./ux-enhance-v1.js?v=V8.8-UX1" defer></script>
+<script src="./ux-enhance-v1.js?v=V8.8-CLEAN4" defer></script>
 </body>
 
 </html>
@@ -35107,7 +35075,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 
 <script src="./market-research-v1.js?v=V8.7.2-ENGULFRANGE1"></script>
 <script src="./research-market-integration-r13.js?v=V8.7.2"></script>
-<script src="./research-v83/workspace-v831.js?v=V8.8-CLEAN1"></script>
+<script src="./research-v83/workspace-v831.js?v=V8.8-CLEAN4"></script>
 
 
 <script src="./research-v83/market-freshness.js?v=V8.8-POSTCLOSE1"></script>
@@ -35119,4 +35087,4 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./kronos-future-core-v1.js?v=V8.8-WAVE-EVIDENCE1"></script>
 <script src="./kronos-future-share-config-v873.js?v=V8.8-SHARES1"></script>
 <script src="./kronos-future-shares-v873.js?v=V8.8-SHARES1"></script>
-<script src="./kronos-future-report-v1.js?v=V8.8-COPY1"></script>
+<script src="./kronos-future-report-v1.js?v=V8.8-CLEAN2"></script>

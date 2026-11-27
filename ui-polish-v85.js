@@ -5,11 +5,11 @@ try{
  const doc=document,safe=fn=>function(...args){try{return fn.apply(this,args);}catch(_){/* UI enhancement must never interrupt the application. */}};
  const query=(selector,scope=doc)=>scope.querySelector(selector),all=(selector,scope=doc)=>Array.from(scope.querySelectorAll(selector));
  const entries=[
-  {label:'個股',selector:'.search-row',tab:'stock',fallback:'upSearch'},
-  {label:'大盤',selector:'.market-shortcut',tab:'market',fallback:'upMarket'},
-  {label:'主升',selector:'.momentum-shortcut',tab:'filters',filter:'momentum',fallback:'upMomentum'},
-  {label:'當沖',selector:'.daytrade-shortcut',tab:'filters',filter:'daytrade',fallback:'upDaytrade'},
-  {label:'飆股',selector:'#strongStockShortcut',tab:'filters',filter:'strong'}
+  {label:'📈 大盤',selector:'.market-shortcut',tab:'market',fallback:'upMarket'},
+  {label:'🔎 個股',selector:'.search-row',tab:'stock',fallback:'upSearch'},
+  {label:'🚀 主升',selector:'.momentum-shortcut',tab:'filters',filter:'momentum',fallback:'upMomentum'},
+  {label:'⚡ 當沖',selector:'.daytrade-shortcut',tab:'filters',filter:'daytrade',fallback:'upDaytrade'},
+  {label:'🔥 飆股',selector:'#strongStockShortcut',tab:'filters',filter:'strong'}
  ];
  const noteStates=new WeakMap(),exportStates=new WeakMap(),versionNodes=new WeakSet(),observedRoots=new WeakSet();
  const exportSelector='.momentum-image-actions,.daytrade-image-actions,.strong-stock-image-actions';
@@ -39,7 +39,7 @@ try{
  const scheduleHighlight=safe(()=>{if(!scrollFrame)scrollFrame=requestAnimationFrame(safe(()=>{scrollFrame=0;highlight();}));});
  function buildNav(){
   const header=query('.header');if(!header)return;
-  if(!nav){nav=doc.createElement('nav');nav.className='up-nav';nav.setAttribute('aria-label','研究與六套策略快速導覽');
+  if(!nav){nav=doc.createElement('nav');nav.className='up-nav';nav.setAttribute('aria-label','五分頁快速導覽');
    const links=doc.createElement('div');links.className='up-nav-links';nav.append(links);header.after(nav);}
   for(const entry of entries){const target=targetFor(entry);if(!target)continue;
    if(!target.id&&entry.fallback)target.id=entry.fallback;
