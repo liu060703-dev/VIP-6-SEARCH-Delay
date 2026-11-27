@@ -11,7 +11,7 @@
   const CACHE_REV='STRONG_STREAMING_SCAN_2';
   const CPU_BREAKER_CONSECUTIVE=4;
   const FAILURE_WINDOW_SIZE=16;
-  const MARKET_ENDPOINT_R49=(typeof MARKET_API_BASE_URL!=='undefined'&&MARKET_API_BASE_URL)?MARKET_API_BASE_URL:'https://shitou-taiwanmarket-api.d318426.workers.dev';
+  const MARKET_ENDPOINT_R49=(typeof MARKET_API_BASE_URL!=='undefined'&&MARKET_API_BASE_URL)?MARKET_API_BASE_URL:'https://vip-6-market-api.liu060703.workers.dev';
   let activeCache=null;
   let last=null,running=false,stopped=false;
   const id=key=>document.getElementById('strongStock'+key);

@@ -138,7 +138,7 @@ const ALL_STOCKS_TIMEOUT_MS_V25 = 12000;
 // V2.6.10：移除舊 2330 四模式健康 Probe，Service Binding 存在即直接用 ?stock= 測真正要求的股票。
 // V2.6.9：DeepScan 改走 Cloudflare Service Binding（變數名稱固定 FIB_API）。
 // TWSE／TPEx／MIS 等既有外部 fetch 保持原樣，只改個股分析 Worker 的呼叫。
-const STOCK_ANALYSIS_API_V26 = "https://shitou-agent-fib-api.d318426.workers.dev";
+const STOCK_ANALYSIS_API_V26 = "https://vip-6-stock-api.liu060703.workers.dev";
 // V2.6.11：1597 直得已證實個股 Worker 可直接正常回傳；Market Worker 原 22 秒 AbortController 會過早中止慢股。
 // 本版只把單次 DeepScan 等待提高到 65 秒，並取消同一檔的重複重試，避免 22秒×2 造成約44秒後仍失敗。
 // V2.6.12：單檔 1597、3094 均已證實可成功；大量掃描失敗集中在多檔同時執行。
@@ -4243,8 +4243,8 @@ async function probeStockAnalysisV265(code, mode, env) {
   const headers = { Accept: "application/json" };
   if (mode.browserLike) {
     headers["User-Agent"] = "Mozilla/5.0";
-    headers["Referer"] = "https://isu9922004a.github.io/";
-    headers["Origin"] = "https://isu9922004a.github.io";
+    headers["Referer"] = "https://vip-6-search-delay.liu060703.workers.dev/";
+    headers["Origin"] = "https://vip-6-search-delay.liu060703.workers.dev";
   }
 
   try {
@@ -4336,8 +4336,8 @@ async function fetchStockAnalysisViaProxyV265(code, modeKey, env, scanProfile = 
     const headers = { Accept: "application/json" };
     if (mode.browserLike) {
       headers["User-Agent"] = "Mozilla/5.0";
-      headers["Referer"] = "https://isu9922004a.github.io/";
-      headers["Origin"] = "https://isu9922004a.github.io";
+      headers["Referer"] = "https://vip-6-search-delay.liu060703.workers.dev/";
+      headers["Origin"] = "https://vip-6-search-delay.liu060703.workers.dev";
     }
 
     try {
