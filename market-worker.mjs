@@ -473,8 +473,15 @@ async function handleKeyBrokersV2620(request,corsHeaders,debugMode=false){
 
 export default {
   async fetch(request, env) {
+    const reqOrigin = request.headers.get("Origin") || "";
+    const allowedOrigin =
+      !reqOrigin ||
+      reqOrigin === "https://vip-6-search-delay.liu060703.workers.dev" ||
+      reqOrigin === "https://liu060703-dev.github.io" ||
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin);
     const corsHeaders = {
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": allowedOrigin ? (reqOrigin || "https://vip-6-search-delay.liu060703.workers.dev") : "https://vip-6-search-delay.liu060703.workers.dev",
+      "Vary": "Origin",
       "Access-Control-Allow-Methods": "GET, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Access-Control-Max-Age": "86400"
@@ -808,7 +815,7 @@ function buildMomentumFastRowsV268(rows,limit=60){
 // - MARKET_SNAPSHOT_URL 可用 Worker 環境變數覆寫；預設直接指向實際 repo：isu9922004a/VIP-BOWTOWER-4-SEARCH。
 // - 使用 raw.githubusercontent.com 可避開 GitHub Pages 發布延遲；資料仍由同一 GitHub Actions 產生。
 // ============================================================
-const MARKET_SNAPSHOT_DEFAULT_URL_R13R4 = "https://raw.githubusercontent.com/isu9922004a/VIP-BOWTOWER-4-SEARCH/main/data/market/latest.json";
+const MARKET_SNAPSHOT_DEFAULT_URL_R13R4 = "https://raw.githubusercontent.com/liu060703-dev/VIP-6-SEARCH-Delay/main/data/market/latest.json";
 const MARKET_SNAPSHOT_MIN_TWSE_ROWS_R13R4 = 800;
 const MARKET_SNAPSHOT_MIN_TPEX_ROWS_R13R4 = 600;
 const MARKET_SNAPSHOT_MAX_AGE_DAYS_R13R4 = 14;
@@ -826,7 +833,7 @@ const MARKET_SNAPSHOT_MAX_AGE_DAYS_R13R4 = 14;
 // - Cron 先檢查 latest.json；只有交易日盤後仍舊檔／快照讀取失敗才 dispatch。
 // - MARKET_KV 已綁定時，會保存最後 dispatch 狀態並做冷卻；未綁 KV 仍可運作。
 // ============================================================
-const MARKET_SYNC_GITHUB_REPO_R5 = "isu9922004a/VIP-BOWTOWER-4-SEARCH";
+const MARKET_SYNC_GITHUB_REPO_R5 = "liu060703-dev/VIP-6-SEARCH-Delay";
 const MARKET_SYNC_GITHUB_WORKFLOW_R5 = "update-market-snapshot.yml";
 const MARKET_SYNC_GITHUB_REF_R5 = "main";
 const MARKET_SYNC_STATE_KEY_R5 = "shitou:market-sync:last-dispatch:v1";

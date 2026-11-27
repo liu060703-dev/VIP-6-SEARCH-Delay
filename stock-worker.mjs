@@ -352,8 +352,15 @@ async function handleShitoAssistantDataV47(request, env, ctx, corsHeaders, stock
 
 export default {
   async fetch(request, env, ctx) {
+    const reqOrigin = request.headers.get("Origin") || "";
+    const allowedOrigin =
+      !reqOrigin ||
+      reqOrigin === "https://vip-6-search-delay.liu060703.workers.dev" ||
+      reqOrigin === "https://liu060703-dev.github.io" ||
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(reqOrigin);
     const corsHeaders = {
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": allowedOrigin ? (reqOrigin || "https://vip-6-search-delay.liu060703.workers.dev") : "https://vip-6-search-delay.liu060703.workers.dev",
+      "Vary": "Origin",
       "Access-Control-Allow-Methods": "GET, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Access-Control-Max-Age": "86400"
