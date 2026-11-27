@@ -1,5 +1,10 @@
 name: Deploy current verified data to Pages
 on:
+  workflow_dispatch:
+    inputs:
+      artifact-name:
+        type: string
+        default: verified-pages
   workflow_call:
     inputs:
       artifact-name:

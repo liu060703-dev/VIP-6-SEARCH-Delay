@@ -85,7 +85,7 @@ jobs:
       - name: Check published bytes and run research UI on the deployed site
         env:
           CHROME_BIN: /usr/bin/google-chrome
-          RESEARCH_BROWSER_ORIGIN: https://isu9922004a.github.io/VIP-6-SEARCH-Delay/
+          RESEARCH_BROWSER_ORIGIN: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: |
           python3 scripts/verify-deployed-frontend.py
           node scripts/tests/kronos-future-live-browser.cjs /tmp/v864-browser/future-live
@@ -94,11 +94,13 @@ jobs:
           node scripts/tests/wave-postclose-browser.cjs /tmp/v864-browser/postclose
           node scripts/tests/market-date-browser.cjs /tmp/v864-browser/market-date
       - name: Verify the published current entry point and report modules
+        env:
+          PAGES_BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: |
           node - <<'NODE'
           const Release=require('./version-v50.js'),assert=require('node:assert/strict'),F=require('./research-v83/forecast-engine.js'),M=require('./research-v83/market-engine.js'),S=require('./research-v83/market-freshness.js');
           (async()=>{
-            const base='https://isu9922004a.github.io/VIP-6-SEARCH-Delay/';let error;
+            const base=process.env.PAGES_BASE_URL;let error;
             for(let i=0;i<8;i++)try{
               const read=async p=>{const r=await fetch(base+p+'?v864='+Date.now());assert.equal(r.status,200,p);return r.text();};
               const [html,version,observations,fifth,report,market,marketJS,history,model,comfort,suite,share,refresh]=await Promise.all(['index.html','version-v50.js','research-v83/report-observations.js','research-v83/stock-fifth-module.js','research-v83/stock-simple-report.js','market-outlook.html','research-v83/market.js','data/index/TAIEX.json','data/kronos/TAIEX.json','market-report-comfort-v864.js','r45-report-suite.js','mobile-image-share-v1.js','market-report-refresh-v864.js'].map(read));
