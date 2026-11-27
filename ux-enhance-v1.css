@@ -331,18 +331,295 @@ html body.ui-polish-v1 .header-right-tools .ui-release-short {
   border-color: #ffffff;
 }
 
-/* Embedded Market Outlook inside Tab 1 (大盤) */
-.embedded-outlook-wrap {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
+/* Native Market Outlook inside Tab 1 (大盤) — no iframe */
+.market-shortcut {
+  margin-top: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
 }
-.embedded-outlook-frame {
+.market-shortcut::after {
+  display: none !important;
+}
+#marketOutlookNative {
+  --mo-panel: var(--ux-surface, #ffffff);
+  --mo-panel-sub: var(--ux-surface-2, #f8fafc);
+  --mo-border: var(--ux-border, #e2e8f0);
+  --mo-text: var(--ux-text, #0f172a);
+  --mo-muted: var(--ux-muted, #64748b);
+  --mo-teal: #0d9488;
+  --mo-amber: #d97706;
+  --mo-red: #dc2626;
+  color: var(--mo-text);
+  display: grid;
+  gap: 16px;
+}
+body.dark-mode #marketOutlookNative {
+  --mo-panel: #111a2e;
+  --mo-panel-sub: #0b1324;
+  --mo-border: #263451;
+  --mo-text: #f1f5f9;
+  --mo-muted: #94a3b8;
+  --mo-teal: #79e4d1;
+  --mo-amber: #f7cf70;
+  --mo-red: #ff9a91;
+}
+#marketOutlookNative .mo-intro {
+  padding: 6px 2px 4px;
+}
+#marketOutlookNative .mo-eyebrow {
+  margin: 0 0 6px;
+  letter-spacing: 0.14em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mo-teal);
+}
+#marketOutlookNative .mo-intro h1 {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 3.6vw, 40px);
+  line-height: 1.28;
+  color: var(--mo-text);
+}
+#marketOutlookNative .mo-subtitle {
+  margin: 0;
+  font-size: 15px;
+  color: var(--mo-muted);
+}
+#marketOutlookNative section.controls {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+  padding: 16px !important;
+  margin: 0 !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--mo-border) !important;
+  background: var(--mo-panel) !important;
+}
+#marketOutlookNative section.controls > #market-refresh {
+  order: 1;
+  min-height: 46px;
   width: 100%;
-  min-height: 760px;
-  border: 0;
-  background: transparent;
+  margin: 0;
+  border-radius: 11px;
+  border: 1px solid var(--mo-border);
+  background: var(--mo-panel-sub);
+  color: var(--mo-text);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#marketOutlookNative section.controls > #market-refresh:hover {
+  border-color: var(--mo-teal);
+}
+#marketOutlookNative section.controls > #marketSimpleAnalysisButton {
+  order: 2;
+  min-height: 46px;
+  width: 100%;
+  margin: 0;
+  font-size: 15px;
+}
+#marketOutlookNative section.controls > section[data-wave-export-kind="market"],
+#marketOutlookNative section.controls > section[data-future-export-kind="market"] {
+  grid-column: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 14px !important;
+  border: 1px solid var(--mo-border) !important;
+  border-radius: 12px !important;
+  background: var(--mo-panel-sub) !important;
+}
+#marketOutlookNative section.controls > section[data-wave-export-kind="market"] {
+  order: 3;
+}
+#marketOutlookNative section.controls > section[data-future-export-kind="market"] {
+  order: 4;
+}
+#marketOutlookNative section.controls > section[data-wave-export-kind="market"] strong,
+#marketOutlookNative section.controls > section[data-future-export-kind="market"] strong {
+  font-size: 15px !important;
+  line-height: 1.4 !important;
+  color: var(--mo-text);
+}
+#marketOutlookNative section.controls > section[data-wave-export-kind="market"] button,
+#marketOutlookNative section.controls > section[data-future-export-kind="market"] button {
+  width: 100% !important;
+  min-height: 44px !important;
+  font-size: 15px !important;
+  border-radius: 10px !important;
+}
+#marketOutlookNative section.controls > section[data-wave-export-kind="market"] p,
+#marketOutlookNative section.controls > section[data-future-export-kind="market"] p {
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  margin: 0 !important;
+  min-height: 20px;
+  color: var(--mo-muted);
+}
+#marketOutlookNative section.controls > label[data-elliott-toggle-wrap="true"] {
+  order: 99 !important;
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  min-height: 40px !important;
+  padding: 10px 4px 2px !important;
+  margin: 4px 0 0 !important;
+  border-top: 1px dashed var(--mo-border) !important;
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+  color: var(--mo-text) !important;
+  cursor: pointer;
+}
+#marketOutlookNative section.controls > label[data-elliott-toggle-wrap="true"] input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px !important;
+  margin: 0 !important;
+  flex: 0 0 auto;
+}
+#marketOutlookNative #simpleMarketReportStatus {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mo-muted);
+}
+#marketOutlookNative #market-error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mo-red);
+}
+#marketOutlookNative #market-error:empty {
+  display: none;
+}
+#marketOutlookNative .mo-notice {
+  margin: 0;
+  border-left: 3px solid var(--mo-amber);
+  background: rgba(245, 158, 11, 0.12);
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--mo-text);
+}
+#marketOutlookNative .mo-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 16px;
+}
+#marketOutlookNative .mo-panel {
+  background: var(--mo-panel);
+  border: 1px solid var(--mo-border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  min-width: 0;
+}
+#marketOutlookNative .mo-panel h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: var(--mo-text);
+}
+#marketOutlookNative .mo-panel p {
+  margin: 8px 0;
+  line-height: 1.65;
+}
+#marketOutlookNative .mo-verdict {
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 800;
+  margin: 6px 0 10px;
+  color: var(--mo-teal);
+}
+#marketOutlookNative .mo-divider {
+  border-top: 1px solid var(--mo-border);
+  margin-top: 14px !important;
+  padding-top: 12px;
+}
+#marketOutlookNative .mo-muted,
+#marketOutlookNative .mo-mini {
+  font-size: 13px;
+  color: var(--mo-muted);
+}
+#marketOutlookNative #market-chart {
+  background: #0b1e2d;
+  border-radius: 12px;
+  padding: 10px 8px 6px;
+  border: 1px solid rgba(40, 83, 105, 0.6);
+}
+#marketOutlookNative #market-chart svg {
   display: block;
+  width: 100%;
+  height: auto;
+}
+#marketOutlookNative #market-chart text {
+  fill: #b2cbd8;
+  font-size: 12px;
+}
+#marketOutlookNative .mo-legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12px;
+  color: var(--mo-muted);
+  margin: 10px 0 4px;
+}
+#marketOutlookNative .mo-legend i {
+  width: 16px;
+  height: 3px;
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+#marketOutlookNative .mo-legend .actual { background: #91d8ff; }
+#marketOutlookNative .mo-legend .ma5 { background: #edcc77; }
+#marketOutlookNative .mo-legend .ma20 { background: #c4adf5; }
+#marketOutlookNative .mo-legend .prediction { background: #79e4d1; }
+#marketOutlookNative .mo-price-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+#marketOutlookNative .price-item {
+  padding: 14px;
+  background: var(--mo-panel-sub);
+  border: 1px solid var(--mo-border);
+  border-radius: 10px;
+}
+#marketOutlookNative .price-item strong {
+  display: block;
+  font-size: 21px;
+  margin: 4px 0;
+  color: var(--mo-text);
+}
+#marketOutlookNative .price-item span {
+  display: block;
+  font-size: 13px;
+  color: var(--mo-muted);
+  line-height: 1.5;
+}
+#marketOutlookNative #market-elliott:empty,
+#marketOutlookNative #market-engulf-range:empty {
+  display: none;
+}
+#marketOutlookNative .mo-footer {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--mo-muted);
+  padding: 4px 2px 10px;
+}
+@media (max-width: 780px) {
+  #marketOutlookNative .mo-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  #marketOutlookNative section.controls {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
 }
 
 /* Reorganized 5-Tab Bar (.up-nav) Layout */

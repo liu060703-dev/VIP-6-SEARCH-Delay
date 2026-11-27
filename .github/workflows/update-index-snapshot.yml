@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
-      updated: ${{ steps.plan.outputs.needed }}
+      updated: ${{ steps.plan.outputs.needed == 'true' || steps.future_plan.outputs.needed == 'true' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,40 +31,61 @@ jobs:
       - name: Determine whether the latest completed session needs recovery
         id: plan
         run: node scripts/index-update-plan.cjs
+      - name: Determine whether independent 20-session TAIEX forecast needs recovery
+        id: future_plan
+        run: |
+          node - <<'NODE'
+          const fs=require('fs'),C=require('./kronos-future-core-v1.js');
+          let needed=true;
+          try{
+            const h=JSON.parse(fs.readFileSync('./data/index/TAIEX.json','utf8'));
+            const f=JSON.parse(fs.readFileSync('./data/kronos-future/TAIEX.json','utf8'));
+            const m=JSON.parse(fs.readFileSync('./data/market/latest.json','utf8'));
+            needed=!(h.closeDate===m.tradeDateIso&&f.asOf===h.closeDate&&C.evaluate(h,f).state==='READY');
+          }catch{}
+          console.log(JSON.stringify({futureNeeded:needed}));
+          if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'needed='+needed+'\n');
+          NODE
       - name: Refresh independent index with official completed-session validation
         if: steps.plan.outputs.needed == 'true'
         run: node scripts/retry-transient.cjs node scripts/update-index-snapshot.cjs
       - uses: actions/setup-python@v5
-        if: steps.plan.outputs.needed == 'true'
+        if: steps.plan.outputs.needed == 'true' || steps.future_plan.outputs.needed == 'true'
         with:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: kronos/requirements.txt
       - uses: actions/cache@v4
-        if: steps.plan.outputs.needed == 'true'
+        if: steps.plan.outputs.needed == 'true' || steps.future_plan.outputs.needed == 'true'
         with:
           path: ~/.cache/huggingface
           key: kronos-weights-${{ hashFiles('kronos/model-lock.json') }}
-      - if: steps.plan.outputs.needed == 'true'
+      - if: steps.plan.outputs.needed == 'true' || steps.future_plan.outputs.needed == 'true'
         run: |
           python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r kronos/requirements.txt
       - name: Run only the independent TAIEX model
         if: steps.plan.outputs.needed == 'true'
         run: python kronos/run.py --codes '' --index --samples 32 --threads 2
+      - name: Run independent 20-session TAIEX model
+        if: steps.plan.outputs.needed == 'true' || steps.future_plan.outputs.needed == 'true'
+        run: |
+          python kronos/future.py --codes '' --index --samples 150 --batch-size 30 --threads 2 --shards 1 --shard 0
+          rm -rf data/kronos-future/raw data/kronos-future/status-0.json
       - name: Require matching current index and execution receipt
-        if: steps.plan.outputs.needed == 'true'
+        if: steps.plan.outputs.needed == 'true' || steps.future_plan.outputs.needed == 'true'
         run: |
           node - <<'NODE'
-          const F=require('./research-v83/forecast-engine.js'),M=require('./research-v83/market-engine.js'),h=require('./data/index/TAIEX.json'),f=require('./data/kronos/TAIEX.json'),r=F.evaluate(M.analyze(h).input,f);
+          const F=require('./research-v83/forecast-engine.js'),M=require('./research-v83/market-engine.js'),C=require('./kronos-future-core-v1.js'),h=require('./data/index/TAIEX.json'),f=require('./data/kronos/TAIEX.json'),f20=require('./data/kronos-future/TAIEX.json'),r=F.evaluate(M.analyze(h).input,f),r20=C.evaluate(h,f20);
           if(r.state!=='MODEL_SAMPLE'||!F.executionVerified(f)||f.asOf!==h.closeDate)throw Error('Index and real model do not match');
+          if(r20.state!=='READY'||f20.asOf!==h.closeDate)throw Error('Index and 20-session model do not match: '+(r20.reason||''));
           NODE
       - name: Publish the verified index and model together
-        if: steps.plan.outputs.needed == 'true'
+        if: steps.plan.outputs.needed == 'true' || steps.future_plan.outputs.needed == 'true'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/index/TAIEX.json data/kronos/TAIEX.json
+          git add data/index/TAIEX.json data/kronos/TAIEX.json data/kronos-future/TAIEX.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'data: refresh independent verified TAIEX and its real model'
           git pull --rebase origin main

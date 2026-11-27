@@ -141,30 +141,9 @@
     }
   }
 
-  function syncEmbeddedOutlook() {
-    const frame = document.getElementById('embeddedMarketOutlookFrame');
-    if (!frame) return;
-    window.addEventListener('message', (e) => {
-      if (e?.data?.type === 'SHITOU_OUTLOOK_HEIGHT' && Number.isFinite(e.data.height)) {
-        frame.style.height = Math.max(560, Math.ceil(e.data.height) + 24) + 'px';
-      }
-    });
-    const pushTheme = () => {
-      try {
-        frame.contentWindow?.postMessage(
-          { type: 'SHITOU_THEME_SYNC', dark: document.body.classList.contains('dark-mode') },
-          '*'
-        );
-      } catch (_) {}
-    };
-    frame.addEventListener('load', pushTheme);
-    new MutationObserver(pushTheme).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-workspace-v831'] });
-  }
-
   function boot() {
     buildRegimeCard();
     consolidateExportGroups();
-    syncEmbeddedOutlook();
     initData();
   }
 

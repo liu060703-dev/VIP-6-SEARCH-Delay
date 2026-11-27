@@ -79,8 +79,16 @@ async function open(kind='stock',watermarked=false){if(opening)return null;openi
  if(kind==='stock'){selection=stockIdentity();const p=stockPayload();source=root.ShitouResearchIntegration?.prepareStockQuery?await root.ShitouResearchIntegration.prepareStockQuery(p.source):p.source;if(stockIdentity()!==selection)throw Error('查詢已更新，請重新產生目前股票的圖片。');}
  else source=await read('data/index/TAIEX.json');
  if(root.ShitouMarketFreshness?.historyStatus(source).stale)throw Error('最新盤後行情尚未同步，請更新行情後再產生圖片。');
- const code=String(source.stock||source.code||source.instrumentType),catalog=await read('data/kronos-future/manifest.json');if(catalog.schema!=='shitou-kronos-future-catalog-v1'||catalog.asOf!==source.closeDate){const update=await read('data/kronos-future/update-status.json').catch(()=>null);throw Error(updateMessage(source.closeDate,catalog,update));}const entry=catalog.instruments?.[code];if(!entry)throw Error(catalog.unavailable?.[code]||'這檔股票的20日模型尚未完成更新。');
- let forecast=models.get(entry.sha256);if(!forecast){forecast=await artifact(entry,code);models.set(entry.sha256,forecast);while(models.size>4)models.delete(models.keys().next().value);}
+ const code=String(source.stock||source.code||source.instrumentType),catalog=await read('data/kronos-future/manifest.json').catch(()=>null);
+ let forecast=null;
+ if(catalog?.schema==='shitou-kronos-future-catalog-v1'&&catalog.asOf===source.closeDate){
+  const entry=catalog.instruments?.[code];if(!entry)throw Error(catalog.unavailable?.[code]||'這檔股票的20日模型尚未完成更新。');
+  forecast=models.get(entry.sha256);if(!forecast){forecast=await artifact(entry,code);models.set(entry.sha256,forecast);while(models.size>4)models.delete(models.keys().next().value);}
+ }else if(kind==='market'&&code==='TAIEX'){
+  const direct=await read('data/kronos-future/TAIEX.json').catch(()=>null);
+  if(direct?.asOf===source.closeDate&&C.isFresh(direct)&&C.evaluate(source,direct).state==='READY')forecast=direct;
+ }
+ if(!forecast){const update=await read('data/kronos-future/update-status.json').catch(()=>null);throw Error(updateMessage(source.closeDate,catalog,update));}
  if(!C.isFresh(forecast))throw Error('這份模型已到更新時間，請等最新盤後模型完成後再產生圖片。');const validated=C.evaluate(source,forecast);if(validated.state!=='READY')throw Error(validated.reason);if(root.document.fonts?.ready)await root.document.fonts.ready;if(token!==revision||kind==='stock'&&stockIdentity()!==selection)throw Error('查詢已更新，請重新產生目前股票的圖片。');
  const c=render(source,forecast,{watermarked}),options={title:(kind==='market'?'大盤':'個股')+'未來K棒走勢預測',prefix:'石頭少爺_'+code+'_未來K棒走勢預測'+(watermarked?'_浮水印版':''),date:source.closeDate.replaceAll('-',''),kind:'future-'+kind,note:'真實20交易日模型取樣；1284×2778單張圖片，非買進通知。'};
  if(root.strongStockShowPagesV47)await root.strongStockShowPagesV47([c],options);else if(kind==='market'&&root.ShitouMarketSimpleReport){if(!await root.ShitouMarketSimpleReport.open(watermarked,c))throw Error('圖片預覽尚未完成，請重新產生。');}else throw Error('圖片預覽模組尚未載入。');
