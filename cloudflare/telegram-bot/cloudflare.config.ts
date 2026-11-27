@@ -5,12 +5,22 @@ export default {
     entrypoint: "../../telegram-bot-worker.mjs",
     compatibilityDate: "2026-11-01",
     workersDev: true,
+    triggers: [
+      // UTC 07:15-11:45 Mon-Fri = Taipei 15:15-19:45 (auto-pushes once per new completed trading day)
+      { type: "scheduled", schedule: "15,45 7-11 * * 1-5" },
+    ],
     env: {
       STOCK_API: { type: "worker", worker: "vip-6-stock-api" },
       MARKET_API: { type: "worker", worker: "vip-6-market-api" },
+      SITE_ASSETS: { type: "worker", worker: "vip-6-search-delay" },
+      TELEGRAM_BOT_KV: { type: "kv", id: "7e69d19f86e84036a4a8b97f06f92930" },
       SITE_BASE_URL: {
         type: "text",
         value: "https://vip-6-search-delay.liu060703.workers.dev",
+      },
+      DATA_FALLBACK_URL: {
+        type: "text",
+        value: "https://liu060703-dev.github.io/VIP-6-SEARCH-Delay",
       },
     },
   },

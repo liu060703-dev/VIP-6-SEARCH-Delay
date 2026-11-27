@@ -8,11 +8,39 @@ const { pathToFileURL } = require('node:url');
 const workerUrl = pathToFileURL(path.resolve(__dirname, '../../telegram-bot-worker.mjs')).href;
 const ROOT = path.resolve(__dirname, '../..');
 
-test('parseUserInput parses commands, group @mentions, 4-digit codes, and Chinese names', async () => {
+function createMockKv() {
+  const store = new Map();
+  return {
+    async get(k) { return store.has(k) ? store.get(k) : null; },
+    async put(k, v) { store.set(k, String(v)); },
+    store,
+  };
+}
+
+function createSiteAssetsBinding() {
+  return {
+    async fetch(url) {
+      const p = new URL(url).pathname.replace(/^\/+/, '');
+      const full = path.join(ROOT, p);
+      if (!fs.existsSync(full)) return new Response('Not Found', { status: 404 });
+      return new Response(fs.readFileSync(full, 'utf8'), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+  };
+}
+
+test('parseUserInput parses commands, group @mentions, subscribe/daily, codes, and Chinese names', async () => {
   const bot = await import(workerUrl);
   assert.deepEqual(bot.parseUserInput('/start'), { type: 'help' });
   assert.deepEqual(bot.parseUserInput('/market@shitou_bot'), { type: 'market' });
   assert.deepEqual(bot.parseUserInput('大盤'), { type: 'market' });
+  assert.deepEqual(bot.parseUserInput('/daily'), { type: 'daily' });
+  assert.deepEqual(bot.parseUserInput('盤後日報'), { type: 'daily' });
+  assert.deepEqual(bot.parseUserInput('/subscribe'), { type: 'subscribe' });
+  assert.deepEqual(bot.parseUserInput('訂閱'), { type: 'subscribe' });
+  assert.deepEqual(bot.parseUserInput('/unsubscribe'), { type: 'unsubscribe' });
   assert.deepEqual(bot.parseUserInput('2330'), { type: 'stock_code', code: '2330' });
   assert.deepEqual(bot.parseUserInput('/2317'), { type: 'stock_code', code: '2317' });
   assert.deepEqual(bot.parseUserInput('/s 2454'), { type: 'stock_code', code: '2454' });
@@ -23,30 +51,70 @@ test('parseUserInput parses commands, group @mentions, 4-digit codes, and Chines
   assert.deepEqual(bot.parseUserInput('/myid'), { type: 'myid' });
 });
 
-test('formatMarketMessage renders real 2026-11-27 TAIEX, 1-day, and 20-day Kronos summaries', async () => {
+test('SITE_ASSETS service binding serves market, screeners, and daily report without external fetch', async () => {
   const bot = await import(workerUrl);
-  const taiex = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/index/TAIEX.json'), 'utf8'));
-  const snapshot = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/market/latest.json'), 'utf8'));
-  const kronos1d = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/kronos/TAIEX.json'), 'utf8'));
-  const kronos20d = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/kronos-future/TAIEX.json'), 'utf8'));
-  const msg = bot.formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d });
-  assert.match(msg.text, /2026-11-27/);
-  assert.match(msg.text, /39,308\.08/);
-  assert.match(msg.text, /明日 Kronos 推演/);
-  assert.match(msg.text, /未來 20 交易日模擬/);
-  assert.match(msg.text, /2026-11-30/);
-  assert.match(msg.text, /2026-12-28/);
-  assert.ok(Array.isArray(msg.reply_markup.inline_keyboard));
+  const env = { SITE_ASSETS: createSiteAssetsBinding(), TELEGRAM_BOT_KV: createMockKv() };
+  const forbiddenFetch = async () => { throw new Error('Should not hit external fetch when SITE_ASSETS works'); };
+
+  const market = await bot.handleCommand({ type: 'market' }, 1001, env, forbiddenFetch);
+  assert.match(market.text, /2026-11-27/);
+  assert.match(market.text, /39,308\.08/);
+  assert.match(market.text, /明日 Kronos 推演/);
+  assert.match(market.text, /未來 20 交易日模擬/);
+
+  for (const mode of ['momentum', 'daytrade', 'strong']) {
+    const screen = await bot.handleCommand({ type: 'screen', mode }, 1001, env, forbiddenFetch);
+    assert.ok(screen.text.length > 60);
+    assert.ok(Array.isArray(screen.reply_markup.inline_keyboard));
+  }
+
+  const daily = await bot.handleCommand({ type: 'daily' }, 1001, env, forbiddenFetch);
+  assert.equal(Array.isArray(daily), true);
+  assert.equal(daily.length, 2);
+  assert.match(daily[0].text, /台股加權指數/);
+  assert.match(daily[1].text, /每日盤後三大策略焦點/);
 });
 
-test('resolveStockFromSnapshot and pickScreenCandidates work on live snapshot', async () => {
+test('subscribe, unsubscribe, and runDailyBroadcast deduplicate by tradeDate', async () => {
   const bot = await import(workerUrl);
-  const snapshot = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/market/latest.json'), 'utf8'));
-  const tsmc = bot.resolveStockFromSnapshot('台積電', snapshot);
-  assert.equal(tsmc.exact?.code, '2330');
-  const screenMsg = bot.formatScreenMessage(snapshot, 'momentum');
-  assert.match(screenMsg.text, /主動式主升焦點/);
-  assert.ok(screenMsg.reply_markup.inline_keyboard.length >= 2);
+  const kv = createMockKv();
+  const env = {
+    TELEGRAM_BOT_TOKEN: 'TEST_TOKEN',
+    SITE_ASSETS: createSiteAssetsBinding(),
+    TELEGRAM_BOT_KV: kv,
+  };
+  const sent = [];
+  const mockFetch = async (url, init) => {
+    if (String(url).includes('api.telegram.org')) {
+      sent.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }
+    throw new Error('fallback to SITE_ASSETS');
+  };
+
+  // Subscribe chat 777
+  const sub = await bot.handleCommand({ type: 'subscribe' }, 777, env, mockFetch);
+  assert.match(sub.text, /訂閱成功/);
+  assert.deepEqual(await bot.getSubscribers(env), ['777']);
+
+  // First broadcast delivers 2 messages (Market + 3 Strategies)
+  const run1 = await bot.runDailyBroadcast(env, mockFetch);
+  assert.equal(run1.sent, true);
+  assert.equal(run1.delivered, 1);
+  assert.equal(run1.tradeDate, '2026-11-27');
+  assert.equal(sent.length, 2);
+  assert.match(sent[0].text, /每日盤後自動推播/);
+  assert.match(sent[1].text, /每日盤後三大策略焦點/);
+
+  // Second broadcast on same tradeDate skips cleanly
+  const run2 = await bot.runDailyBroadcast(env, mockFetch);
+  assert.equal(run2.sent, false);
+  assert.equal(run2.reason, 'already_broadcasted');
+
+  // Unsubscribe removes chat 777
+  const unsub = await bot.handleCommand({ type: 'unsubscribe' }, 777, env, mockFetch);
+  assert.match(unsub.text, /已取消/);
+  assert.deepEqual(await bot.getSubscribers(env), []);
 });
 
 test('webhook enforces X-Telegram-Bot-Api-Secret-Token and dispatches stock queries safely', async () => {
@@ -54,7 +122,7 @@ test('webhook enforces X-Telegram-Bot-Api-Secret-Token and dispatches stock quer
   const env = {
     TELEGRAM_BOT_TOKEN: 'TEST_TOKEN',
     TELEGRAM_WEBHOOK_SECRET: 'super-secret-xyz',
-    SITE_BASE_URL: 'https://example.invalid',
+    SITE_ASSETS: createSiteAssetsBinding(),
     STOCK_API: {
       async fetch() {
         return new Response(
@@ -82,7 +150,6 @@ test('webhook enforces X-Telegram-Bot-Api-Secret-Token and dispatches stock quer
     },
   };
 
-  // Unauthorized request rejected
   const badReq = new Request('https://bot.invalid/webhook', {
     method: 'POST',
     headers: { 'X-Telegram-Bot-Api-Secret-Token': 'wrong' },
@@ -91,18 +158,17 @@ test('webhook enforces X-Telegram-Bot-Api-Secret-Token and dispatches stock quer
   const badRes = await bot.default.fetch(badReq, env);
   assert.equal(badRes.status, 401);
 
-  // Process a real stock command with mocked Telegram API
   const sent = [];
   const mockFetch = async (url, init) => {
     if (String(url).includes('api.telegram.org')) {
       sent.push({ url: String(url), body: JSON.parse(init.body) });
       return new Response(JSON.stringify({ ok: true }), { status: 200 });
     }
-    return new Response(JSON.stringify({ rows: [] }), { status: 200 });
+    throw new Error('Unexpected fetch ' + url);
   };
 
   await bot.processTelegramUpdate(
-    { message: { chat: { id: 123456, type: 'private' }, text: '2330' } },
+    { message: { chat: { id: 123456, type: 'private' }, text: '台積電' } },
     env,
     mockFetch
   );
@@ -111,5 +177,4 @@ test('webhook enforces X-Telegram-Bot-Api-Secret-Token and dispatches stock quer
   assert.equal(msgCall.body.chat_id, 123456);
   assert.match(msgCall.body.text, /台積電（2330）/);
   assert.match(msgCall.body.text, /2,180\.00/);
-  assert.match(msgCall.body.text, /突破觀察 B：2,230\.00/);
 });

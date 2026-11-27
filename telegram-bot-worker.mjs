@@ -1,14 +1,20 @@
 // ============================================================
-// 石頭少爺 Agent｜Telegram 雙向互動查股 Bot (Cloudflare Worker)
-// - 透過 Service Binding 串接 vip-6-stock-api 與 vip-6-market-api
-// - 讀取最新驗證盤後大盤日K、明日與 20 交易日 Kronos 模型
-// - 支援：/start, /help, /大盤 (/market), 4碼代號或中文股名查股,
-//         /主升, /當沖, /飆股, /myid 與 Inline Keyboard 快速操作
+// 石頭少爺 Agent｜Telegram 雙向互動查股 ＋ 每日盤後自動推播 Bot
+// - 使用 Cloudflare Service Binding (SITE_ASSETS / STOCK_API / MARKET_API)
+//   避免 workers.dev 同帳號跨 Worker fetch 觸發 Error 1042
+// - 支援：/start, /help, /大盤 (/market), /日報 (/daily),
+//         4碼代號或中文股名查股, /主升, /當沖, /飆股,
+//         /subscribe (訂閱每日盤後自動推播), /unsubscribe, /myid
+// - 內建 Cloudflare Cron Trigger (台北 15:15-19:45 週一~五)，
+//   偵測新交易日大盤＋明日＆20日 Kronos 模型就緒後自動推播一次
 // ============================================================
 
 const DEFAULT_SITE_BASE = "https://vip-6-search-delay.liu060703.workers.dev";
+const DEFAULT_DATA_FALLBACK = "https://liu060703-dev.github.io/VIP-6-SEARCH-Delay";
 const DEFAULT_STOCK_API_BASE = "https://vip-6-stock-api.liu060703.workers.dev";
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const KV_SUBSCRIBERS_KEY = "tg:subscribers:v1";
+const KV_LAST_BROADCAST_KEY = "tg:last_broadcast_date:v1";
 
 let snapshotCache = { data: null, fetchedAt: 0 };
 
@@ -77,6 +83,15 @@ export function parseUserInput(rawText) {
   }
   if (/^\/(myid|id)$/.test(lower)) {
     return { type: "myid" };
+  }
+  if (/^\/(subscribe|sub|訂閱)$/.test(lower) || /^(訂閱|開啟推播|訂閱推播)$/.test(normalized)) {
+    return { type: "subscribe" };
+  }
+  if (/^\/(unsubscribe|unsub|退訂|取消訂閱)$/.test(lower) || /^(取消訂閱|關閉推播|退訂)$/.test(normalized)) {
+    return { type: "unsubscribe" };
+  }
+  if (/^\/(daily|report|日報|盤後日報)$/.test(lower) || /^(日報|盤後日報|今日日報)$/.test(normalized)) {
+    return { type: "daily" };
   }
   if (/^\/(market|taiex|大盤)$/.test(lower) || /^(大盤|加權|加權指數|台股大盤)$/.test(normalized)) {
     return { type: "market" };
@@ -166,20 +181,26 @@ export function pickScreenCandidates(snapshot, mode = "momentum", limit = 5) {
   // Default: momentum (主升焦點)
   return ordinary
     .filter((r) => r.tradeValue >= 2e8 && r.pct >= 2.0 && r.pct <= 9.8 && (r.closePos ?? 0) >= 0.65)
-    .sort((a, b) => b.pct * 0.6 + (b.closePos || 0) * 4 - (a.pct * 0.6 + (a.closePos || 0) * 4) || b.tradeValue - a.tradeValue)
+    .sort(
+      (a, b) =>
+        b.pct * 0.6 + (b.closePos || 0) * 4 - (a.pct * 0.6 + (a.closePos || 0) * 4) ||
+        b.tradeValue - a.tradeValue
+    )
     .slice(0, limit);
 }
 
 export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
   const text = [
-    "🤖 <b>石頭少爺 V8.8｜台股查股機器人</b>",
+    "🤖 <b>石頭少爺 V8.8｜台股查股與盤後推播機器人</b>",
     "",
-    "直接傳送以下指令或股票代號／名稱即可查詢：",
-    "• <code>/大盤</code> 或輸入 <code>大盤</code> — 大盤位階、明日與 20 日 Kronos 推演",
+    "直接傳送指令或股票代號／名稱即可查詢：",
+    "• <code>/market</code> 或 <code>大盤</code> — 大盤位階、明日與 20 日 Kronos 推演",
+    "• <code>/daily</code> 或 <code>盤後日報</code> — 立即查看完整盤後推播日報",
     "• <code>2330</code> 或 <code>台積電</code> — 查詢個股收盤、均線、A/B/C 結構與風險",
-    "• <code>/主升</code> — 今日主升動能焦點 Top 5",
-    "• <code>/當沖</code> — 今日高流動性波動當沖焦點 Top 5",
-    "• <code>/飆股</code> — 今日強勢飆股焦點 Top 5",
+    "• <code>/momentum</code>（<code>/主升</code>）— 主動式主升焦點 Top 5",
+    "• <code>/daytrade</code>（<code>/當沖</code>）— 明日當沖波動焦點 Top 5",
+    "• <code>/strong</code>（<code>/飆股</code>）— 強勢飆股焦點 Top 5",
+    "• <code>/subscribe</code> ／ <code>/unsubscribe</code> — 訂閱或取消每日盤後自動推播",
     "• <code>/myid</code> — 顯示此對話 Chat ID",
     "",
     "<i>註：本機器人僅提供盤後公開行情與結構化研究參考，不構成買賣建議。</i>",
@@ -189,12 +210,16 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
     inline_keyboard: [
       [
         { text: "📈 大盤判讀", callback_data: "cmd:market" },
-        { text: "🔎 查台積電 2330", callback_data: "stock:2330" },
+        { text: "📰 今日盤後日報", callback_data: "cmd:daily" },
       ],
       [
         { text: "🚀 主升焦點", callback_data: "cmd:screen:momentum" },
         { text: "⚡ 當沖焦點", callback_data: "cmd:screen:daytrade" },
         { text: "🔥 飆股焦點", callback_data: "cmd:screen:strong" },
+      ],
+      [
+        { text: "🔔 訂閱每日盤後推播", callback_data: "cmd:subscribe" },
+        { text: "🔎 查台積電 2330", callback_data: "stock:2330" },
       ],
       [{ text: "🌐 開啟完整網頁版", url: siteBase }],
     ],
@@ -214,7 +239,6 @@ export function formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d, site
   const ma20 = calcMA(bars, 20);
   const ma60 = calcMA(bars, 60);
 
-  // Market breadth from latest.json
   const rows = Array.isArray(snapshot?.rows) ? snapshot.rows : [];
   const validRows = rows.filter((r) => Number.isFinite(r.pct));
   const up = validRows.filter((r) => r.pct > 0).length;
@@ -222,11 +246,10 @@ export function formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d, site
   const breadthPct = validRows.length ? Math.round((up / validRows.length) * 100) : null;
   const medianPct = validRows.length ? quantile(validRows.map((r) => r.pct), 0.5) : null;
 
-  let regimeLabel = "中性震盪";
+  let regimeLabel = "🟡 震盪整理";
   if (Number.isFinite(close) && Number.isFinite(ma20)) {
     if (close >= ma20 && (breadthPct === null || breadthPct >= 50)) regimeLabel = "🟢 偏多順風";
     else if (close < ma20 && (breadthPct === null || breadthPct < 45)) regimeLabel = "🔴 偏空防守";
-    else regimeLabel = "🟡 震盪整理";
   }
 
   const lines = [
@@ -242,7 +265,6 @@ export function formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d, site
   }
   lines.push(`均線參考：MA5 ${fmtNum(ma5)} ｜ MA20 ${fmtNum(ma20)} ｜ MA60 ${fmtNum(ma60)}`);
 
-  // Tomorrow Kronos 1-day summary
   if (kronos1d?.asOf === taiex?.closeDate && Array.isArray(kronos1d.samples) && kronos1d.samples.length) {
     const closes = kronos1d.samples.map((s) => Number(s?.[0]?.close)).filter(Number.isFinite);
     if (closes.length && Number.isFinite(close)) {
@@ -260,7 +282,6 @@ export function formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d, site
     }
   }
 
-  // 20-session Kronos summary
   if (
     kronos20d?.asOf === taiex?.closeDate &&
     Array.isArray(kronos20d.closePaths) &&
@@ -290,12 +311,64 @@ export function formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d, site
       inline_keyboard: [
         [
           { text: "🔄 重新整理大盤", callback_data: "cmd:market" },
-          { text: "🚀 主升焦點", callback_data: "cmd:screen:momentum" },
+          { text: "📰 完整盤後日報", callback_data: "cmd:daily" },
+        ],
+        [
+          { text: "🚀 主升", callback_data: "cmd:screen:momentum" },
+          { text: "⚡ 當沖", callback_data: "cmd:screen:daytrade" },
+          { text: "🔥 飆股", callback_data: "cmd:screen:strong" },
         ],
         [{ text: "🌐 開啟網頁版大盤圖表與圖片報告", url: siteBase }],
       ],
     },
   };
+}
+
+export function formatDailyStrategiesMessage(snapshot, siteBase = DEFAULT_SITE_BASE) {
+  const date = snapshot?.tradeDateIso || "最新交易日";
+  const sections = [
+    { key: "momentum", title: "🚀 主動式主升 Top 5" },
+    { key: "daytrade", title: "⚡ 明日當沖波動 Top 5" },
+    { key: "strong", title: "🔥 強勢飆股 Top 5" },
+  ];
+
+  const lines = [
+    `🎯 <b>每日盤後三大策略焦點｜${escapeHtml(date)}</b>`,
+    "點下方按鈕或直接輸入代號可深入查看結構價位與風控",
+  ];
+  const seen = new Map();
+
+  for (const sec of sections) {
+    const list = pickScreenCandidates(snapshot, sec.key, 5);
+    lines.push("", `<b>${sec.title}</b>`);
+    if (!list.length) {
+      lines.push("• 今日無符合條件標的");
+      continue;
+    }
+    list.forEach((r, idx) => {
+      lines.push(
+        `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜${fmtBillion(r.tradeValue)}`
+      );
+      if (!seen.has(r.code) && seen.size < 6) seen.set(r.code, r);
+    });
+  }
+
+  lines.push("", "<i>以上為盤後快篩焦點，僅供研究參考，不構成買賣建議。</i>");
+
+  const quickButtons = [...seen.values()].map((r) => ({
+    text: `🔎 ${r.code} ${r.name}`,
+    callback_data: `stock:${r.code}`,
+  }));
+  const keyboard = [];
+  for (let i = 0; i < quickButtons.length; i += 2) {
+    keyboard.push(quickButtons.slice(i, i + 2));
+  }
+  keyboard.push([
+    { text: "🌐 開啟網頁版完整掃描", url: siteBase },
+    { text: "🔕 取消每日推播", callback_data: "cmd:unsubscribe" },
+  ]);
+
+  return { text: lines.join("\n"), reply_markup: { inline_keyboard: keyboard } };
 }
 
 export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAULT_SITE_BASE) {
@@ -307,12 +380,11 @@ export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAUL
   const last = bars.at(-1);
   const prev = bars.at(-2);
   const close = Number.isFinite(report?.close) ? report.close : last?.close;
-  const pct =
-    Number.isFinite(snapshotRow?.pct)
-      ? snapshotRow.pct
-      : Number.isFinite(close) && Number.isFinite(prev?.close) && prev.close > 0
-      ? ((close - prev.close) / prev.close) * 100
-      : null;
+  const pct = Number.isFinite(snapshotRow?.pct)
+    ? snapshotRow.pct
+    : Number.isFinite(close) && Number.isFinite(prev?.close) && prev.close > 0
+    ? ((close - prev.close) / prev.close) * 100
+    : null;
 
   const ma5 = calcMA(bars, 5);
   const ma20 = calcMA(bars, 20);
@@ -345,7 +417,9 @@ export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAUL
   if (Number.isFinite(fib.C)) keyPrices.push(`回檔參考 C：${fmtNum(fib.C)}`);
   if (Number.isFinite(fib.A)) keyPrices.push(`結構防守 A：${fmtNum(fib.A)}`);
   if (Number.isFinite(gate.firstResistance?.value)) {
-    keyPrices.push(`第一壓力：${fmtNum(gate.firstResistance.value)}（+${Number(gate.firstResistance.distancePct || 0).toFixed(1)}%）`);
+    keyPrices.push(
+      `第一壓力：${fmtNum(gate.firstResistance.value)}（+${Number(gate.firstResistance.distancePct || 0).toFixed(1)}%）`
+    );
   }
   if (keyPrices.length) {
     lines.push("", "🎯 <b>關鍵參考價位</b>", ...keyPrices.map((p) => `• ${p}`));
@@ -421,23 +495,54 @@ export function formatScreenMessage(snapshot, mode, siteBase = DEFAULT_SITE_BASE
   return { text: lines.join("\n"), reply_markup: { inline_keyboard: rows } };
 }
 
-async function fetchJson(url, fetcher = fetch, timeoutMs = 15000) {
-  const res = await fetcher(url, {
-    headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
-  return res.json();
+// Fetch static JSON safely:
+// 1. Prefer Cloudflare Service Binding SITE_ASSETS (avoids workers.dev same-account Error 1042)
+// 2. Fallback to external GitHub Pages origin (DATA_FALLBACK_URL)
+// Note: when preferExternal=true (used by daily scheduled cron), try GitHub Pages first so
+// GitHub Actions daily data updates are picked up immediately without waiting for manual CF deploy.
+export async function fetchSiteJson(relPath, env, fetcher = fetch, { preferExternal = false } = {}) {
+  const cleanPath = String(relPath).replace(/^\/+/, "");
+  const fallbackBase = (env.DATA_FALLBACK_URL || DEFAULT_DATA_FALLBACK).replace(/\/$/, "");
+  const tryBinding = async () => {
+    if (!env.SITE_ASSETS || typeof env.SITE_ASSETS.fetch !== "function") {
+      throw new Error("SITE_ASSETS binding unavailable");
+    }
+    const res = await env.SITE_ASSETS.fetch(`https://site.internal/${cleanPath}`, {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) throw new Error(`SITE_ASSETS HTTP ${res.status} for ${cleanPath}`);
+    return res.json();
+  };
+  const tryExternal = async () => {
+    const res = await fetcher(`${fallbackBase}/${cleanPath}?t=${Math.floor(Date.now() / 60000)}`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) throw new Error(`FALLBACK HTTP ${res.status} for ${cleanPath}`);
+    return res.json();
+  };
+
+  if (preferExternal) {
+    try {
+      return await tryExternal();
+    } catch {
+      return await tryBinding();
+    }
+  }
+  try {
+    return await tryBinding();
+  } catch {
+    return await tryExternal();
+  }
 }
 
-async function getSnapshot(env, fetcher = fetch) {
+async function getSnapshot(env, fetcher = fetch, options = {}) {
   const now = Date.now();
-  if (snapshotCache.data && now - snapshotCache.fetchedAt < CACHE_TTL_MS) {
+  if (!options.preferExternal && snapshotCache.data && now - snapshotCache.fetchedAt < CACHE_TTL_MS) {
     return snapshotCache.data;
   }
-  const base = (env.SITE_BASE_URL || DEFAULT_SITE_BASE).replace(/\/$/, "");
-  const data = await fetchJson(`${base}/data/market/latest.json`, fetcher, 15000);
-  snapshotCache = { data, fetchedAt: now };
+  const data = await fetchSiteJson("data/market/latest.json", env, fetcher, options);
+  if (!options.preferExternal) snapshotCache = { data, fetchedAt: now };
   return data;
 }
 
@@ -451,7 +556,12 @@ async function queryStockReport(code, env, fetcher = fetch) {
     return res.json();
   }
   const base = (env.STOCK_API_BASE || DEFAULT_STOCK_API_BASE).replace(/\/$/, "");
-  return fetchJson(`${base}/?stock=${encodeURIComponent(code)}&mode=FULL`, fetcher, 20000);
+  const res = await fetcher(`${base}/?stock=${encodeURIComponent(code)}&mode=FULL`, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`STOCK_API HTTP ${res.status}`);
+  return res.json();
 }
 
 async function callTelegram(env, method, payload, fetcher = fetch) {
@@ -470,6 +580,128 @@ async function callTelegram(env, method, payload, fetcher = fetch) {
   return res.json();
 }
 
+async function sendFormattedMessage(chatId, msg, env, fetcher = fetch) {
+  return callTelegram(
+    env,
+    "sendMessage",
+    {
+      chat_id: chatId,
+      text: msg.text,
+      parse_mode: "HTML",
+      disable_web_page_preview: true,
+      ...(msg.reply_markup ? { reply_markup: msg.reply_markup } : {}),
+    },
+    fetcher
+  );
+}
+
+// --- Subscriber KV management ---
+export async function getSubscribers(env) {
+  if (!env.TELEGRAM_BOT_KV) return [];
+  const raw = await env.TELEGRAM_BOT_KV.get(KV_SUBSCRIBERS_KEY);
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addSubscriber(chatId, env) {
+  if (!env.TELEGRAM_BOT_KV) throw new Error("尚未綁定訂閱儲存空間 (TELEGRAM_BOT_KV)");
+  const id = String(chatId);
+  const list = await getSubscribers(env);
+  const already = list.includes(id);
+  if (!already) {
+    list.push(id);
+    await env.TELEGRAM_BOT_KV.put(KV_SUBSCRIBERS_KEY, JSON.stringify(list));
+  }
+  return { already, total: list.length };
+}
+
+export async function removeSubscriber(chatId, env) {
+  if (!env.TELEGRAM_BOT_KV) throw new Error("尚未綁定訂閱儲存空間 (TELEGRAM_BOT_KV)");
+  const id = String(chatId);
+  const list = await getSubscribers(env);
+  const next = list.filter((x) => x !== id);
+  const removed = next.length !== list.length;
+  if (removed) {
+    await env.TELEGRAM_BOT_KV.put(KV_SUBSCRIBERS_KEY, JSON.stringify(next));
+  }
+  return { removed, total: next.length };
+}
+
+export async function loadMarketBundle(env, fetcher = fetch, options = {}) {
+  const [taiex, snapshot, kronos1d, kronos20d] = await Promise.all([
+    fetchSiteJson("data/index/TAIEX.json", env, fetcher, options),
+    getSnapshot(env, fetcher, options).catch(() => null),
+    fetchSiteJson("data/kronos/TAIEX.json", env, fetcher, options).catch(() => null),
+    fetchSiteJson("data/kronos-future/TAIEX.json", env, fetcher, options).catch(() => null),
+  ]);
+  return { taiex, snapshot, kronos1d, kronos20d };
+}
+
+// Daily post-close broadcast runner (invoked by Cloudflare Cron Trigger or POST /broadcast)
+export async function runDailyBroadcast(env, fetcher = fetch, { force = false } = {}) {
+  const siteBase = (env.SITE_BASE_URL || DEFAULT_SITE_BASE).replace(/\/$/, "");
+  const subscribers = await getSubscribers(env);
+  if (!subscribers.length) {
+    return { sent: false, reason: "no_subscribers", subscriberCount: 0 };
+  }
+
+  const bundle = await loadMarketBundle(env, fetcher, { preferExternal: true });
+  const tradeDate = bundle.taiex?.closeDate;
+  if (!tradeDate || !bundle.snapshot?.tradeDateIso) {
+    return { sent: false, reason: "data_unavailable" };
+  }
+  // Ensure market snapshot, index, 1-day model, and 20-day model are aligned on the same trade date
+  const aligned =
+    bundle.snapshot.tradeDateIso === tradeDate &&
+    bundle.kronos1d?.asOf === tradeDate &&
+    bundle.kronos20d?.asOf === tradeDate;
+  if (!force && !aligned) {
+    return {
+      sent: false,
+      reason: "waiting_same_day_models",
+      dates: {
+        taiex: tradeDate,
+        snapshot: bundle.snapshot?.tradeDateIso || null,
+        kronos1d: bundle.kronos1d?.asOf || null,
+        kronos20d: bundle.kronos20d?.asOf || null,
+      },
+    };
+  }
+
+  if (!force && env.TELEGRAM_BOT_KV) {
+    const lastDate = await env.TELEGRAM_BOT_KV.get(KV_LAST_BROADCAST_KEY);
+    if (lastDate && lastDate >= tradeDate) {
+      return { sent: false, reason: "already_broadcasted", tradeDate, lastDate };
+    }
+  }
+
+  const marketMsg = formatMarketMessage({ ...bundle, siteBase });
+  marketMsg.text = `🔔 <b>【每日盤後自動推播｜${escapeHtml(tradeDate)}】</b>\n\n${marketMsg.text}`;
+  const strategyMsg = formatDailyStrategiesMessage(bundle.snapshot, siteBase);
+
+  let delivered = 0;
+  let failed = 0;
+  for (const chatId of subscribers) {
+    try {
+      await sendFormattedMessage(chatId, marketMsg, env, fetcher);
+      await sendFormattedMessage(chatId, strategyMsg, env, fetcher);
+      delivered++;
+    } catch {
+      failed++;
+    }
+  }
+
+  if (delivered > 0 && env.TELEGRAM_BOT_KV) {
+    await env.TELEGRAM_BOT_KV.put(KV_LAST_BROADCAST_KEY, tradeDate);
+  }
+  return { sent: delivered > 0, tradeDate, delivered, failed, subscriberCount: subscribers.length };
+}
+
 function isChatAllowed(chatId, env) {
   const allow = String(env.ALLOWED_CHAT_IDS || "").trim();
   if (!allow) return true;
@@ -477,24 +709,54 @@ function isChatAllowed(chatId, env) {
   return set.has(String(chatId));
 }
 
+// Returns either a single message object { text, reply_markup } or an array of messages
 export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
   const siteBase = (env.SITE_BASE_URL || DEFAULT_SITE_BASE).replace(/\/$/, "");
 
   if (parsed.type === "help") return formatHelpMessage(siteBase);
   if (parsed.type === "myid") {
+    return { text: `🪪 這個對話的 <b>Chat ID</b> 是：<code>${escapeHtml(chatId)}</code>` };
+  }
+
+  if (parsed.type === "subscribe") {
+    const res = await addSubscriber(chatId, env);
     return {
-      text: `🪪 這個對話的 <b>Chat ID</b> 是：<code>${escapeHtml(chatId)}</code>`,
+      text: res.already
+        ? "✅ 這個對話已經在<b>每日盤後自動推播</b>名單中！\n每個交易日盤後（大盤日K、明日與 20 日 Kronos 模型更新完成後）將自動發送大盤預測與三大策略焦點。"
+        : "🔔 <b>訂閱成功！</b>\n之後每個交易日盤後（約 15:15～18:00，待資料與模型同日核對完成），會自動推播：\n1. 大盤位階＋明日與未來 20 交易日 Kronos 推演\n2. 主升／當沖／飆股三大策略 Top 5 焦點",
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: "📰 立即看今日盤後日報", callback_data: "cmd:daily" },
+            { text: "🔕 取消訂閱", callback_data: "cmd:unsubscribe" },
+          ],
+        ],
+      },
+    };
+  }
+
+  if (parsed.type === "unsubscribe") {
+    const res = await removeSubscriber(chatId, env);
+    return {
+      text: res.removed
+        ? "🔕 已取消此對話的每日盤後自動推播。之後仍可隨時手動查詢，或輸入 /subscribe 重新訂閱。"
+        : "ℹ️ 此對話目前尚未訂閱每日盤後推播。",
+      reply_markup: {
+        inline_keyboard: [[{ text: "🔔 重新訂閱每日推播", callback_data: "cmd:subscribe" }]],
+      },
     };
   }
 
   if (parsed.type === "market") {
-    const [taiex, snapshot, kronos1d, kronos20d] = await Promise.all([
-      fetchJson(`${siteBase}/data/index/TAIEX.json`, fetcher, 15000),
-      getSnapshot(env, fetcher).catch(() => null),
-      fetchJson(`${siteBase}/data/kronos/TAIEX.json`, fetcher, 15000).catch(() => null),
-      fetchJson(`${siteBase}/data/kronos-future/TAIEX.json`, fetcher, 15000).catch(() => null),
-    ]);
-    return formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d, siteBase });
+    const bundle = await loadMarketBundle(env, fetcher);
+    return formatMarketMessage({ ...bundle, siteBase });
+  }
+
+  if (parsed.type === "daily") {
+    const bundle = await loadMarketBundle(env, fetcher);
+    const m1 = formatMarketMessage({ ...bundle, siteBase });
+    const m2 = formatDailyStrategiesMessage(bundle.snapshot, siteBase);
+    return [m1, m2];
   }
 
   if (parsed.type === "screen") {
@@ -554,18 +816,24 @@ export async function processTelegramUpdate(update, env, fetcher = fetch) {
     chatId = update.callback_query.message?.chat?.id;
     const data = String(update.callback_query.data || "");
     if (data === "cmd:market") parsed = { type: "market" };
+    else if (data === "cmd:daily") parsed = { type: "daily" };
+    else if (data === "cmd:subscribe") parsed = { type: "subscribe" };
+    else if (data === "cmd:unsubscribe") parsed = { type: "unsubscribe" };
     else if (data.startsWith("cmd:screen:")) parsed = { type: "screen", mode: data.split(":")[2] || "momentum" };
     else if (data.startsWith("stock:")) parsed = { type: "stock_code", code: data.slice(6) };
     else parsed = { type: "help" };
   } else if (update.message?.text) {
     chatId = update.message.chat?.id;
     parsed = parseUserInput(update.message.text);
-    // In group chats, ignore casual chatter that isn't a slash command or 4-digit stock code
     const chatType = update.message.chat?.type;
     if ((chatType === "group" || chatType === "supergroup") && parsed.type === "unknown") {
       return;
     }
-    if ((chatType === "group" || chatType === "supergroup") && parsed.type === "stock_query" && !update.message.text.startsWith("/")) {
+    if (
+      (chatType === "group" || chatType === "supergroup") &&
+      parsed.type === "stock_query" &&
+      !update.message.text.startsWith("/")
+    ) {
       return;
     }
   } else {
@@ -592,18 +860,10 @@ export async function processTelegramUpdate(update, env, fetcher = fetch) {
 
   try {
     const reply = await handleCommand(parsed, chatId, env, fetcher);
-    await callTelegram(
-      env,
-      "sendMessage",
-      {
-        chat_id: chatId,
-        text: reply.text,
-        parse_mode: "HTML",
-        disable_web_page_preview: true,
-        ...(reply.reply_markup ? { reply_markup: reply.reply_markup } : {}),
-      },
-      fetcher
-    );
+    const messages = Array.isArray(reply) ? reply : [reply];
+    for (const msg of messages) {
+      await sendFormattedMessage(chatId, msg, env, fetcher);
+    }
   } catch (err) {
     await callTelegram(
       env,
@@ -622,16 +882,74 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    if (request.method === "GET") {
+    if (request.method === "GET" && url.pathname === "/") {
+      const subscribers = await getSubscribers(env).catch(() => []);
+      const lastBroadcast = env.TELEGRAM_BOT_KV
+        ? await env.TELEGRAM_BOT_KV.get(KV_LAST_BROADCAST_KEY).catch(() => null)
+        : null;
       return new Response(
         JSON.stringify({
           ok: true,
           service: "vip-6-telegram-bot",
           webhookConfigured: Boolean(env.TELEGRAM_BOT_TOKEN),
-          commands: ["/start", "/help", "/大盤", "/2330", "/主升", "/當沖", "/飆股", "/myid"],
+          hasSiteAssetsBinding: Boolean(env.SITE_ASSETS),
+          hasKvBinding: Boolean(env.TELEGRAM_BOT_KV),
+          subscriberCount: subscribers.length,
+          lastBroadcastDate: lastBroadcast,
+          commands: ["/start", "/help", "/market", "/daily", "/2330", "/momentum", "/daytrade", "/strong", "/subscribe", "/unsubscribe", "/myid"],
         }),
         { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } }
       );
+    }
+
+    // Secret-protected diagnostics endpoint to verify all commands inside live Worker runtime
+    if (request.method === "GET" && url.pathname === "/diag") {
+      if (env.TELEGRAM_WEBHOOK_SECRET) {
+        const provided = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
+        if (!constantTimeEqual(provided, env.TELEGRAM_WEBHOOK_SECRET)) {
+          return new Response("Unauthorized", { status: 401 });
+        }
+      }
+      try {
+        const [m, mom, dt, st] = await Promise.all([
+          handleCommand({ type: "market" }, "diag", env),
+          handleCommand({ type: "screen", mode: "momentum" }, "diag", env),
+          handleCommand({ type: "screen", mode: "daytrade" }, "diag", env),
+          handleCommand({ type: "screen", mode: "strong" }, "diag", env),
+        ]);
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            marketLen: m.text.length,
+            momentumLen: mom.text.length,
+            daytradeLen: dt.text.length,
+            strongLen: st.text.length,
+            marketPreview: m.text.slice(0, 140),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } }
+        );
+      } catch (e) {
+        return new Response(JSON.stringify({ ok: false, error: e?.message || String(e) }), {
+          status: 500,
+          headers: { "Content-Type": "application/json; charset=utf-8" },
+        });
+      }
+    }
+
+    // Secret-protected manual broadcast trigger
+    if (request.method === "POST" && url.pathname === "/broadcast") {
+      if (env.TELEGRAM_WEBHOOK_SECRET) {
+        const provided = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
+        if (!constantTimeEqual(provided, env.TELEGRAM_WEBHOOK_SECRET)) {
+          return new Response("Unauthorized", { status: 401 });
+        }
+      }
+      const force = url.searchParams.get("force") === "1";
+      const result = await runDailyBroadcast(env, fetch, { force });
+      return new Response(JSON.stringify(result), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+      });
     }
 
     if (request.method !== "POST") {
@@ -659,5 +977,16 @@ export default {
     }
 
     return new Response("OK", { status: 200 });
+  },
+
+  async scheduled(_event, env, ctx) {
+    const job = runDailyBroadcast(env, fetch, { force: false }).catch((e) => {
+      console.error("Daily Telegram broadcast failed:", e?.message || e);
+    });
+    if (ctx && typeof ctx.waitUntil === "function") {
+      ctx.waitUntil(job);
+    } else {
+      await job;
+    }
   },
 };
