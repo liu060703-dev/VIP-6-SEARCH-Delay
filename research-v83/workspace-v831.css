@@ -1,0 +1,146 @@
+/* V8.3.1 Workspace B: presentation-only navigation.  All original data/DOM remain mounted. */
+body.workspace-v831 .header .version-pill{display:none}
+body.workspace-v831 .header nav[aria-label="策略捷徑"]{display:none}
+body.workspace-v831 .header p{font-size:13px;line-height:1.45;margin:7px 0}
+body.workspace-v831 .header .container{padding-top:13px;padding-bottom:11px}
+body.workspace-v831 .header h1{font-size:clamp(20px,5vw,28px);margin:0}
+#workspaceV831{position:relative;margin:0 0 14px;padding:13px;background:var(--card,#fff);border:1px solid #c8deeb;border-radius:17px;box-shadow:0 5px 18px rgba(26,71,103,.06)}
+#workspaceV831 .workspace-v831-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#workspaceV831 .workspace-v831-title{font-size:17px;font-weight:800;letter-spacing:.2px;color:var(--ink,#15364e)}
+#workspaceV831 .workspace-v831-version{font-size:12px;font-weight:750;color:#326780}
+#workspaceV831 .workspace-v831-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#workspaceV831 .workspace-v831-tab{min-height:47px;padding:9px 5px;border:1px solid #ccdde9;border-radius:11px;color:#245473;background:#f4f8fc;font-size:14px;line-height:1.3;font-weight:750;cursor:pointer}
+#workspaceV831 .workspace-v831-tab[aria-selected="true"]{background:#1d5577;border-color:#1d5577;color:#fff;box-shadow:0 4px 12px rgba(28,82,121,.16)}
+#workspaceV831 .workspace-v831-tab:focus-visible,#workspaceV831 button:focus-visible,#workspaceV831 a:focus-visible{outline:3px solid #00a6bf;outline-offset:2px}
+#workspaceV831 .workspace-v831-advanced{font-size:12px;margin-top:9px}
+#workspaceV831 .workspace-v831-advanced>summary{cursor:pointer;display:inline-block;color:#557083;font-weight:650;padding:5px 0}
+#workspaceV831 .workspace-v831-advanced-content{display:grid;gap:9px;padding:10px 0;color:var(--muted,#64748b);overflow-wrap:anywhere}
+#workspaceV831 .workspace-v831-advanced-content a{color:#247ba7}
+#workspaceV831 .workspace-v831-filter-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:11px}
+#workspaceV831 .workspace-v831-filter{font-size:12px;line-height:1.35;min-height:43px;padding:7px 4px;background:var(--card,#fff);color:var(--ink,#334155);border:1px solid #b9d0dc;border-radius:10px;cursor:pointer}
+#workspaceV831 .workspace-v831-filter[aria-pressed="true"]{background:#ddeef7;color:#0f526d;border-color:#3991ac;font-weight:800}
+#workspaceV831 .workspace-v831-intro{margin:11px 0 0;font-size:13px;line-height:1.55;color:var(--muted,#64748b)}
+/* Original long scanner forms are hidden, never removed or re-computed. */
+body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.market-shortcut,
+body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.momentum-shortcut,
+body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.daytrade-shortcut,
+body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.strong-stock-shortcut,
+body.workspace-v831[data-workspace-v831="stock"] #marketResult,
+body.workspace-v831[data-workspace-v831="stock"] #momentumResult,
+body.workspace-v831[data-workspace-v831="stock"] #dayTradeResult,
+body.workspace-v831[data-workspace-v831="stock"] #strongStockResult,
+body.workspace-v831[data-workspace-v831="stock"] #towerGoldPanel,
+body.workspace-v831[data-workspace-v831="stock"] #restaurantResult,
+body.workspace-v831[data-workspace-v831="stock"] #structureResult,
+body.workspace-v831[data-workspace-v831="stock"] #researchPanel:not(#result #researchPanel),
+body.workspace-v831[data-workspace-v831="market"] #result,
+body.workspace-v831[data-workspace-v831="market"] #momentumResult,
+body.workspace-v831[data-workspace-v831="market"] #dayTradeResult,
+body.workspace-v831[data-workspace-v831="market"] #strongStockResult,
+body.workspace-v831[data-workspace-v831="market"] #towerGoldPanel,
+body.workspace-v831[data-workspace-v831="market"] #restaurantResult,
+body.workspace-v831[data-workspace-v831="market"] #structureResult,
+body.workspace-v831[data-workspace-v831="filters"] #result,
+body.workspace-v831[data-workspace-v831="filters"] #marketResult{display:none!important}
+/* On market/filters tabs, keep the scan/search DOM intact but hide irrelevant controls. */
+body.workspace-v831:not([data-workspace-v831="stock"]) #workspaceSearchPanel>.section-title,
+body.workspace-v831:not([data-workspace-v831="stock"]) #workspaceSearchPanel>.search-row,
+body.workspace-v831:not([data-workspace-v831="stock"]) #workspaceSearchPanel>.quick-actions,
+body.workspace-v831:not([data-workspace-v831="stock"]) #workspaceSearchPanel>.hint,
+body.workspace-v831:not([data-workspace-v831="stock"]) #workspaceSearchPanel>#loading,
+body.workspace-v831:not([data-workspace-v831="stock"]) #workspaceSearchPanel>#error{display:none!important}
+body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.momentum-shortcut,
+body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.daytrade-shortcut,
+body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.strong-stock-shortcut{display:none!important}
+body.workspace-v831[data-workspace-v831="filters"] #workspaceSearchPanel>.market-shortcut{display:none!important}
+/* Show only the chosen strategy's scanner and result. */
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="momentum"] #workspaceSearchPanel>.daytrade-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="momentum"] #workspaceSearchPanel>.strong-stock-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="daytrade"] #workspaceSearchPanel>.momentum-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="daytrade"] #workspaceSearchPanel>.strong-stock-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="strong"] #workspaceSearchPanel>.momentum-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="strong"] #workspaceSearchPanel>.daytrade-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="tower"] #workspaceSearchPanel>.momentum-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="tower"] #workspaceSearchPanel>.daytrade-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="tower"] #workspaceSearchPanel>#strongStockShortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="restaurant"] #workspaceSearchPanel>.momentum-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="restaurant"] #workspaceSearchPanel>.daytrade-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="restaurant"] #workspaceSearchPanel>#strongStockShortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="structure"] #workspaceSearchPanel>.momentum-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="structure"] #workspaceSearchPanel>.daytrade-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="structure"] #workspaceSearchPanel>#strongStockShortcut{display:none!important}
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="momentum"]) #momentumResult,
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="daytrade"]) #dayTradeResult,
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="strong"]) #strongStockResult,
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="tower"]) #towerGoldPanel,
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="restaurant"]) #restaurantResult,
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="structure"]) #structureResult{display:none!important}
+/* Compact query summary: critical insufficiency/risk remains visible. */
+#workspaceStockSummary{margin:12px 0;padding:17px;border-radius:16px;border:1px solid #bcd6e5;background:var(--card,#fff);box-shadow:0 5px 16px rgba(17,64,105,.07)}
+#workspaceStockSummary[hidden]{display:none!important}
+#workspaceStockSummary .workspace-stock-name{font-size:clamp(20px,5vw,25px);font-weight:850;line-height:1.3;color:var(--ink,#172d43)}
+#workspaceStockSummary .workspace-stock-date{font-size:13px;color:var(--muted,#66788b);margin:5px 0 10px}
+#workspaceStockSummary .workspace-stock-risk{font-size:14px;line-height:1.55;background:#fff5da;color:#6a4d11;border-radius:9px;padding:10px;margin-bottom:11px;overflow-wrap:anywhere}
+#workspaceStockSummary .workspace-stock-actions{display:flex;gap:8px;flex-wrap:wrap}
+#workspaceStockSummary .workspace-stock-actions button{flex:1 1 170px;min-height:48px;border:1px solid #245978;border-radius:11px;background:#1d5577;color:#fff;font-weight:750;font-size:14px;padding:9px}
+#workspaceStockSummary .workspace-stock-actions button[disabled]{opacity:.6;cursor:not-allowed}
+#workspaceStockSummary .workspace-stock-actions button.workspace-secondary{background:transparent;color:#1d5577}
+#workspaceStockSummary .workspace-stock-help{font-size:12px;line-height:1.5;margin-top:9px;color:var(--muted,#708090)}
+/* Modal is the original live #result element; no cloning/recalculation. */
+body.workspace-v831[data-workspace-v831="stock"] #result:not(.workspace-stock-open){display:none!important}
+body.workspace-v831[data-workspace-v831="stock"] #result.workspace-stock-open{
+ display:block!important;position:fixed!important;inset:70px max(10px,calc((100vw - 920px)/2)) 12px!important;
+ width:auto!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;
+ z-index:99992;background:var(--bg,#f4f7fb);padding:16px 12px 26px!important;
+ border-radius:14px;border:1px solid #b8d8e5;box-shadow:0 20px 65px rgba(0,0,0,.3)
+}
+body.workspace-v831[data-workspace-v831="stock"] #result.workspace-stock-open.workspace-four-only > :not(#researchStock):not(#stockReportActionsPanel){display:none!important}
+body.workspace-v831[data-workspace-v831="stock"] #result.workspace-stock-open.workspace-four-only > #researchStock{display:block!important;margin:0!important;max-width:100%}
+#workspaceReportBackdrop{position:fixed;inset:0;z-index:99990;background:rgba(3,22,35,.76)}
+#workspaceReportBackdrop[hidden]{display:none!important}
+#workspaceReportToolbar{position:fixed;top:7px;left:50%;transform:translateX(-50%);z-index:99995;width:min(calc(100vw - 22px),920px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px;background:#0d3753;color:#fff;border-radius:12px;font-size:14px;font-weight:750;box-shadow:0 5px 25px rgba(0,0,0,.25)}
+#workspaceReportToolbar[hidden]{display:none!important}
+#workspaceReportToolbar button{min-height:41px;border:1px solid #9fc9df;border-radius:8px;background:#fff;color:#164e70;font-size:14px;font-weight:800;padding:7px 16px}
+body.workspace-report-locked{overflow:hidden!important}
+body.dark-mode #workspaceV831,body.dark-mode #workspaceStockSummary{background:#122b40;border-color:#345a75;color:#edf3f9}
+body.dark-mode #workspaceV831 .workspace-v831-title,body.dark-mode #workspaceStockSummary .workspace-stock-name{color:#edf3f9}
+body.dark-mode #workspaceV831 .workspace-v831-tab{background:#12364d;border-color:#38627b;color:#e8f3fa}
+body.dark-mode #workspaceV831 .workspace-v831-tab[aria-selected="true"]{background:#2c7593;color:#fff}
+body.dark-mode #workspaceV831 .workspace-v831-filter{background:#153850;color:#e4f4fc;border-color:#38627b}
+body.dark-mode #workspaceV831 .workspace-v831-filter[aria-pressed="true"]{background:#255f79}
+body.dark-mode #workspaceStockSummary .workspace-stock-risk{background:#4d3a13;color:#f9df9a}
+body.dark-mode #workspaceStockSummary .workspace-stock-actions button.workspace-secondary{color:#a8e4fc;border-color:#6cbbdc}
+@media(max-width:600px){
+ #workspaceV831{padding:11px;margin-bottom:9px}
+ #workspaceV831 .workspace-v831-tabs{gap:5px}
+ #workspaceV831 .workspace-v831-tab{font-size:13px;min-height:45px;padding:8px 3px}
+ #workspaceV831 .workspace-v831-filter-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.workspace-v831[data-workspace-v831="stock"] #result.workspace-stock-open{inset:62px 2px 2px!important;border-radius:10px;padding:10px 6px 30px!important}
+ #workspaceReportToolbar{top:4px;min-height:50px;width:calc(100vw - 8px)}
+}
+@media(prefers-reduced-motion:reduce){#workspaceV831 *{scroll-behavior:auto}}
+
+/* Dynamic fourth/fifth/sixth filter panels live under the old first panel. */
+body.workspace-v831[data-workspace-v831="stock"] #restaurantPanel,
+body.workspace-v831[data-workspace-v831="stock"] #structurePanel,
+body.workspace-v831[data-workspace-v831="market"] #restaurantPanel,
+body.workspace-v831[data-workspace-v831="market"] #structurePanel,
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="restaurant"]) #restaurantPanel,
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="structure"]) #structurePanel{display:none!important}
+body.workspace-v831:not([data-workspace-v831="filters"]) #priceActionPanel,
+body.workspace-v831:not([data-workspace-v831="filters"]) #researchPanel,
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-advanced-v831="true"]) #priceActionPanel,
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-advanced-v831="true"]) #researchPanel{display:none!important}
+
+/* Image actions appear before the stock narrative, on the page and in reports. */
+#stockReportActionsPanel[hidden]{display:none!important}
+#workspaceStockActionsSlot:empty{display:none}
+body.workspace-v831:not([data-workspace-v831="stock"]) #workspaceStockActionsSlot{display:none!important}
+#workspaceStockActionsSlot,#stockReportActionsPanel{min-width:0;max-width:100%;box-sizing:border-box}
+#workspaceStockActionsSlot #stockReportActionsPanel{margin:0 0 20px}
+#result.workspace-stock-open > #stockReportActionsPanel:not([hidden]){display:block;margin:0 0 16px!important}
+#stockReportActionsPanel .workspace-stock-actions-identity{font-size:15px;line-height:1.6;color:var(--muted,#52677a);margin:6px 0 16px;overflow-wrap:anywhere}
+#stockReportActionsPanel .workspace-export-notes{margin-top:14px;font-size:14px;line-height:1.65}
+#stockReportActionsPanel .workspace-export-notes summary{cursor:pointer;min-height:36px;padding:6px 0}
+
+#stockReportActionsPanel{scroll-margin-top:16px}

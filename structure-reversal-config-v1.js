@@ -1,0 +1,6 @@
+/* Fixed engineering defaults, not performance-optimized. Volume: shares; trade value: TWD. */
+(function(r,f){const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else r.ShitouStructureConfig=a;})(globalThis,function(){'use strict';
+const c={model:'STRUCTURE_REVERSAL_V1',revision:'STRUCTURE-RANK.2',minBars:65,structureBars:20,pivotSide:2,eventLookback:20,confirmBars:3,currentEvidenceBars:5,atrDays:14,nearATR:.5,nearPricePct:.005,wickShare:.4,wickBody:2,wickDominance:1.5,dojiShare:.1,longBodyShare:.6,confirmVolumeA:1.2,confirmVolumeB:1.5,closePosition:.6,fall10Pct:-10,anchorVolume:.8,anchorATR:1,volumeBaselineBars:5,declineBars:10,anchorCompareBars:10,trendSlopeBars:5,nearTriggerGapPct:2,maxTriggerGapPct:5,maxMA20GapPct:8,maxStructureRiskPct:10,climaxVolume:2.5,weakAdvancePct:1,
+top8:{maxRsi5:85,minVolumeRatio5:.8,minClosePosition:.25},
+weights:{A:{structure:30,confirmation:25,volume:20,confluence:10,risk:15},B:{structure:25,confirmation:30,volume:20,confluence:10,risk:15}},costs:{buyFee:.001425,sellFee:.001425,sellTax:.003,slippage:.001},horizons:[1,3,5]};
+function freeze(o){Object.values(o).forEach(v=>{if(v&&typeof v==='object')freeze(v);});return Object.freeze(o);}return freeze(c);});

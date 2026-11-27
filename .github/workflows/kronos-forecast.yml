@@ -1,0 +1,139 @@
+name: Kronos independent stock and index inference
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: ['main']
+    paths: ['.github/workflows/kronos-forecast.yml', 'kronos/**', 'scripts/kronos-automation.cjs', 'scripts/update-kronos-sources.cjs', 'scripts/taiex-source-recovery.cjs', 'scripts/retry-transient.cjs']
+  schedule:
+    # Independent recovery attempts if a chained run is interrupted (UTC).
+    - cron: '19 10-23 * * 1-5'
+permissions:
+  contents: read
+concurrency:
+  group: kronos-daily
+  cancel-in-progress: false
+jobs:
+  sources:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      needed: ${{ steps.plan.outputs.needed }}
+      revision: ${{ steps.revision.outputs.sha }}
+      identity: ${{ steps.plan.outputs.identity }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Require a fresh complete market snapshot
+        run: node scripts/verify-market-snapshot.mjs
+      - name: Refresh independent index and calendar with bounded transport retries
+        run: node scripts/retry-transient.cjs node scripts/update-kronos-sources.cjs
+      - id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Check source alignment and skip already completed inputs
+        id: plan
+        run: node scripts/kronos-automation.cjs plan
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.needed == 'true'
+        with:
+          name: kronos-inputs
+          path: |
+            data/index/TAIEX.json
+            data/kronos/calendar.json
+  infer:
+    needs: sources
+    if: needs.sources.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.sources.outputs.revision }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: kronos/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: kronos-inputs
+          path: data
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: kronos-weights-${{ hashFiles('kronos/model-lock.json') }}
+      - run: |
+          python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r kronos/requirements.txt
+      - name: Clear previous outputs from this isolated shard checkout
+        run: rm -rf data/kronos/stocks data/kronos/TAIEX.json data/kronos/status*.json
+      - run: python kronos/run.py --all --index --samples 32 --threads 2 --shards 16 --shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kronos-results-${{ matrix.shard }}
+          path: data/kronos
+  publish:
+    needs: [sources, infer]
+    if: always() && needs.sources.result == 'success' && needs.infer.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: kronos-inputs
+          path: /tmp/kronos-inputs
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kronos-results-*
+          path: /tmp/kronos-results
+          merge-multiple: true
+      - name: Verify every shard and publish matching current history only
+        env:
+          EXPECTED_IDENTITY: ${{ needs.sources.outputs.identity }}
+        run: |
+          cp /tmp/kronos-inputs/index/TAIEX.json data/index/TAIEX.json
+          cp /tmp/kronos-inputs/kronos/calendar.json data/kronos/calendar.json
+          node scripts/verify-market-snapshot.mjs
+          node scripts/kronos-automation.cjs publish /tmp/kronos-results "$EXPECTED_IDENTITY"
+          node scripts/build-kronos-manifest.cjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/index data/kronos
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'data: refresh verified Kronos stock and index samples'
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            node scripts/verify-market-snapshot.mjs
+            node -e "if(require('./scripts/kronos-automation.cjs').inputs(process.cwd()).identity!==process.env.EXPECTED_IDENTITY)throw Error('Source changed before publish; next scheduled run will recompute')"
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
+  deploy:
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-data-pages.yml
+    with:
+      artifact-name: kronos-pages
+
