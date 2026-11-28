@@ -1411,10 +1411,8 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
       <details class="rule ui-inline-11"><summary class="ui-inline-12">主升為什麼只剩這些股票？查看範圍、等待C與淘汰原因</summary><div id="momentumAudit" class="ui-inline-13"></div></details>
       <div id="momentumList" class="momentum-list"></div>
       <div class="momentum-image-actions">
-<div class="ui-export-group"><p class="ui-export-label">文字報告</p><button id="copyMomentumReportButton" class="copy-btn newbie-copy-btn" type="button" onclick="copyMomentumScanReportV3763()">📋 一鍵複製精簡完整戰報</button><button id="downloadMomentumFullReportButton" class="copy-btn" type="button" onclick="downloadMomentumFullReportV377713()">📄 下載完整詳細 TXT</button><button id="copyMomentumFullPart1Button" class="copy-btn" type="button" onclick="copyMomentumFullReportPartV377713(1)">📋 完整版分段複製 1/2</button><button id="copyMomentumFullPart2Button" class="copy-btn" type="button" onclick="copyMomentumFullReportPartV377713(2)">📋 完整版分段複製 2/2</button></div>
-<div class="ui-export-group"><p class="ui-export-label">圖片報告</p><button id="generateMomentumImageButton" class="copy-btn image-btn" type="button" onclick="generateMomentumScanImageV3762(false)">🖼️ 前8檔圖片報告</button><button id="downloadMomentumAllCandidatesImageButton" class="copy-btn image-btn" type="button" onclick="downloadMomentumAllCandidatesImageV377715()">🖼️ 匯出全部選股圖片報告</button></div>
-<div class="ui-export-group"><p class="ui-export-label">浮水印版（防盜）</p><button id="generateMomentumWatermarkImageButton" class="copy-btn watermark-image-btn" type="button" onclick="downloadMomentumTop8ImageWatermarkV377716()">🛡️ 前8檔圖片報告（防盜浮水印版）</button><button id="downloadMomentumAllCandidatesImageWatermarkButton" class="copy-btn watermark-image-btn" type="button" onclick="downloadMomentumAllCandidatesImageWatermarkV377716()">🛡️ 匯出全部選股圖片報告（防盜浮水印版）</button></div>
-</div>
+        <button id="generateMomentumImageButton" class="copy-btn image-btn" type="button" onclick="generateMomentumScanImageV3762(false)">🖼️ 生成圖片報告</button>
+      </div>
       <div id="momentumImageMessage" class="copy-message"></div>
     </section>
   </section>
@@ -1481,10 +1479,8 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
       <div class="strong-stock-reminder ui-inline-8">S＝強中強、A＝條件完整、B＝可觀察。排序先看量價結構，再用回撤量尺補充位置；不是勝率，也不是碰到某個比例就買。隔日仍要確認觀察價與防守價。</div>
       <div id="strongStockList" class="momentum-list"></div>
       <div class="strong-stock-image-actions">
-<div class="ui-export-group"><p class="ui-export-label">文字報告</p><button class="copy-btn" type="button" onclick="copyStrongStockTextV47()">📋 一鍵複製全部文字報告</button><button class="copy-btn" type="button" onclick="downloadStrongStockTextV47()">📄 下載完整 TXT</button></div>
-<div class="ui-export-group"><p class="ui-export-label">圖片報告</p><button id="strongStockTopImage" class="copy-btn image-btn" type="button" onclick="showStrongStockImageV47(false,false)">🖼️ 前8檔圖片報告</button><button class="copy-btn" type="button" onclick="copyStrongStockImageV47(false)">📋 複製前8檔圖片報告</button><button id="strongStockAllImage" class="copy-btn image-btn" type="button" onclick="showStrongStockImageV47(true,false)">🖼️ 全部候選完整圖片報告（多頁ZIP）</button><button class="copy-btn" type="button" onclick="copyStrongStockImageV47(true)">📋 複製全部候選圖片（多頁改ZIP）</button></div>
-<div class="ui-export-group"><p class="ui-export-label">浮水印版（防盜）</p><button class="copy-btn watermark-image-btn" type="button" onclick="showStrongStockImageV47(false,true)">🛡️ 前8檔浮水印圖片</button><button class="copy-btn watermark-image-btn" type="button" onclick="showStrongStockImageV47(true,true)">🛡️ 全部候選浮水印圖片</button></div>
-</div>
+        <button id="strongStockTopImage" class="copy-btn image-btn" type="button" onclick="showStrongStockImageV47(false,false)">🖼️ 生成圖片報告</button>
+      </div>
       <div id="strongStockMessage" class="copy-message"></div>
     </section>
   </section>
@@ -34953,8 +34949,8 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./selection-decision-v2.js?v=V8.7.2"></script>
 <script src="./strong-stock-filter-v47.js?v=V8.7.2"></script>
 <script src="./deep-scan-health-v1.js?v=V8.7.2"></script>
-<script src="./strong-stock-ui-v47.js?v=V8.7.2-STREAMSCAN3"></script>
-<script src="./shitou-wave-ui-v48.js?v=V8.8-COPY1"></script>
+<script src="./strong-stock-ui-v47.js?v=9.2LX2"></script>
+<script src="./shitou-wave-ui-v48.js?v=9.2LX2"></script>
 <script src="./book-evidence-r495.js?v=V8.7.2"></script>
 <script src="./shitou-v50-core.js?v=V8.7.2"></script>
 
@@ -35226,11 +35222,11 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./release-compact-v1.js?v=9.2LX"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
-<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.2LX">
+<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.2LX2">
 <script src="./viewport-mode-v90.js?v=9.2LX"></script>
-<script src="./ui-polish-v85.js?v=9.2LX" defer></script>
+<script src="./ui-polish-v85.js?v=9.2LX2" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
-<script src="./ux-enhance-v1.js?v=9.2LX" defer></script>
+<script src="./ux-enhance-v1.js?v=9.2LX2" defer></script>
 <script src="./macd-plus-filter-v1.js?v=9.2LX"></script>
 <script src="./macd-plus-ui-v1.js?v=9.2LX"></script>
 <script src="./chips-sector-ui-v1.js?v=9.2LX"></script>

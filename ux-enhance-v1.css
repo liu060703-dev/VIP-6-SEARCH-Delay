@@ -891,6 +891,92 @@ html body.ui-polish-v1 :is(.momentum-progress-bar, #strongStockProgressBar, #mac
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   margin-bottom: 12px;
 }
+#strongStockSummary,
+#strongStockResult .strong-stock-reminder,
+#strongStockResult .up-note-toggle,
+#strongStockListTowerShadow,
+#momentumResult .momentum-hero > .ui-inline-10,
+#momentumResult .momentum-reminder,
+#momentumResult .up-note-toggle,
+#momentumResult .momentum-summary-grid,
+#momentumResult details.rule,
+#momentumListPolicy5328,
+#v50MomentumSummary,
+#waveMomentumCardV49,
+#momentumListTowerShadow,
+#momentumResultSelectionEvidence {
+  display: none !important;
+}
+#momentumList {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 14px !important;
+}
+#momentumResult .momentum-image-actions {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px !important;
+}
+#momentumResult #generateMomentumImageButton {
+  min-height: 44px !important;
+  padding: 10px 22px !important;
+  border-radius: 999px !important;
+}
+#strongStockList {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 14px !important;
+}
+#strongStockList > .strong-parked-box {
+  grid-column: 1 / -1;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 162, 63, 0.24);
+  background: rgba(14, 18, 38, 0.84);
+  color: var(--washi-muted);
+  font-size: 13px;
+}
+#strongStockList > .strong-parked-box > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--gold-light);
+}
+.strong-stock-card .strong-phase-v {
+  font-size: 15px !important;
+  line-height: 1.35 !important;
+}
+.strong-four-strategy-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-left: 3px solid var(--gold-main) !important;
+}
+.strong-four-strategy-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  letter-spacing: 0.03em;
+}
+.strong-four-strategy-body {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--washi-muted);
+  overflow-wrap: anywhere;
+}
+#strongStockResult .strong-stock-image-actions {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px !important;
+}
+#strongStockResult #strongStockTopImage {
+  min-height: 44px !important;
+  padding: 10px 22px !important;
+  border-radius: 999px !important;
+}
 #macdPlusList {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) !important;
@@ -906,6 +992,12 @@ html body.ui-polish-v1 :is(.momentum-progress-bar, #strongStockProgressBar, #mac
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 14px !important;
     align-items: start;
+  }
+  body.viewport-desktop #strongStockList.is-single-card,
+  body.viewport-desktop #momentumList.is-single-card,
+  body.viewport-desktop #strongStockList:has(> .strong-stock-card:only-child),
+  body.viewport-desktop #momentumList:has(> .momentum-v92-card:only-child) {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 .macdplus-card {
@@ -2648,6 +2740,9 @@ html body.ui-polish-v1.viewport-mobile main.container {
 }
 html body.ui-polish-v1.viewport-mobile #workspaceSearchPanel {
   padding: 14px !important;
+}
+html body.ui-polish-v1.viewport-mobile[data-workspace-v831]:not([data-workspace-v831="market"]) #uxCommandBar {
+  display: none !important;
 }
 html body.ui-polish-v1.viewport-mobile .ux-kpi-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;

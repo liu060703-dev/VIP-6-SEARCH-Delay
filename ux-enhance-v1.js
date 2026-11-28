@@ -178,9 +178,7 @@
 
   function consolidateExportGroups() {
     const targets = [
-      { selector: '.momentum-image-actions', title: '主升掃描報告匯出 / 分享' },
       { selector: '.daytrade-image-actions', title: '當沖盤前報告匯出 / 分享' },
-      { selector: '.strong-stock-image-actions', title: '強勢飆股報告匯出 / 分享' },
       { selector: '.market-copy-actions', title: '大盤戰報與分析圖匯出 / 分享' },
     ];
     for (const t of targets) {

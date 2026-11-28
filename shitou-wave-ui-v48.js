@@ -27,8 +27,106 @@ if(typeof root.renderMarketWorkerData==='function'){const old=root.renderMarketW
 // 主升／當沖文字同步加入回撤位置，不取代原本硬性Gate。
 for(const name of ['buildMomentumScanTextReportV3763','buildMomentumScanCompactTextReportV377713']){if(typeof root[name]==='function'){const old=root[name];root[name]=function(scan){return prependOnce(old(scan),multiBlock(scan,'主升候選｜量價＋回撤位置二次確認'),'【📚 主升候選｜量價＋回撤位置二次確認】');};}}
 if(typeof root.buildDayTradeTextReportV1==='function'){const old=root.buildDayTradeTextReportV1;root.buildDayTradeTextReportV1=function(scan){return prependOnce(old(scan),multiBlock(scan,'明日當沖｜量價＋回撤位置二次確認'),'【📚 明日當沖｜量價＋回撤位置二次確認】');};}
+function renderMomentumMacdCardsV92(scan){
+ const host=document.getElementById('momentumList');if(!host)return;
+ const rawList=[];const seen=new Set();
+ for(const src of [scan?.launchCandidates,scan?.candidates]){
+  if(!Array.isArray(src))continue;
+  for(const c of src){
+   const code=String(c?.code||c?.report?.stock||c?.report?.code||'').trim();
+   if(!code||seen.has(code))continue;
+   seen.add(code);rawList.push(c);
+  }
+ }
+ const list=rawList.slice(0,10);
+ const meta=document.getElementById('momentumMeta');
+ if(meta){
+  const dateStr=scan?.dataDate||scan?.marketBundleMeta?.targetTradeDate||list[0]?.report?.closeDate||'—';
+  meta.textContent=`市場日期 ${dateStr}｜掃描 ${Number(scan?.done||0).toLocaleString()} 檔｜符合候選 ${list.length} 檔（S ${scan?.sCount||0}／A ${scan?.aCount||0}／B ${scan?.bCount||0}）`;
+ }
+ if(!list.length){
+  host.innerHTML='<div class="macdplus-empty">本交易日尚無符合主升段條件之候選個股。</div>';
+  return;
+ }
+ const numFmt=(v,d=2)=>Number.isFinite(Number(v))?Number(v).toFixed(d):'—';
+ const jumpToStock=code=>{
+  const input=document.getElementById('stockInput');
+  if(input)input.value=String(code);
+  root.ShitouWorkspaceV831?.select?.('stock');
+  if(typeof root.analyzeStock==='function')setTimeout(()=>root.analyzeStock(),40);
+ };
+ host.classList.toggle('is-single-card',list.length===1);
+ host.innerHTML=list.map((c,i)=>{
+  const a=analyze(c),g=a?.ok?W.grade(a):{key:'WATCH',label:'待確認'};
+  const r=c?.report||c||{};
+  const code=String(c?.code||r.stock||r.code||'').trim();
+  const fullName=candidateDisplayName(c).replace(new RegExp(`[（(]?${code}[）)]?`,'g'),'').trim()||code;
+  const gradeRaw=String(c?.grade||c?.tier||g.key||'B').toUpperCase();
+  const gradeChar=/^S/.test(gradeRaw)?'S':/^A/.test(gradeRaw)?'A':'B';
+  const gradeCls=gradeChar==='S'?'s':gradeChar==='A'?'a':'b';
+  const scoreVal=Number.isFinite(Number(c?.launchScore))?Math.round(Number(c.launchScore)):Number.isFinite(Number(c?.score))?Math.round(Number(c.score)):Number.isFinite(Number(a?.score))?Math.round(Number(a.score)):null;
+  const closeVal=Number.isFinite(Number(r.close))?Number(r.close):Number.isFinite(Number(a?.close))?Number(a.close):null;
+  const pctVal=Number.isFinite(Number(c?.pct))?Number(c.pct):Number.isFinite(Number(r?.pct))?Number(r.pct):null;
+  const pctCls=pctVal>0?'ux-up':pctVal<0?'ux-down':'';
+  const pctStr=pctVal!==null?`${pctVal>=0?'+':''}${pctVal.toFixed(2)}%`:'';
+  const dateStr=r.closeDate||c?.date||scan?.dataDate||'';
+  const rsiStr=root.ShitouScanPolicy5328?.rsiText?root.ShitouScanPolicy5328.rsiText(c,true):'';
+  const volStr=root.ShitouScanPolicy5328?.volumeText?root.ShitouScanPolicy5328.volumeText(c):'資料不足';
+  const volRatio=Number.isFinite(Number(a?.threePanVolumeRatio))?`${Number(a.threePanVolumeRatio).toFixed(2)}×`:'—';
+  const trigVal=Number.isFinite(Number(a?.trigger))?numFmt(a.trigger):numFmt(c?.trigger);
+  const supVal=Number.isFinite(Number(a?.support))?numFmt(a.support):numFmt(c?.support);
+  const panState=a?.ok?(a.threeBreakout?'✅ 三盤突破':a.threeBreakdown?'⚠️ 三盤跌破':'三盤未轉折'):'資料不足';
+  const gapVal=Number.isFinite(Number(a?.gap21Pct))?`距 21 日線 ${a.gap21Pct>=0?'+':''}${Number(a.gap21Pct).toFixed(1)}%`:'';
+  return `
+   <article class="momentum-card macdplus-card momentum-v92-card ${gradeCls}">
+    <div class="macdplus-card-head">
+     <div class="macdplus-card-title-wrap">
+      <span class="macdplus-rank">#${i+1}</span>
+      <span class="momentum-badge ${gradeCls}">${esc(gradeChar)}級${scoreVal!==null?`｜${scoreVal} 分`:''}</span>
+      <strong class="momentum-name">${esc(code)} ${esc(fullName)}</strong>
+      <span class="macdplus-tag macdplus-cap-tag">${esc(g.label)}</span>
+      ${dateStr?`<span class="macdplus-tag">${esc(dateStr)}</span>`:''}
+      ${rsiStr?`<span class="macdplus-tag">${esc(rsiStr)}</span>`:''}
+     </div>
+     <button type="button" class="mini-btn macdplus-jump-btn" data-momentum-stock="${esc(code)}">🔎 查個股詳情</button>
+    </div>
+    <div class="macdplus-metrics-grid">
+     <div class="momentum-metric">
+      <div class="k">最新收盤</div>
+      <div class="v">${numFmt(closeVal)} ${pctStr?`<small class="${pctCls}">${esc(pctStr)}</small>`:''}</div>
+      <div class="macdplus-sub">${esc(gapVal||'完成日K收盤價')}</div>
+     </div>
+     <div class="momentum-metric">
+      <div class="k">量能與 5 日量比</div>
+      <div class="v">${esc(volRatio)}</div>
+      <div class="macdplus-sub">${esc(volStr)}</div>
+     </div>
+     <div class="momentum-metric">
+      <div class="k">🎯 觀察價／防守</div>
+      <div class="v">${esc(trigVal)}</div>
+      <div class="macdplus-sub">🛡️ 防守參考 ${esc(supVal)}</div>
+     </div>
+     <div class="momentum-metric">
+      <div class="k">量價階段與三盤</div>
+      <div class="v strong-phase-v">${esc(a?.phaseLabel||'待確認')}</div>
+      <div class="macdplus-sub">${esc(panState)}</div>
+     </div>
+    </div>
+    <div class="macdplus-score-pills">
+     <span>價格三線：<strong>${esc(a?.maText||'資料不足')}</strong></span>
+     <span>量能三線：<strong>${esc(a?.mvText||'資料不足')}</strong></span>
+     <span>${esc(fibShort(a))}</span>
+     ${a?.risk?.length?`<span>⚠️ ${esc(a.risk.slice(0,2).join('、'))}</span>`:''}
+    </div>
+   </article>
+  `;
+ }).join('');
+ host.querySelectorAll('[data-momentum-stock]').forEach(btn=>{
+  btn.addEventListener('click',()=>jumpToStock(btn.dataset.momentumStock));
+ });
+}
 function scanUi(scan,rootId,id,title){const host=document.getElementById(rootId);if(!host)return;let box=document.getElementById(id);if(!box){box=document.createElement('div');box.id=id;host.prepend(box);}const list=(scan?.candidates||[]).slice(0,3);box.innerHTML=`<div class="rule wave-v49-card"><strong>📚 ${title}</strong><br>${list.length?list.map((c,i)=>`${i+1}. ${esc(candidateDisplayName(c))}｜${esc(compact(analyze(c)))}`).join('<br>'):'目前沒有候選可做量價與回撤位置確認。'}<br><span class="meta">這一層先確認「突破有沒有量、價格線有沒有助漲」，再用回撤比例量目前位置；比例不是買點，也不把條件分當成勝率。</span></div>`;}
-if(typeof root.renderMomentumScanResultV3765==='function'){const old=root.renderMomentumScanResultV3765;root.renderMomentumScanResultV3765=function(scan){const out=old(scan);scanUi(scan,'momentumList','waveMomentumCardV49','主升段｜量價＋回撤位置確認');return out;};}
+if(typeof root.renderMomentumScanResultV3765==='function'){const old=root.renderMomentumScanResultV3765;root.renderMomentumScanResultV3765=function(scan){const out=old(scan);renderMomentumMacdCardsV92(scan);return out;};}
 if(typeof root.renderDayTradeScanResultV1==='function'){const old=root.renderDayTradeScanResultV1;root.renderDayTradeScanResultV1=function(scan){const out=old(scan);scanUi(scan,'dayTradeList','waveDayTradeCardV49','當沖｜盤後量價＋回撤位置確認');return out;};}
 // 明確轉弱保護維持：三盤跌破＋跌到21日線下＋21日線下彎時，不列正式順位；Fib不單獨當淘汰理由。
 function severeWaveWeak(c){const a=analyze(c);return !!(a?.ok&&a.threeBreakdown&&a.close<a.ma21&&a.maSlope?.ma21<0);}

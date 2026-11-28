@@ -169,17 +169,80 @@
     const shadowRun=root.ShitouIndicatorShadow?.capture("STRONG",scan);
     if(shadowRun)setTimeout(()=>root.ShitouIndicatorShadow?.mount(shadowRun,"strongStockResult"),0);
     const target=id('Result'),meta=id('Meta'),summary=id('Summary'),list=id('List');if(target)target.style.display='block';
-    if(meta)meta.textContent=`${statusTitle(scan)}｜市場日期 ${scan.dataDate}｜產生 ${scan.createdAt}｜來源：完整市場快照＋已核對官方日線｜掃描範圍 ${scan.total} 檔`;
+    if(meta)meta.textContent=`市場日期 ${scan.dataDate}｜掃描範圍 ${scan.total} 檔｜已驗證候選 ${scan.candidates.length} 檔（S ${scan.counts.S}／A ${scan.counts.A}／B ${scan.counts.B}）`;
     if(summary){
       const a=scan.audit;
       summary.textContent=`${statusTitle(scan)}｜完整市場 ${scan.universe}｜快篩合格 ${scan.quick}｜深入規劃 ${scan.total}｜請求已處理 ${scan.done}｜有效判讀 ${scan.verified}｜同快照重用 ${scan.cacheHits}｜重試 ${scan.retries}｜範圍外未分析 ${scan.deferred}｜停止或資源限制後未分析 ${scan.pending}｜金融排除 ${a.financial}｜生技排除 ${a.biotech}｜營建排除 ${a.construction||0}｜全額交割 ${a.fullDelivery||0}｜DR ${a.dr||0}｜特殊商品 ${a.special||0}｜全額狀態未核 ${a.statusUnknown||0}｜產業未知 ${a.unknown}｜無法解析行情 ${scan.unparsed}｜無效報價 ${a.invalidQuote}｜成交金額缺失 ${a.missingLiquidity}｜流動性不足 ${a.illiquid}｜資料不足 ${scan.data}｜服務失敗 ${scan.failed}（CPU ${scan.cpuFailed}）｜確定不符 ${scan.rejected}｜已驗證候選 ${scan.candidates.length}（S ${scan.counts.S}／A ${scan.counts.A}／B ${scan.counts.B}）｜${scan.breaker?`資源熔斷：${scan.breaker}；其餘未分析。`:scan.fullMarketCertified?'全部範圍與資料驗證通過。':'不能宣稱全市場完整排名或全市場零候選。'}`;
     }
     if(list){
-      if(!scan.candidates.length){list.textContent=scan.fullMarketCertified?'全市場通過驗證且未找到符合新版三盤＋量價＋均線條件的股票；不代表隔日不會上漲。':'目前沒有已驗證候選；尚有未分析或資料異常股票，不能視為全市場零候選。';}
-      else list.innerHTML=scan.candidates.map((c,i)=>{const t=triggerMeta(c),course=c.courseV52;return `<div class="rule strong-stock-row"><div><strong>${scan.fullMarketCertified?'#':'暫列 #'}${i+1}　${html(c.name)}（${html(c.code)}）｜${html(c.status)} ${html(c.label)}</strong><br>收盤 <b>${fmt(c.close)}</b>｜教材條件覆蓋 <b>${fmt(c.courseSuitabilityScore,0)}/100</b>（非勝率）｜量價條件分 ${fmt(c.score,0)}｜${html(c.date)}｜<b>${html(root.ShitouScanPolicy5328.rsiText(c,true))}</b><br>${html(root.ShitouScanPolicy5328.volumeText(c))}<br><b>${t.icon} ${html(t.label)} ${fmt(c.trigger)}</b>｜<b>🛡️ 防守參考 ${fmt(c.support)}</b>｜今日量／前5日均量 ${fmt(c.wave?.threePanVolumeRatio)} 倍｜距強弱分界線 ${fmt(c.ma21GapPct??c.ma20GapPct)}%</div><div class="meta"><strong>${html(course?.threePan?.icon||'⚪')} 三盤白話：</strong>${html(course?.threePan?.plain||'資料不足')}<br>${html(c.phaseLabel||'量價階段待確認')}｜${html(c.reason)}<br><strong>價格三線：</strong>${html(c.maText||'資料不足')}<br><strong>量能三線：</strong>${html(c.mvText||'資料不足')}<br><strong>${html(fibLine(c))}</strong><br><strong>資料校正：</strong>${html(confidenceText(c))}<br>${scan.fullMarketCertified?'':'僅為已驗證樣本內排序，非全市場排名。'}教材條件覆蓋是條件完整度，不是上漲機率；仍須核對量價與防守。</div></div>`;}).join('');
+      if(!scan.candidates.length){
+        list.innerHTML=`<div class="macdplus-empty">${html(scan.fullMarketCertified?'全市場通過驗證且未找到符合新版三盤＋量價＋均線條件的股票；不代表隔日不會上漲。':'目前沒有已驗證候選；尚有未分析或資料異常股票，不能視為全市場零候選。')}</div>`;
+      } else {
+        const jumpToStock=code=>{
+          const input=document.getElementById('stockInput');
+          if(input)input.value=String(code);
+          root.ShitouWorkspaceV831?.select?.('stock');
+          if(typeof root.analyzeStock==='function')setTimeout(()=>root.analyzeStock(),40);
+        };
+        list.classList.toggle('is-single-card',scan.candidates.length===1);
+        list.innerHTML=scan.candidates.map((c,i)=>{
+          const t=triggerMeta(c),course=c.courseV52;
+          const gradeCls=c.status==='S'?'s':c.status==='A'?'a':'b';
+          const rankLabel=`${scan.fullMarketCertified?'#':'暫列 #'}${i+1}`;
+          const rsiStr=root.ShitouScanPolicy5328?.rsiText?root.ShitouScanPolicy5328.rsiText(c,true):'';
+          const volStr=root.ShitouScanPolicy5328?.volumeText?root.ShitouScanPolicy5328.volumeText(c):'資料不足';
+          const gapVal=c.ma21GapPct??c.ma20GapPct;
+          const volRatio=fmt(c.wave?.threePanVolumeRatio);
+          return `
+            <article class="momentum-card macdplus-card strong-stock-card ${gradeCls}">
+              <div class="macdplus-card-head">
+                <div class="macdplus-card-title-wrap">
+                  <span class="macdplus-rank">${html(rankLabel)}</span>
+                  <span class="momentum-badge ${gradeCls}">${html(c.status)} ${html(c.label)}｜覆蓋 ${fmt(c.courseSuitabilityScore,0)}/100</span>
+                  <strong class="momentum-name">${html(c.code)} ${html(c.name)}</strong>
+                  <span class="macdplus-tag macdplus-cap-tag">量價分 ${fmt(c.score,0)}</span>
+                  <span class="macdplus-tag">${html(c.date)}</span>
+                  ${rsiStr?`<span class="macdplus-tag">${html(rsiStr)}</span>`:''}
+                </div>
+                <button type="button" class="mini-btn macdplus-jump-btn" data-strong-stock="${html(c.code)}">🔎 查個股詳情</button>
+              </div>
+              <div class="macdplus-metrics-grid">
+                <div class="momentum-metric">
+                  <div class="k">最新收盤</div>
+                  <div class="v">${fmt(c.close)}</div>
+                  <div class="macdplus-sub">距強弱分界線 ${fmt(gapVal)}%</div>
+                </div>
+                <div class="momentum-metric">
+                  <div class="k">量能與 5 日量比</div>
+                  <div class="v">${volRatio==='資料不足'?'—':`${volRatio}×`}</div>
+                  <div class="macdplus-sub">${html(volStr)}</div>
+                </div>
+                <div class="momentum-metric">
+                  <div class="k">${t.icon} ${html(t.label)}</div>
+                  <div class="v">${fmt(c.trigger)}</div>
+                  <div class="macdplus-sub">🛡️ 防守參考 ${fmt(c.support)}</div>
+                </div>
+                <div class="momentum-metric">
+                  <div class="k">三盤與波段階段</div>
+                  <div class="v strong-phase-v">${html(c.phaseLabel||'量價階段待確認')}</div>
+                  <div class="macdplus-sub">${html(course?.threePan?.icon||'⚪')} ${html(course?.threePan?.plain||'資料不足')}</div>
+                </div>
+              </div>
+              <div class="macdplus-score-pills">
+                <span>價格三線：<strong>${html(c.maText||'資料不足')}</strong></span>
+                <span>量能三線：<strong>${html(c.mvText||'資料不足')}</strong></span>
+                <span>${html(fibLine(c))}</span>
+                <span>資料校正：${html(confidenceText(c))}</span>
+              </div>
+            </article>
+          `;
+        }).join('');
+        list.querySelectorAll('[data-strong-stock]').forEach(btn=>{
+          btn.addEventListener('click',()=>jumpToStock(btn.dataset.strongStock));
+        });
+      }
     }
-    if(list&&scan.candidates.length){const evidence=document.createElement('section');evidence.className='rule';const title=document.createElement('h3');title.textContent='四策略正式篩選｜新買決策納入候選分類';evidence.appendChild(title);for(const c of scan.candidates){const row=document.createElement('p');row.textContent=`${c.name}（${c.code}）｜${root.ShitouSelectionDecisionV2.describe(c.selectionDecision)+'｜'+root.ShitouSelectionEvidenceV1.describe(c.selectionEvidence)}`;evidence.appendChild(row);}list.appendChild(evidence);}
-    if(list&&scan.selectionParked?.length){const box=document.createElement('details');const title=document.createElement('summary');title.textContent=`新買風險移出 ${scan.selectionParked.length} 檔（不列候選排名）`;box.appendChild(title);for(const c of scan.selectionParked){const row=document.createElement('p');row.textContent=`${c.name}（${c.code}）｜${root.ShitouSelectionDecisionV2.describe(c.selectionDecision)}`;box.appendChild(row);}list.appendChild(box);}
+    if(list&&scan.selectionParked?.length){const box=document.createElement('details');box.className='strong-parked-box';const title=document.createElement('summary');title.textContent=`新買風險移出 ${scan.selectionParked.length} 檔（不列候選排名）`;box.appendChild(title);for(const c of scan.selectionParked){const row=document.createElement('p');row.textContent=`${c.name}（${c.code}）｜${root.ShitouSelectionDecisionV2.describe(c.selectionDecision)}`;box.appendChild(row);}list.appendChild(box);}
     const top=id('TopImage'),all=id('AllImage');if(top)top.disabled=!scan.candidates.length;if(all)all.disabled=!scan.candidates.length;
   }
   function buildText(scan){
