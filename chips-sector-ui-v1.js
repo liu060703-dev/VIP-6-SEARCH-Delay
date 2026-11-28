@@ -9,6 +9,7 @@
     sectorLoading: null,
     stocksDoc: null,
     stocksLoading: null,
+    sectorMode: 'fine', // 'fine' (細分板塊) | 'official' (官方產業)
     bubbleMode: 'focus', // 'focus' (四角重點12) | 'all' (全部板塊)
     quadrantFilter: null, // null | 'accelerate' | 'weaken' | 'bottoming' | 'receding'
     sidebarRange: '1d', // '1d' | '5d'
@@ -17,6 +18,110 @@
     stockChartSeries: 'total', // 'total' | 'foreign' | 'trust' | 'dealer'
     lastStockCode: '',
   };
+
+  const BUBBLE_LABEL_MAP = {
+    'DRAM / 記憶體': ['DRAM', '記憶體'],
+    'ABF 載板 / PCB': ['ABF載板', 'PCB'],
+    'AI 伺服器 / EMS': ['AI伺服器', 'EMS'],
+    'CCL 銅箔基板': ['CCL', '銅箔基板'],
+    'IC 封測與測試': ['IC封測', '測試'],
+    '半導體設備與材料': ['半導體', '設備材料'],
+    '散熱與機構軸承': ['散熱', '機構軸承'],
+    '電源 / 被動元件': ['電源', '被動元件'],
+    '矽光子 / 光通訊': ['矽光子', '光通訊'],
+    '重電與電力儲能': ['重電', '電力儲能'],
+    '光學鏡頭 / 面板': ['光學鏡頭', '面板'],
+    '其他電子零組件': ['其他電子', '零組件'],
+    '其他電腦週邊': ['其他電腦', '週邊'],
+    '其他通信網路': ['其他通信', '網路'],
+    '電腦及週邊設備業': ['電腦週邊'],
+    '電子零組件業': ['電子', '零組件'],
+  };
+
+  function getActiveSectorSet(docData) {
+    if (state.sectorMode === 'official' && Array.isArray(docData?.officialSectors) && docData.officialSectors.length) {
+      return {
+        sectors: docData.officialSectors,
+        quadrantCounts: docData.officialQuadrantCounts || {},
+      };
+    }
+    return {
+      sectors: Array.isArray(docData?.sectors) ? docData.sectors : [],
+      quadrantCounts: docData?.quadrantCounts || {},
+    };
+  }
+
+  function formatBubbleLines(name, r) {
+    const mapped = BUBBLE_LABEL_MAP[name];
+    if (mapped) {
+      if (mapped.length === 2 && r < 26) return [mapped[0]];
+      return mapped;
+    }
+    const clean = String(name || '')
+      .replace(/及週邊設備業$/, '週邊')
+      .replace(/工業$/, '')
+      .replace(/業$/, '')
+      .trim();
+    if (clean.length <= 5 || r < 26) return [clean.slice(0, 5)];
+    if (clean.length <= 8) {
+      const mid = Math.ceil(clean.length / 2);
+      return [clean.slice(0, mid), clean.slice(mid)];
+    }
+    return [clean.slice(0, 4), clean.slice(4, 8)];
+  }
+
+  function formatMarketZh(market) {
+    const m = String(market || '').trim().toUpperCase();
+    if (m === 'TWSE' || m === 'TSE' || m === 'LISTED' || m === '上市') return { code: 'TWSE', label: '上市' };
+    if (m === 'TPEX' || m === 'OTC' || m === 'TWO' || m === '上櫃') return { code: 'TPEX', label: '上櫃' };
+    return { code: '', label: '' };
+  }
+
+  function normalizeIndustryText(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (s === '91') return '存託憑證';
+    return s;
+  }
+
+  function ensureStockBadgeEl() {
+    let badge = $('stockMarketIndustryBadgeV91');
+    if (badge) return badge;
+    const stockName = $('stockName');
+    if (!stockName || !stockName.parentElement) return null;
+    badge = doc.createElement('span');
+    badge.id = 'stockMarketIndustryBadgeV91';
+    badge.className = 'stock-mkt-ind-badge';
+    badge.hidden = true;
+    stockName.insertAdjacentElement('afterend', badge);
+    return badge;
+  }
+
+  function renderStockIdentityBadge(report, st) {
+    const badge = ensureStockBadgeEl();
+    if (!badge) return;
+    const mkt = formatMarketZh(st?.m || report?.market || report?.exchange || (String(report?.symbol || '').endsWith('.TWO') ? 'TPEX' : String(report?.symbol || '').endsWith('.TW') ? 'TWSE' : ''));
+    const ind = normalizeIndustryText(st?.ind || report?.industryName || report?.industry || '');
+    const fineSec = String(st?.sec || '').trim();
+
+    if (mkt.label && ind) {
+      badge.textContent = `${mkt.label}・${ind}`;
+      badge.dataset.market = mkt.code;
+      badge.title = fineSec && fineSec !== ind ? `${mkt.label}・${ind}｜細分籌碼板塊：${fineSec}` : `${mkt.label}・${ind}`;
+      badge.hidden = false;
+      return;
+    }
+    if (mkt.label) {
+      const isEtf = /^00\d+/.test(String(report?.code || report?.stock || '').trim());
+      badge.textContent = isEtf ? `${mkt.label}・ETF` : mkt.label;
+      badge.dataset.market = mkt.code;
+      badge.title = badge.textContent;
+      badge.hidden = false;
+      return;
+    }
+    badge.textContent = '';
+    badge.hidden = true;
+  }
 
   const QUADRANT_META = {
     accelerate: { key: 'accelerate', label: '加速', sub: '加速流入', fill: '#B84A39', stroke: '#F09A6A', glow: 'rgba(240, 154, 106, 0.35)', text: '#FDE8D7' },
@@ -113,7 +218,7 @@
   }
 
   function pickVisibleSectors(docData) {
-    const all = Array.isArray(docData?.sectors) ? docData.sectors : [];
+    const all = getActiveSectorSet(docData).sectors;
     if (state.quadrantFilter) {
       return all.filter((s) => s.quadrant === state.quadrantFilter);
     }
@@ -146,7 +251,7 @@
 
     const xThresh = 6;
     const yThresh = 1.2;
-    const allSecs = docData.sectors || [];
+    const allSecs = getActiveSectorSet(docData).sectors;
     const maxAbsX = Math.max(50, ...allSecs.map((s) => Math.abs(s.net5dYi || 0)));
     const maxAbsY = Math.max(5, ...allSecs.map((s) => Math.abs(s.accelYiPerDay || 0)));
     const xMaxLog = symlog(maxAbsX * 1.15, xThresh);
@@ -240,16 +345,27 @@
         const s = n.sector;
         const qm = QUADRANT_META[s.quadrant] || QUADRANT_META.receding;
         const isSel = state.selectedSector === s.name;
-        const shortName = s.name.replace(/及週邊設備業$/, '週邊').replace(/工業$/, '').replace(/業$/, '');
-        const fontSize = n.r >= 36 ? 12.5 : n.r >= 29 ? 11.5 : 10.5;
-        const valSize = n.r >= 34 ? 11 : 10;
+        const lines = formatBubbleLines(s.name, n.r);
+        const fontSize = lines.length > 1 ? (n.r >= 36 ? 11.2 : n.r >= 29 ? 10.4 : 9.6) : n.r >= 36 ? 12.5 : n.r >= 29 ? 11.5 : 10.5;
+        const valSize = n.r >= 34 ? 10.8 : 9.8;
+        const labelSvg =
+          lines.length > 1
+            ? `
+              <text x="${n.x.toFixed(1)}" y="${(n.y - 9).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="${fontSize}" font-weight="700" pointer-events="none">${esc(lines[0])}</text>
+              <text x="${n.x.toFixed(1)}" y="${(n.y + 3).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="${fontSize}" font-weight="700" pointer-events="none">${esc(lines[1])}</text>
+              <text x="${n.x.toFixed(1)}" y="${(n.y + 16).toFixed(1)}" text-anchor="middle" fill="${qm.text}" font-size="${valSize}" font-weight="600" pointer-events="none">${fmtYi(s.net5dYi)}</text>
+            `
+            : `
+              <text x="${n.x.toFixed(1)}" y="${(n.y - 3).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="${fontSize}" font-weight="700" pointer-events="none">${esc(lines[0])}</text>
+              <text x="${n.x.toFixed(1)}" y="${(n.y + 12).toFixed(1)}" text-anchor="middle" fill="${qm.text}" font-size="${valSize}" font-weight="600" pointer-events="none">${fmtYi(s.net5dYi)}</text>
+            `;
         return `
           <g class="chips-bubble-node ${isSel ? 'is-selected' : ''}" data-sector-name="${esc(s.name)}" role="button" tabindex="0" aria-label="${esc(s.name)} 近5日 ${fmtYi(s.net5dYi)}">
+            <title>${esc(s.name)}（${s.stockCount}檔）｜近5日 ${fmtYi(s.net5dYi)}｜今日 ${fmtYi(s.net1dYi)}</title>
             <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.r}"
               fill="${qm.fill}" fill-opacity="${isSel ? '0.96' : '0.82'}"
               stroke="${isSel ? '#ffffff' : qm.stroke}" stroke-width="${isSel ? 2.8 : 1.8}" />
-            <text x="${n.x.toFixed(1)}" y="${(n.y - 3).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="${fontSize}" font-weight="700" pointer-events="none">${esc(shortName.slice(0, 6))}</text>
-            <text x="${n.x.toFixed(1)}" y="${(n.y + 12).toFixed(1)}" text-anchor="middle" fill="${qm.text}" font-size="${valSize}" font-weight="600" pointer-events="none">${fmtYi(s.net5dYi)}</text>
+            ${labelSvg}
           </g>
         `;
       })
@@ -295,7 +411,7 @@
   function renderSectorDetail(docData) {
     const box = $('chipsSectorDetail');
     if (!box) return;
-    const sec = (docData.sectors || []).find((s) => s.name === state.selectedSector);
+    const sec = getActiveSectorSet(docData).sectors.find((s) => s.name === state.selectedSector);
     if (!sec) {
       box.innerHTML = `<div class="chips-detail-placeholder">點擊任一板塊泡泡或右側資金排行，查看該板塊三大法人分項與買賣超前 5 檔代表股。</div>`;
       return;
@@ -374,7 +490,7 @@
       })
       .join('');
 
-    const sectors = docData.sectors || [];
+    const sectors = getActiveSectorSet(docData).sectors;
     const sortKey = state.sidebarRange === '1d' ? 'net1dYi' : 'net5dYi';
     const buyTop = [...sectors].sort((a, b) => b[sortKey] - a[sortKey]).filter((s) => s[sortKey] > 0).slice(0, 4);
     const sellTop = [...sectors].sort((a, b) => a[sortKey] - b[sortKey]).filter((s) => s[sortKey] < 0).slice(0, 4);
@@ -513,7 +629,8 @@
   }
 
   function renderSectorBoard(docData) {
-    const qCounts = docData.quadrantCounts || {};
+    const activeSet = getActiveSectorSet(docData);
+    const qCounts = activeSet.quadrantCounts || {};
     const rail = $('chipsQuadRail');
     if (rail) {
       rail.innerHTML = ['accelerate', 'weaken', 'bottoming', 'receding']
@@ -540,10 +657,21 @@
 
     const toolbar = $('chipsBubbleToolbar');
     if (toolbar) {
-      const totalSecs = (docData.sectors || []).length;
+      const fineCount = (docData.sectors || []).length;
+      const officialCount = (docData.officialSectors || []).length;
+      const totalSecs = activeSet.sectors.length;
+      const hasOfficial = officialCount > 0;
       toolbar.innerHTML = `
         <div class="chips-tb-left">
           <span class="chips-tb-title">💰 板塊泡泡圖</span>
+          ${
+            hasOfficial
+              ? `<div class="chips-seg chips-mode-seg" role="group" aria-label="產業分類切換">
+                  <button type="button" class="${state.sectorMode === 'fine' ? 'is-active' : ''}" data-smode="fine">細分板塊 (${fineCount})</button>
+                  <button type="button" class="${state.sectorMode === 'official' ? 'is-active' : ''}" data-smode="official">官方產業 (${officialCount})</button>
+                </div>`
+              : ''
+          }
           <div class="chips-seg">
             <button type="button" class="${state.bubbleMode === 'focus' && !state.quadrantFilter ? 'is-active' : ''}" data-bmode="focus">四角重點 (12)</button>
             <button type="button" class="${state.bubbleMode === 'all' && !state.quadrantFilter ? 'is-active' : ''}" data-bmode="all">全部板塊 (${totalSecs})</button>
@@ -552,6 +680,16 @@
         </div>
         <div class="chips-tb-legend">橫軸＝近 5 日淨買賣超（億）｜縱軸＝比近 20 日均額加減速（億/天）｜圈越大＝近 20 日進出規模越大｜資料日期 ${esc(docData.tradeDate)}</div>
       `;
+      toolbar.querySelectorAll('[data-smode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.dataset.smode;
+          if (state.sectorMode === nextMode) return;
+          state.sectorMode = nextMode;
+          state.quadrantFilter = null;
+          state.selectedSector = null;
+          renderSectorBoard(docData);
+        });
+      });
       toolbar.querySelectorAll('[data-bmode]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.quadrantFilter = null;
@@ -565,8 +703,8 @@
       });
     }
 
-    if (!state.selectedSector && docData.sectors?.length) {
-      state.selectedSector = docData.sectors[0].name;
+    if ((!state.selectedSector || !activeSet.sectors.some((s) => s.name === state.selectedSector)) && activeSet.sectors.length) {
+      state.selectedSector = activeSet.sectors[0].name;
     }
 
     renderBubbleSvg(docData);
@@ -636,7 +774,17 @@
     const cmdCenter = $('beginnerCommandCenterV46');
     if (!result || !cmdCenter) return;
     const code = String(report?.code || report?.stock || '').trim();
-    if (!/^[1-9]\d{3}$/.test(code)) return;
+    if (!code) return;
+
+    // Immediately render identity badge if cached or from report metadata
+    renderStockIdentityBadge(report, state.stocksDoc?.stocks?.[code] || null);
+
+    if (!/^[1-9]\d{3}$/.test(code)) {
+      state.lastStockCode = code;
+      const existingCard = $('stockChipsCardV90');
+      if (existingCard) existingCard.remove();
+      return;
+    }
 
     let card = $('stockChipsCardV90');
     if (!card) {
@@ -654,6 +802,7 @@
       const stocksDoc = await loadStocksDoc();
       if (state.lastStockCode !== code) return;
       const st = stocksDoc?.stocks?.[code];
+      renderStockIdentityBadge(report, st || null);
       if (!st) {
         card.innerHTML = `
           <div class="stock-chips-head">
@@ -674,13 +823,22 @@
       ]
         .filter(Boolean)
         .join('');
+      const mktInfo = formatMarketZh(st.m);
+      const indName = normalizeIndustryText(st.ind);
+      const fineSec = String(st.sec || '').trim();
+      const sectorLine = [
+        mktInfo.label && indName ? `${mktInfo.label}・${indName}` : '',
+        fineSec && fineSec !== indName ? `細分板塊：${fineSec}` : '',
+      ]
+        .filter(Boolean)
+        .join('｜');
 
       const drawCard = () => {
         card.innerHTML = `
           <div class="stock-chips-head">
             <div>
               <div class="section-title">🏦 三大法人盤後籌碼｜${esc(st.n)}（${esc(code)}）</div>
-              <div class="stock-chips-meta">資料日期：${esc(stocksDoc.tradeDate)}｜來源：證交所 T86／櫃買中心官方盤後資料（1 張 = 1,000 股）</div>
+              <div class="stock-chips-meta">${sectorLine ? `${esc(sectorLine)}｜` : ''}資料日期：${esc(stocksDoc.tradeDate)}｜來源：證交所 T86／櫃買中心官方盤後資料（1 張 = 1,000 股）</div>
             </div>
             <div class="stock-chips-streaks">${streaks || '<span class="chips-streak">今日無連續買賣超</span>'}</div>
           </div>
@@ -747,6 +905,10 @@
     if (result) {
       new MutationObserver(tryRefresh).observe(result, { attributes: true, attributeFilter: ['style'], childList: true });
     }
+    const stockName = $('stockName');
+    if (stockName) {
+      new MutationObserver(tryRefresh).observe(stockName, { childList: true, characterData: true, subtree: true });
+    }
     const bodyObserver = new MutationObserver(() => {
       if (doc.body.dataset.workspaceV831 === 'filters' && doc.body.dataset.workspaceFilterV831 === 'chips') {
         ensureSectorBoardLoaded();
@@ -767,6 +929,7 @@
   root.ShitouChipsUiV1 = Object.freeze({
     ensureSectorBoardLoaded,
     renderStockChipsCard,
+    renderStockIdentityBadge,
     getState: () => ({ ...state }),
   });
 })(globalThis);

@@ -8,6 +8,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const { classifyStockSector } = require('./lib/sector-taxonomy-v1.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const DAYS_DIR = path.join(ROOT, 'data/chips/days');
@@ -209,12 +210,15 @@ async function run() {
   for (const r of latest.rows || []) {
     const code = String(r.code || '').trim();
     if (!/^[1-9]\d{3}$/.test(code)) continue;
+    const cls = classifyStockSector(code, r.industryName || r.industry, r.industryCode);
     stockMeta.set(code, {
       code,
       name: r.name || code,
-      market: r.market || 'TWSE',
-      industry: r.industryName || r.industry || '其他',
-      industryCode: r.industryCode || '20',
+      market: String(r.market || 'TWSE').toUpperCase() === 'TPEX' ? 'TPEX' : 'TWSE',
+      industry: cls.officialIndustry,
+      industryCode: cls.officialCode,
+      fineSector: cls.fineSector,
+      excludeFromSectorBoard: cls.excludeFromSectorBoard,
       close: Number(r.close) || 0,
       pct: Number.isFinite(Number(r.pct)) ? Number(r.pct) : 0,
     });
@@ -269,9 +273,64 @@ async function run() {
     }
   }
 
-  // Build stocks-latest.json AND sector buckets
+  // Build stocks-latest.json AND both fine-grained & official sector buckets
   const stocksOut = {};
-  const sectorAcc = new Map(); // industry -> stats
+  const fineSectorAcc = new Map();
+  const officialSectorAcc = new Map();
+
+  const accumulateSector = (accMap, sectorName, industryCode, meta, s1, tot5, f5Yi, t5Yi, d5Yi, tot5Yi, tot20Yi, abs20Yi) => {
+    if (!accMap.has(sectorName)) {
+      accMap.set(sectorName, {
+        name: sectorName,
+        industryCode: industryCode || '20',
+        stockCount: 0,
+        buyCount1d: 0,
+        sellCount1d: 0,
+        buyCount5d: 0,
+        sellCount5d: 0,
+        f1Yi: 0,
+        t1Yi: 0,
+        d1Yi: 0,
+        net1dYi: 0,
+        f5Yi: 0,
+        t5Yi: 0,
+        d5Yi: 0,
+        net5dYi: 0,
+        net20dYi: 0,
+        abs20dYi: 0,
+        stocks: [],
+      });
+    }
+    const sec = accMap.get(sectorName);
+    sec.stockCount++;
+    if (s1.totLots > 0) sec.buyCount1d++;
+    else if (s1.totLots < 0) sec.sellCount1d++;
+    if (tot5 > 0) sec.buyCount5d++;
+    else if (tot5 < 0) sec.sellCount5d++;
+    sec.f1Yi += s1.fYi;
+    sec.t1Yi += s1.tYi;
+    sec.d1Yi += s1.dYi;
+    sec.net1dYi += s1.totYi;
+    sec.f5Yi += f5Yi;
+    sec.t5Yi += t5Yi;
+    sec.d5Yi += d5Yi;
+    sec.net5dYi += tot5Yi;
+    sec.net20dYi += tot20Yi;
+    sec.abs20dYi += abs20Yi;
+    sec.stocks.push({
+      code: meta.code,
+      name: meta.name,
+      market: meta.market,
+      industry: meta.industry,
+      sector: meta.fineSector,
+      close: meta.close,
+      pct: round(meta.pct, 2),
+      tot1Lots: s1.totLots,
+      tot1Yi: round(s1.totYi, 2),
+      tot5Lots: tot5,
+      tot5Yi: round(tot5Yi, 2),
+    });
+  };
 
   for (const [code, meta] of stockMeta.entries()) {
     const ser = stockSeriesMap.get(code) || [];
@@ -300,6 +359,7 @@ async function run() {
       n: meta.name,
       m: meta.market,
       ind: meta.industry,
+      sec: meta.fineSector,
       f1: s1.fLots,
       t1: s1.tLots,
       d1: s1.dLots,
@@ -328,113 +388,80 @@ async function run() {
       s: s20.map((x) => [x.date.slice(5), x.fLots, x.tLots, x.dLots, x.totLots, round(x.totYi, 2)]),
     };
 
-    // Sector accumulation
-    const ind = meta.industry || '其他';
-    if (!sectorAcc.has(ind)) {
-      sectorAcc.set(ind, {
-        name: ind,
-        industryCode: meta.industryCode || '20',
-        stockCount: 0,
-        buyCount1d: 0,
-        sellCount1d: 0,
-        buyCount5d: 0,
-        sellCount5d: 0,
-        f1Yi: 0,
-        t1Yi: 0,
-        d1Yi: 0,
-        net1dYi: 0,
-        f5Yi: 0,
-        t5Yi: 0,
-        d5Yi: 0,
-        net5dYi: 0,
-        net20dYi: 0,
-        abs20dYi: 0,
-        stocks: [],
+    if (!meta.excludeFromSectorBoard) {
+      accumulateSector(fineSectorAcc, meta.fineSector, meta.industryCode, meta, s1, tot5, f5Yi, t5Yi, d5Yi, tot5Yi, tot20Yi, abs20Yi);
+      accumulateSector(officialSectorAcc, meta.industry, meta.industryCode, meta, s1, tot5, f5Yi, t5Yi, d5Yi, tot5Yi, tot20Yi, abs20Yi);
+    }
+  }
+
+  const finalizeSectors = (accMap) => {
+    const out = [];
+    for (const sec of accMap.values()) {
+      if (sec.stockCount < 2) continue;
+      const avg5dYi = sec.net5dYi / n5;
+      const avg20dYi = sec.net20dYi / n20;
+      const accelYiPerDay = avg5dYi - avg20dYi;
+      let quadrant = 'receding';
+      if (sec.net5dYi > 0 && accelYiPerDay > 0) quadrant = 'accelerate';
+      else if (sec.net5dYi > 0 && accelYiPerDay <= 0) quadrant = 'weaken';
+      else if (sec.net5dYi <= 0 && accelYiPerDay > 0) quadrant = 'bottoming';
+
+      const by5Desc = [...sec.stocks].sort((a, b) => b.tot5Yi - a.tot5Yi);
+      const by1Desc = [...sec.stocks].sort((a, b) => b.tot1Yi - a.tot1Yi);
+
+      out.push({
+        name: sec.name,
+        industryCode: sec.industryCode,
+        stockCount: sec.stockCount,
+        buyCount1d: sec.buyCount1d,
+        sellCount1d: sec.sellCount1d,
+        buyCount5d: sec.buyCount5d,
+        sellCount5d: sec.sellCount5d,
+        quadrant,
+        net1dYi: round(sec.net1dYi, 2),
+        net5dYi: round(sec.net5dYi, 2),
+        net20dYi: round(sec.net20dYi, 2),
+        avg5dYi: round(avg5dYi, 2),
+        avg20dYi: round(avg20dYi, 2),
+        accelYiPerDay: round(accelYiPerDay, 2),
+        abs20dYi: round(sec.abs20dYi, 2),
+        breakdown1d: {
+          foreignYi: round(sec.f1Yi, 2),
+          trustYi: round(sec.t1Yi, 2),
+          dealerYi: round(sec.d1Yi, 2),
+          totalYi: round(sec.net1dYi, 2),
+        },
+        breakdown5d: {
+          foreignYi: round(sec.f5Yi, 2),
+          trustYi: round(sec.t5Yi, 2),
+          dealerYi: round(sec.d5Yi, 2),
+          totalYi: round(sec.net5dYi, 2),
+        },
+        topBuyers5d: by5Desc.filter((x) => x.tot5Yi > 0).slice(0, 5),
+        topSellers5d: [...by5Desc].reverse().filter((x) => x.tot5Yi < 0).slice(0, 5),
+        topBuyers1d: by1Desc.filter((x) => x.tot1Yi > 0).slice(0, 5),
+        topSellers1d: [...by1Desc].reverse().filter((x) => x.tot1Yi < 0).slice(0, 5),
       });
     }
-    const sec = sectorAcc.get(ind);
-    sec.stockCount++;
-    if (s1.totLots > 0) sec.buyCount1d++;
-    else if (s1.totLots < 0) sec.sellCount1d++;
-    if (tot5 > 0) sec.buyCount5d++;
-    else if (tot5 < 0) sec.sellCount5d++;
-    sec.f1Yi += s1.fYi;
-    sec.t1Yi += s1.tYi;
-    sec.d1Yi += s1.dYi;
-    sec.net1dYi += s1.totYi;
-    sec.f5Yi += f5Yi;
-    sec.t5Yi += t5Yi;
-    sec.d5Yi += d5Yi;
-    sec.net5dYi += tot5Yi;
-    sec.net20dYi += tot20Yi;
-    sec.abs20dYi += abs20Yi;
-    sec.stocks.push({
-      code,
-      name: meta.name,
-      close: meta.close,
-      pct: round(meta.pct, 2),
-      tot1Lots: s1.totLots,
-      tot1Yi: round(s1.totYi, 2),
-      tot5Lots: tot5,
-      tot5Yi: round(tot5Yi, 2),
-    });
-  }
+    out.sort((a, b) => Math.abs(b.net5dYi) - Math.abs(a.net5dYi));
+    return out;
+  };
 
-  const sectors = [];
-  for (const sec of sectorAcc.values()) {
-    if (sec.stockCount < 2) continue;
-    const avg5dYi = sec.net5dYi / n5;
-    const avg20dYi = sec.net20dYi / n20;
-    const accelYiPerDay = avg5dYi - avg20dYi;
-    let quadrant = 'receding';
-    if (sec.net5dYi > 0 && accelYiPerDay > 0) quadrant = 'accelerate';
-    else if (sec.net5dYi > 0 && accelYiPerDay <= 0) quadrant = 'weaken';
-    else if (sec.net5dYi <= 0 && accelYiPerDay > 0) quadrant = 'bottoming';
+  const countQuadrants = (list) => ({
+    accelerate: list.filter((s) => s.quadrant === 'accelerate').length,
+    weaken: list.filter((s) => s.quadrant === 'weaken').length,
+    bottoming: list.filter((s) => s.quadrant === 'bottoming').length,
+    receding: list.filter((s) => s.quadrant === 'receding').length,
+  });
 
-    const by5Desc = [...sec.stocks].sort((a, b) => b.tot5Yi - a.tot5Yi);
-    const by1Desc = [...sec.stocks].sort((a, b) => b.tot1Yi - a.tot1Yi);
-
-    sectors.push({
-      name: sec.name,
-      industryCode: sec.industryCode,
-      stockCount: sec.stockCount,
-      buyCount1d: sec.buyCount1d,
-      sellCount1d: sec.sellCount1d,
-      buyCount5d: sec.buyCount5d,
-      sellCount5d: sec.sellCount5d,
-      quadrant,
-      net1dYi: round(sec.net1dYi, 2),
-      net5dYi: round(sec.net5dYi, 2),
-      net20dYi: round(sec.net20dYi, 2),
-      avg5dYi: round(avg5dYi, 2),
-      avg20dYi: round(avg20dYi, 2),
-      accelYiPerDay: round(accelYiPerDay, 2),
-      abs20dYi: round(sec.abs20dYi, 2),
-      breakdown1d: {
-        foreignYi: round(sec.f1Yi, 2),
-        trustYi: round(sec.t1Yi, 2),
-        dealerYi: round(sec.d1Yi, 2),
-        totalYi: round(sec.net1dYi, 2),
-      },
-      breakdown5d: {
-        foreignYi: round(sec.f5Yi, 2),
-        trustYi: round(sec.t5Yi, 2),
-        dealerYi: round(sec.d5Yi, 2),
-        totalYi: round(sec.net5dYi, 2),
-      },
-      topBuyers5d: by5Desc.filter((x) => x.tot5Yi > 0).slice(0, 5),
-      topSellers5d: [...by5Desc].reverse().filter((x) => x.tot5Yi < 0).slice(0, 5),
-      topBuyers1d: by1Desc.filter((x) => x.tot1Yi > 0).slice(0, 5),
-      topSellers1d: [...by1Desc].reverse().filter((x) => x.tot1Yi < 0).slice(0, 5),
-    });
-  }
-  sectors.sort((a, b) => Math.abs(b.net5dYi) - Math.abs(a.net5dYi));
+  const sectors = finalizeSectors(fineSectorAcc);
+  const officialSectors = finalizeSectors(officialSectorAcc);
 
   // Market-wide top institutional movers
   const allStockFlows = [];
-  for (const sec of sectorAcc.values()) {
+  for (const sec of fineSectorAcc.values()) {
     for (const st of sec.stocks) {
-      allStockFlows.push({ ...st, industry: sec.name });
+      allStockFlows.push({ ...st, industry: st.sector || st.industry });
     }
   }
   const topStocks1dBuy = [...allStockFlows].sort((a, b) => b.tot1Yi - a.tot1Yi).slice(0, 10);
@@ -480,13 +507,10 @@ async function run() {
       },
       history10d: marketHistory,
     },
-    quadrantCounts: {
-      accelerate: sectors.filter((s) => s.quadrant === 'accelerate').length,
-      weaken: sectors.filter((s) => s.quadrant === 'weaken').length,
-      bottoming: sectors.filter((s) => s.quadrant === 'bottoming').length,
-      receding: sectors.filter((s) => s.quadrant === 'receding').length,
-    },
+    quadrantCounts: countQuadrants(sectors),
     sectors,
+    officialQuadrantCounts: countQuadrants(officialSectors),
+    officialSectors,
     topStocks: {
       buy1d: topStocks1dBuy,
       sell1d: topStocks1dSell,

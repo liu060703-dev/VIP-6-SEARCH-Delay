@@ -1264,9 +1264,6 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
         <section class="mo-panel"><h2>大盤重要關卡</h2><div id="market-levels" class="mo-price-grid"></div></section>
         <section class="mo-panel"><h2>下一交易日三種劇本</h2><div id="market-scenarios">等待指數資料後建立續強、整理與轉弱條件。</div></section>
         <section id="market-elliott" class="mo-panel" aria-label="波浪位置與兩種觀察情境"></section>
-        <section id="market-engulf-range"></section>
-        <section class="mo-panel"><h2>判斷依據</h2><div id="market-evidence">以指數OHLC、均線方向與歷史高低關卡判讀；模型另外使用同一指數的歷史資料推論。</div></section>
-        <footer class="mo-footer">本頁有獨立資料、研究日期與模型結果。採用指數本身的完成日K與可追溯Kronos輸出；執行收據核對狀態另行顯示；若模型過期或缺漏，明確顯示尚無結果。台股績效尚未驗證，取樣占比不是實際勝率。</footer>
       </div>
       <div id="marketLoading" class="loading">⏳ 正在取得臺灣加權股價指數資料並分析...</div>
       <div id="marketError" class="error"></div>
@@ -1608,7 +1605,10 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
         <div>
 
-          <div id="stockName" class="stock-name">-</div>
+          <div class="stock-name-row">
+            <div id="stockName" class="stock-name">-</div>
+            <span id="stockMarketIndustryBadgeV91" class="stock-mkt-ind-badge" hidden></span>
+          </div>
 
           <div id="stockMeta" class="meta">-</div>
 
@@ -29692,7 +29692,7 @@ const buildDayTradeTextReportV1_V40_BASE=buildDayTradeTextReportV1;
 buildDayTradeTextReportV1=function(scan){return finalizeReportTextV40(buildDayTradeTextReportV1_V40_BASE(scan));};
 
 function upgradeTextNodeV40(node){
-  if(node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#stockChipsCardV90,#mobileBottomDockV90,#mobileStrategySheetV90,#viewportModeToggleV90"))return;
+  if(node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileStrategySheetV90,#viewportModeToggleV90"))return;
   if(!node||node.nodeType!==Node.TEXT_NODE||!node.parentElement)return;
   if(node.parentElement.closest("script,style,.current-price-v40,.version-pill,footer strong"))return;
   const source=plainLanguageV40(node.nodeValue||"");
@@ -33475,7 +33475,7 @@ function v53248HumanizeNode(root){
   while(walker.nextNode())nodes.push(walker.currentNode);
   for(const node of nodes){
     const p=node.parentElement;
-    if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest(".version-pill,footer strong,#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#stockChipsCardV90,#mobileBottomDockV90,#mobileStrategySheetV90,#viewportModeToggleV90"))continue;
+    if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest(".version-pill,footer strong,#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileStrategySheetV90,#viewportModeToggleV90"))continue;
     const next=v53248PlainText(node.nodeValue);
     if(next!==node.nodeValue)node.nodeValue=next;
   }
@@ -34174,7 +34174,7 @@ function v532410PolishNode(root){
   if(!root||typeof document==="undefined")return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let n;
   while((n=walker.nextNode()))nodes.push(n);
-  for(const node of nodes){const p=node.parentElement?.tagName;if(p==="SCRIPT"||p==="STYLE"||node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#stockChipsCardV90,#mobileBottomDockV90,#mobileStrategySheetV90,#viewportModeToggleV90"))continue;const x=v532410PlainText(node.nodeValue);if(x!==node.nodeValue)node.nodeValue=x;}
+  for(const node of nodes){const p=node.parentElement?.tagName;if(p==="SCRIPT"||p==="STYLE"||node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileStrategySheetV90,#viewportModeToggleV90"))continue;const x=v532410PlainText(node.nodeValue);if(x!==node.nodeValue)node.nodeValue=x;}
 }
 function v532410PolishDayTradeUi(){
   ["dayTradeResult","shitoAssistantV47","industryEtfContextV47"].forEach(id=>v532410PolishNode(document.getElementById(id)));
@@ -35155,14 +35155,14 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./release-compact-v1.js?v=9.1LX"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
-<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.1LX4">
+<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.1LX5">
 <script src="./viewport-mode-v90.js?v=9.1LX4"></script>
 <script src="./ui-polish-v85.js?v=9.1LX" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
 <script src="./ux-enhance-v1.js?v=9.1LX" defer></script>
 <script src="./macd-plus-filter-v1.js?v=9.1LX3"></script>
 <script src="./macd-plus-ui-v1.js?v=9.1LX"></script>
-<script src="./chips-sector-ui-v1.js?v=9.1LX"></script>
+<script src="./chips-sector-ui-v1.js?v=9.1LX5"></script>
 </body>
 
 </html>
@@ -35177,7 +35177,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-v86/market-regime.js?v=V8.7.2"></script>
 <script src="./research-v83/market-engine.js?v=V8.7.2-ELLIOTT1"></script>
 <script src="./research-v83/market-simple-report.js?v=V8.8-CLEAN6"></script>
-<script src="./research-v83/market.js?v=V8.8-NATIVE1"></script>
+<script src="./research-v83/market.js?v=9.1LX5"></script>
 <script src="./market-report-comfort-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>
 <script src="./market-report-refresh-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>
 <script src="./stock-professional-v84.js?v=V8.8-COPY1"></script>
