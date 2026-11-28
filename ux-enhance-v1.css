@@ -1251,7 +1251,9 @@ body.workspace-v831:not([data-workspace-v831="stock"]) #result {
 #dayTradeResult .industry-radar-v47,
 .industry-radar-v47,
 #dayTradeResult .daytrade-key-legend,
-.daytrade-key-legend {
+.daytrade-key-legend,
+#stockReportActionsPanel label[data-elliott-toggle-wrap="true"],
+body.workspace-v831[data-workspace-v831="stock"] label[data-elliott-toggle-wrap="true"] {
   display: none !important;
 }
 
@@ -1937,31 +1939,9 @@ html body.ui-polish-v1.viewport-mobile .ui-release-short {
   font-size: 11px !important;
 }
 
-/* Mobile Top Horizontal Snap-Scroll Pill Bar (all 7 tabs 1-tap reachable, zero overlap) */
+/* Mobile Mode: Hide top pill nav completely; navigate via fixed 4-slot bottom dock */
 html body.ui-polish-v1.viewport-mobile .up-nav {
-  padding-inline: 0 !important;
-}
-html body.ui-polish-v1.viewport-mobile .up-nav-links {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  justify-content: flex-start !important;
-  overflow-x: auto !important;
-  -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x proximity;
-  gap: 8px !important;
-  padding: 8px 12px !important;
-  scrollbar-width: none;
-}
-html body.ui-polish-v1.viewport-mobile .up-nav-links::-webkit-scrollbar { display: none; }
-html body.ui-polish-v1.viewport-mobile .up-nav-links a {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  min-width: max-content !important;
-  scroll-snap-align: start;
-  min-height: 34px !important;
-  padding: 5px 14px !important;
-  font-size: 12.5px !important;
-  white-space: nowrap !important;
+  display: none !important;
 }
 
 html body.ui-polish-v1.viewport-mobile main.container {
@@ -2013,11 +1993,11 @@ html body.ui-polish-v1.viewport-mobile .search-row {
 html body.ui-polish-v1.viewport-mobile #searchButton { width: 100% !important; }
 html body.ui-polish-v1.viewport-mobile .quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 
-/* Mobile Fixed Bottom Navigation Dock */
+/* Mobile Fixed Bottom Navigation Dock (4 items: 大盤 / 個股 / 籌碼 / 策略) */
 html body.ui-polish-v1.viewport-mobile .mobile-bottom-dock {
   display: grid !important;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
   position: fixed;
   left: 0;
   right: 0;

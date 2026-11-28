@@ -84,6 +84,10 @@ test('ux-enhance-v1.css implements Kachi x Gold palette, 16:9 widescreen shell, 
   assert.ok(CSS.includes('#f4f1ea'), 'Washi Off-White #F4F1EA required');
   assert.ok(CSS.includes('max-width: 1660px'), '16:9 widescreen container required');
   assert.ok(CSS.includes('.viewport-mobile .mobile-bottom-dock'), 'dedicated mobile bottom dock required');
+  assert.ok(CSS.includes('grid-template-columns: repeat(4, minmax(0, 1fr))'), 'mobile bottom dock must have 4 slots');
+  assert.ok(CSS.includes('html body.ui-polish-v1.viewport-mobile .up-nav {\n  display: none !important;'), 'mobile top nav must be hidden');
+  assert.ok(CSS.includes('#stockReportActionsPanel label[data-elliott-toggle-wrap="true"]'), 'stock wave toggle must be hidden');
+  assert.ok(!VIEWPORT_JS.includes('data-mdock="macdplus"'), 'mobile bottom dock must only contain 4 items (大盤/個股/籌碼/策略)');
   assert.ok(CSS.includes('.indicator-shadow-box'), 'strategy indicator shadow card must remain hidden');
   assert.ok(CSS.includes('.industry-radar-v47'), 'momentum/daytrade industry radar card must remain hidden');
   assert.ok(CSS.includes('.daytrade-key-legend'), 'daytrade key legend block must remain hidden');
