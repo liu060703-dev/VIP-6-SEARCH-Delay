@@ -324,36 +324,53 @@ export function formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d, site
   };
 }
 
-export function formatDailyStrategiesMessage(snapshot, siteBase = DEFAULT_SITE_BASE) {
-  const date = snapshot?.tradeDateIso || "最新交易日";
+export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE_BASE) {
+  const date = strategies?.tradeDateIso || "最新交易日";
+  if (strategies?.schema !== "shitou-telegram-strategies-v1") {
+    return {
+      text: `⚠️ <b>每日盤後三大策略焦點</b>\n目前尚未取得已核對的正式策略掃描結果，請稍後再試或於網頁版執行掃描。`,
+      reply_markup: { inline_keyboard: [[{ text: "🌐 開啟網頁版掃描", url: siteBase }]] },
+    };
+  }
+
   const sections = [
-    { key: "momentum", title: "🚀 主動式主升 Top 5" },
-    { key: "daytrade", title: "⚡ 明日當沖波動 Top 5" },
-    { key: "strong", title: "🔥 強勢飆股 Top 5" },
+    { key: "momentum", title: "🚀 主動式主升（正式候選）" },
+    { key: "daytrade", title: "⚡ 明日當沖（正式候選）" },
+    { key: "strong", title: "🔥 強勢飆股（正式候選）" },
   ];
 
   const lines = [
-    `🎯 <b>每日盤後三大策略焦點｜${escapeHtml(date)}</b>`,
-    "點下方按鈕或直接輸入代號可深入查看結構價位與風控",
+    `🎯 <b>每日盤後三大策略正式結果｜${escapeHtml(date)}</b>`,
+    "與網站三大策略引擎完全一致；點下方按鈕可查個股明細",
   ];
   const seen = new Map();
 
   for (const sec of sections) {
-    const list = pickScreenCandidates(snapshot, sec.key, 5);
-    lines.push("", `<b>${sec.title}</b>`);
+    const bucket = strategies[sec.key] || {};
+    const list = Array.isArray(bucket.items) ? bucket.items.slice(0, 5) : [];
+    const total = Number.isFinite(bucket.total) ? bucket.total : list.length;
+    lines.push("", `<b>${sec.title}（共 ${total} 檔）</b>`);
     if (!list.length) {
-      lines.push("• 今日無符合條件標的");
+      lines.push("• 今日無符合嚴格條件之正式候選");
       continue;
     }
     list.forEach((r, idx) => {
+      const scoreText = sec.key === "momentum" ? `${r.grade}級 ${r.score}/${r.scoreMax || 10}` : `${r.grade}級 ${r.score}分`;
+      const refText =
+        sec.key === "momentum"
+          ? `B ${fmtNum(r.B)}／A ${fmtNum(r.A)}`
+          : `觸發 ${fmtNum(r.trigger)}／防 ${fmtNum(r.support)}`;
       lines.push(
-        `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜${fmtBillion(r.tradeValue)}`
+        `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(scoreText)}｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜${refText}`
       );
       if (!seen.has(r.code) && seen.size < 6) seen.set(r.code, r);
     });
+    if (sec.key === "daytrade" && Number(bucket.earlyWatchCount) > 0) {
+      lines.push(`   <i>另含 🌱 提前注意觀察股 ${bucket.earlyWatchCount} 檔（輸入 /daytrade 查看）</i>`);
+    }
   }
 
-  lines.push("", "<i>以上為盤後快篩焦點，僅供研究參考，不構成買賣建議。</i>");
+  lines.push("", "<i>以上與網站三大策略正式掃描一致，僅供盤後研究參考，不構成買賣建議。</i>");
 
   const quickButtons = [...seen.values()].map((r) => ({
     text: `🔎 ${r.code} ${r.name}`,
@@ -451,35 +468,69 @@ export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAUL
   };
 }
 
-export function formatScreenMessage(snapshot, mode, siteBase = DEFAULT_SITE_BASE) {
+export function formatScreenMessage(strategies, mode, siteBase = DEFAULT_SITE_BASE) {
   const titles = {
-    momentum: "🚀 主動式主升焦點（Top 5）",
-    daytrade: "⚡ 明日當沖波動焦點（Top 5）",
-    strong: "🔥 強勢飆股焦點（Top 5）",
+    momentum: "🚀 主動式主升｜正式候選",
+    daytrade: "⚡ 明日當沖｜正式候選",
+    strong: "🔥 強勢飆股｜正式候選",
   };
-  const list = pickScreenCandidates(snapshot, mode, 5);
-  const date = snapshot?.tradeDateIso || "最新交易日";
-
-  if (!list.length) {
+  const title = titles[mode] || titles.momentum;
+  if (strategies?.schema !== "shitou-telegram-strategies-v1") {
     return {
-      text: `<b>${titles[mode] || titles.momentum}</b>\n基準日：${escapeHtml(date)}\n\n今日沒有符合篩選條件的候選標的。`,
-      reply_markup: { inline_keyboard: [[{ text: "📈 看大盤", callback_data: "cmd:market" }]] },
+      text: `<b>${title}</b>\n\n⚠️ 尚未取得已核對的正式策略掃描結果，請稍後再試或直接使用網頁版掃描。`,
+      reply_markup: { inline_keyboard: [[{ text: "🌐 開啟網頁版掃描", url: siteBase }]] },
     };
   }
 
+  const bucket = strategies[mode] || {};
+  const list = Array.isArray(bucket.items) ? bucket.items.slice(0, 8) : [];
+  const earlyList = mode === "daytrade" && Array.isArray(bucket.earlyWatch) ? bucket.earlyWatch.slice(0, 5) : [];
+  const total = Number.isFinite(bucket.total) ? bucket.total : list.length;
+  const date = strategies.tradeDateIso || "最新交易日";
+
   const lines = [
-    `<b>${titles[mode] || titles.momentum}</b>`,
-    `行情基準：${escapeHtml(date)}｜點下方按鈕可直接查個股明細`,
+    `<b>${title}（共 ${total} 檔）</b>`,
+    `行情基準：${escapeHtml(date)}｜已掃描 ${bucket.scanned ?? "—"} 檔（與網站引擎同步）`,
     "",
   ];
-  list.forEach((r, idx) => {
-    lines.push(
-      `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${fmtNum(r.close)} 元（${fmtSignedPct(r.pct)}）｜量額 ${fmtBillion(r.tradeValue)}`
-    );
-  });
-  lines.push("", "<i>快速條件快篩僅供研究觀察，完整條件請以網頁版掃描為準。</i>");
 
-  const stockButtons = list.map((r) => ({
+  if (!list.length) {
+    lines.push("今日無符合嚴格條件之正式候選標的（不放寬條件或補塞其他股票）。");
+  } else {
+    list.forEach((r, idx) => {
+      if (mode === "momentum") {
+        lines.push(
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.score}/${r.scoreMax || 10}`,
+          `   收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜B ${fmtNum(r.B)}／C ${fmtNum(r.C)}／A ${fmtNum(r.A)}｜${escapeHtml(r.stage || "")}`
+        );
+      } else if (mode === "daytrade") {
+        lines.push(
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.score}分｜${escapeHtml(r.setup || "觀察")}`,
+          `   收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜觸發 ${fmtNum(r.trigger)}／防 ${fmtNum(r.support)}｜量額 ${fmtBillion(r.tradeValue)}`
+        );
+      } else {
+        lines.push(
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.score}分（品質 ${r.executionQuality ?? "—"}）`,
+          `   收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜觸發 ${fmtNum(r.trigger)}／防 ${fmtNum(r.support)}｜${escapeHtml(r.phase || "")}`
+        );
+      }
+    });
+  }
+
+  if (earlyList.length) {
+    lines.push("", `🌱 <b>提前注意（僅列隔日觀察，非正式順位｜共 ${bucket.earlyWatchCount || earlyList.length} 檔）</b>`);
+    earlyList.forEach((r, idx) => {
+      lines.push(
+        `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜C級 ${r.score}分｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）`
+      );
+    });
+  }
+
+  lines.push("", "<i>點下方按鈕可直接查個股完整結構與風控；資料僅供盤後研究參考。</i>");
+
+  const buttonItems = [...list.slice(0, 6)];
+  if (!buttonItems.length && earlyList.length) buttonItems.push(...earlyList.slice(0, 4));
+  const stockButtons = buttonItems.map((r) => ({
     text: `🔎 ${r.code} ${r.name}`,
     callback_data: `stock:${r.code}`,
   }));
@@ -633,13 +684,14 @@ export async function removeSubscriber(chatId, env) {
 }
 
 export async function loadMarketBundle(env, fetcher = fetch, options = {}) {
-  const [taiex, snapshot, kronos1d, kronos20d] = await Promise.all([
+  const [taiex, snapshot, kronos1d, kronos20d, strategies] = await Promise.all([
     fetchSiteJson("data/index/TAIEX.json", env, fetcher, options),
     getSnapshot(env, fetcher, options).catch(() => null),
     fetchSiteJson("data/kronos/TAIEX.json", env, fetcher, options).catch(() => null),
     fetchSiteJson("data/kronos-future/TAIEX.json", env, fetcher, options).catch(() => null),
+    fetchSiteJson("data/market/telegram-strategies.json", env, fetcher, options).catch(() => null),
   ]);
-  return { taiex, snapshot, kronos1d, kronos20d };
+  return { taiex, snapshot, kronos1d, kronos20d, strategies };
 }
 
 // Daily post-close broadcast runner (invoked by Cloudflare Cron Trigger or POST /broadcast)
@@ -655,11 +707,12 @@ export async function runDailyBroadcast(env, fetcher = fetch, { force = false } 
   if (!tradeDate || !bundle.snapshot?.tradeDateIso) {
     return { sent: false, reason: "data_unavailable" };
   }
-  // Ensure market snapshot, index, 1-day model, and 20-day model are aligned on the same trade date
+  // Ensure market snapshot, index, 1-day model, 20-day model, and 3-strategy snapshot are aligned on the same trade date
   const aligned =
     bundle.snapshot.tradeDateIso === tradeDate &&
     bundle.kronos1d?.asOf === tradeDate &&
-    bundle.kronos20d?.asOf === tradeDate;
+    bundle.kronos20d?.asOf === tradeDate &&
+    bundle.strategies?.tradeDateIso === tradeDate;
   if (!force && !aligned) {
     return {
       sent: false,
@@ -669,6 +722,7 @@ export async function runDailyBroadcast(env, fetcher = fetch, { force = false } 
         snapshot: bundle.snapshot?.tradeDateIso || null,
         kronos1d: bundle.kronos1d?.asOf || null,
         kronos20d: bundle.kronos20d?.asOf || null,
+        strategies: bundle.strategies?.tradeDateIso || null,
       },
     };
   }
@@ -682,7 +736,7 @@ export async function runDailyBroadcast(env, fetcher = fetch, { force = false } 
 
   const marketMsg = formatMarketMessage({ ...bundle, siteBase });
   marketMsg.text = `🔔 <b>【每日盤後自動推播｜${escapeHtml(tradeDate)}】</b>\n\n${marketMsg.text}`;
-  const strategyMsg = formatDailyStrategiesMessage(bundle.snapshot, siteBase);
+  const strategyMsg = formatDailyStrategiesMessage(bundle.strategies, siteBase);
 
   let delivered = 0;
   let failed = 0;
@@ -755,13 +809,13 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
   if (parsed.type === "daily") {
     const bundle = await loadMarketBundle(env, fetcher);
     const m1 = formatMarketMessage({ ...bundle, siteBase });
-    const m2 = formatDailyStrategiesMessage(bundle.snapshot, siteBase);
+    const m2 = formatDailyStrategiesMessage(bundle.strategies, siteBase);
     return [m1, m2];
   }
 
   if (parsed.type === "screen") {
-    const snapshot = await getSnapshot(env, fetcher);
-    return formatScreenMessage(snapshot, parsed.mode, siteBase);
+    const strategies = await fetchSiteJson("data/market/telegram-strategies.json", env, fetcher).catch(() => null);
+    return formatScreenMessage(strategies, parsed.mode, siteBase);
   }
 
   if (parsed.type === "stock_code" || parsed.type === "stock_query") {

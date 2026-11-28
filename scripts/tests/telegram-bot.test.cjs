@@ -62,17 +62,26 @@ test('SITE_ASSETS service binding serves market, screeners, and daily report wit
   assert.match(market.text, /明日 Kronos 推演/);
   assert.match(market.text, /未來 20 交易日模擬/);
 
-  for (const mode of ['momentum', 'daytrade', 'strong']) {
-    const screen = await bot.handleCommand({ type: 'screen', mode }, 1001, env, forbiddenFetch);
-    assert.ok(screen.text.length > 60);
-    assert.ok(Array.isArray(screen.reply_markup.inline_keyboard));
-  }
+  const mom = await bot.handleCommand({ type: 'screen', mode: 'momentum' }, 1001, env, forbiddenFetch);
+  assert.match(mom.text, /主動式主升｜正式候選/);
+  assert.match(mom.text, /1477 聚陽/);
+  assert.match(mom.text, /2254 巨鎧精密-創/);
+
+  const dt = await bot.handleCommand({ type: 'screen', mode: 'daytrade' }, 1001, env, forbiddenFetch);
+  assert.match(dt.text, /明日當沖｜正式候選/);
+  assert.match(dt.text, /2254 巨鎧精密-創/);
+  assert.match(dt.text, /6199 天品/);
+
+  const strong = await bot.handleCommand({ type: 'screen', mode: 'strong' }, 1001, env, forbiddenFetch);
+  assert.match(strong.text, /強勢飆股｜正式候選/);
+  assert.match(strong.text, /6614 資拓宏宇/);
 
   const daily = await bot.handleCommand({ type: 'daily' }, 1001, env, forbiddenFetch);
   assert.equal(Array.isArray(daily), true);
   assert.equal(daily.length, 2);
   assert.match(daily[0].text, /台股加權指數/);
-  assert.match(daily[1].text, /每日盤後三大策略焦點/);
+  assert.match(daily[1].text, /每日盤後三大策略正式結果/);
+  assert.match(daily[1].text, /6614 資拓宏宇/);
 });
 
 test('subscribe, unsubscribe, and runDailyBroadcast deduplicate by tradeDate', async () => {
@@ -104,7 +113,7 @@ test('subscribe, unsubscribe, and runDailyBroadcast deduplicate by tradeDate', a
   assert.equal(run1.tradeDate, '2026-11-27');
   assert.equal(sent.length, 2);
   assert.match(sent[0].text, /每日盤後自動推播/);
-  assert.match(sent[1].text, /每日盤後三大策略焦點/);
+  assert.match(sent[1].text, /每日盤後三大策略正式結果/);
 
   // Second broadcast on same tradeDate skips cleanly
   const run2 = await bot.runDailyBroadcast(env, mockFetch);
