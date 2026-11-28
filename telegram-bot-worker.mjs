@@ -117,6 +117,9 @@ export function parseUserInput(rawText) {
   if (/^\/(strong|飆股)$/.test(lower) || /^(飆股|強勢飆股)$/.test(normalized)) {
     return { type: "screen", mode: "strong" };
   }
+  if (/^\/(macd\+?|強化macd\+?)$/.test(lower) || /^(macd\+?|強化\s*macd\+?)$/i.test(normalized)) {
+    return { type: "screen", mode: "macdPlus" };
+  }
 
   // Explicit stock command: /s 2330, /stock 2330, /查 台積電, /2330
   const cmdStock = normalized.match(/^\/(?:s|stock|q|查)\s+(.+)$/i);
@@ -203,7 +206,8 @@ export function pickScreenCandidates(snapshot, mode = "momentum", limit = 5) {
 
 export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
   const text = [
-    "🤖 <b>石頭少爺 V8.8｜台股查股與盤後推播機器人</b>",
+    "🐒 <b>孫悟空STOCK 9.0LX｜台股查股與盤後推播機器人</b>",
+    "<i>從🪨石頭少爺Agent蹦出來的</i>",
     "",
     "直接傳送指令或股票代號／名稱即可查詢：",
     "• <code>/market</code> 或 <code>大盤</code> — 大盤位階、明日與 20 日 Kronos 推演",
@@ -212,6 +216,7 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
     "• <code>/momentum</code>（<code>/主升</code>）— 主動式主升焦點 Top 5",
     "• <code>/daytrade</code>（<code>/當沖</code>）— 明日當沖波動焦點 Top 5",
     "• <code>/strong</code>（<code>/飆股</code>）— 強勢飆股焦點 Top 5",
+    "• <code>/macd</code>（<code>強化MACD+</code>）— MACD 剛金叉＋股本 &lt; 50 億 Top 8",
     "• <code>/subscribe</code> ／ <code>/unsubscribe</code> — 訂閱或取消每日盤後自動推播",
     "• <code>/myid</code> — 顯示此對話 Chat ID",
     "",
@@ -227,7 +232,10 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
       [
         { text: "🚀 主升焦點", callback_data: "cmd:screen:momentum" },
         { text: "⚡ 當沖焦點", callback_data: "cmd:screen:daytrade" },
+      ],
+      [
         { text: "🔥 飆股焦點", callback_data: "cmd:screen:strong" },
+        { text: "📊 強化 MACD+", callback_data: "cmd:screen:macdPlus" },
       ],
       [
         { text: "🔔 訂閱每日盤後推播", callback_data: "cmd:subscribe" },
@@ -329,6 +337,7 @@ export function formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d, site
           { text: "🚀 主升", callback_data: "cmd:screen:momentum" },
           { text: "⚡ 當沖", callback_data: "cmd:screen:daytrade" },
           { text: "🔥 飆股", callback_data: "cmd:screen:strong" },
+          { text: "📊 MACD+", callback_data: "cmd:screen:macdPlus" },
         ],
         [{ text: "🌐 開啟網頁版大盤圖表與圖片報告", url: siteBase }],
       ],
@@ -349,11 +358,12 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
     { key: "momentum", title: "🚀 主動式主升（正式候選）" },
     { key: "daytrade", title: "⚡ 明日當沖（正式候選）" },
     { key: "strong", title: "🔥 強勢飆股（正式候選）" },
+    { key: "macdPlus", title: "📊 強化 MACD+（剛金叉＋股本<50億）" },
   ];
 
   const lines = [
-    `🎯 <b>每日盤後三大策略正式結果｜${escapeHtml(date)}</b>`,
-    "與網站三大策略引擎完全一致；點下方按鈕可查個股明細",
+    `🎯 <b>每日盤後四大策略正式結果｜${escapeHtml(date)}</b>`,
+    "與網站四大策略引擎完全一致；點下方按鈕可查個股明細",
   ];
   const seen = new Map();
 
@@ -367,14 +377,21 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
       continue;
     }
     list.forEach((r, idx) => {
-      const scoreText = sec.key === "momentum" ? `${r.grade}級 ${r.score}/${r.scoreMax || 10}` : `${r.grade}級 ${r.score}分`;
-      const refText =
-        sec.key === "momentum"
-          ? `B ${fmtNum(r.B)}／A ${fmtNum(r.A)}`
-          : `觸發 ${fmtNum(r.trigger)}／防 ${fmtNum(r.support)}`;
-      lines.push(
-        `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(scoreText)}｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜${refText}`
-      );
+      if (sec.key === "macdPlus") {
+        const volText = r.insufficientPrev5Vol ? `量 ${r.lots}張` : `量 ${r.lots}張(${r.volRatio5}x)`;
+        lines.push(
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.totalScore}分｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜${volText}｜股本 ${r.paidInCapitalYi}億`
+        );
+      } else {
+        const scoreText = sec.key === "momentum" ? `${r.grade}級 ${r.score}/${r.scoreMax || 10}` : `${r.grade}級 ${r.score}分`;
+        const refText =
+          sec.key === "momentum"
+            ? `B ${fmtNum(r.B)}／A ${fmtNum(r.A)}`
+            : `觸發 ${fmtNum(r.trigger)}／防 ${fmtNum(r.support)}`;
+        lines.push(
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(scoreText)}｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜${refText}`
+        );
+      }
       if (!seen.has(r.code) && seen.size < 6) seen.set(r.code, r);
     });
     if (sec.key === "daytrade" && Number(bucket.earlyWatchCount) > 0) {
@@ -486,6 +503,7 @@ export function formatScreenMessage(strategies, mode, siteBase = DEFAULT_SITE_BA
     momentum: "🚀 主動式主升｜正式候選",
     daytrade: "⚡ 明日當沖｜正式候選",
     strong: "🔥 強勢飆股｜正式候選",
+    macdPlus: "📊 強化 MACD+｜Top 8 短線候選",
   };
   const title = titles[mode] || titles.momentum;
   if (strategies?.schema !== "shitou-telegram-strategies-v1") {
@@ -520,6 +538,12 @@ export function formatScreenMessage(strategies, mode, siteBase = DEFAULT_SITE_BA
         lines.push(
           `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.score}分｜${escapeHtml(r.setup || "觀察")}`,
           `   收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜觸發 ${fmtNum(r.trigger)}／防 ${fmtNum(r.support)}｜量額 ${fmtBillion(r.tradeValue)}`
+        );
+      } else if (mode === "macdPlus") {
+        const volStr = r.insufficientPrev5Vol ? `${r.lots}張(前5日均量不足)` : `${r.lots}張(${r.volRatio5}x)`;
+        lines.push(
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.totalScore}分｜股本 ${r.paidInCapitalYi}億`,
+          `   收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜量 ${volStr}｜MA20 ${fmtNum(r.ma20)}（${fmtSignedPct(r.ma20BiasPct)}）｜追高風險：${escapeHtml(r.riskLabel || "—")}`
         );
       } else {
         lines.push(

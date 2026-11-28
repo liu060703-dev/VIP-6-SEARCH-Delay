@@ -5,11 +5,12 @@ try{
  const doc=document,safe=fn=>function(...args){try{return fn.apply(this,args);}catch(_){/* UI enhancement must never interrupt the application. */}};
  const query=(selector,scope=doc)=>scope.querySelector(selector),all=(selector,scope=doc)=>Array.from(scope.querySelectorAll(selector));
  const entries=[
-  {label:'📈 大盤',selector:'.market-shortcut',tab:'market',fallback:'upMarket'},
-  {label:'🔎 個股',selector:'.search-row',tab:'stock',fallback:'upSearch'},
-  {label:'🚀 主升',selector:'.momentum-shortcut',tab:'filters',filter:'momentum',fallback:'upMomentum'},
-  {label:'⚡ 當沖',selector:'.daytrade-shortcut',tab:'filters',filter:'daytrade',fallback:'upDaytrade'},
-  {label:'🔥 飆股',selector:'#strongStockShortcut',tab:'filters',filter:'strong'}
+  {label:'📈 大盤分析',selector:'.market-shortcut',tab:'market',fallback:'upMarket'},
+  {label:'🔎 個股分析',selector:'.search-row',tab:'stock',fallback:'upSearch'},
+  {label:'🚀 主升段',selector:'.momentum-shortcut',tab:'filters',filter:'momentum',fallback:'upMomentum'},
+  {label:'⚡ 當沖標的',selector:'.daytrade-shortcut',tab:'filters',filter:'daytrade',fallback:'upDaytrade'},
+  {label:'🔥 強勢飆股',selector:'#strongStockShortcut',tab:'filters',filter:'strong'},
+  {label:'📊 MACD+',selector:'#macdPlusShortcut',tab:'filters',filter:'macdplus'}
  ];
  const noteStates=new WeakMap(),exportStates=new WeakMap(),versionNodes=new WeakSet(),observedRoots=new WeakSet();
  const exportSelector='.momentum-image-actions,.daytrade-image-actions,.strong-stock-image-actions';

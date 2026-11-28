@@ -10,6 +10,7 @@ const { pathToFileURL } = require('node:url');
 
 const ROOT = path.resolve(__dirname, '..');
 const Contract = require('../worker-data-contract-v1.js');
+const MacdPlus = require('../macd-plus-filter-v1.js');
 
 function loadWebsiteEvaluators() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -336,6 +337,44 @@ async function build() {
       a.code.localeCompare(b.code)
   );
 
+  // 4. 強化 MACD+ (MACD 12/26/9 剛金叉 + 量 2,000~10,000 張 + 官方股本 < 50 億)
+  const capPath = path.join(ROOT, 'data/market/company-capital.json');
+  const calPath = path.join(ROOT, 'data/market/research-calendar.json');
+  const capDoc = fs.existsSync(capPath) ? JSON.parse(fs.readFileSync(capPath, 'utf8')) : { companies: {} };
+  const calDoc = fs.existsSync(calPath) ? JSON.parse(fs.readFileSync(calPath, 'utf8')) : { dates: [] };
+  const marketCalendarDates = Array.isArray(calDoc.dates) ? calDoc.dates : [];
+  const macdPlusRaw = [];
+  const macdRejectCounts = {};
+  let macdPreFiltered = 0;
+  let macdDeepScanned = 0;
+  for (const [code, q] of map) {
+    const capEntry = capDoc.companies?.[code] || null;
+    const pre = MacdPlus.checkCapitalAndVolumePreFilter(q, capEntry);
+    if (!pre.pass) {
+      macdRejectCounts[pre.reason] = (macdRejectCounts[pre.reason] || 0) + 1;
+      continue;
+    }
+    macdPreFiltered++;
+    const src = readResearch(code);
+    if (!src) {
+      macdRejectCounts.MISSING_RESEARCH_HISTORY = (macdRejectCounts.MISSING_RESEARCH_HISTORY || 0) + 1;
+      continue;
+    }
+    macdDeepScanned++;
+    const res = MacdPlus.evaluateMacdPlus({
+      quote: q,
+      capital: capEntry,
+      dailySeries: src.dailySeries || [],
+      marketCalendarDates,
+    });
+    if (res.eligible) {
+      macdPlusRaw.push(res);
+    } else {
+      macdRejectCounts[res.rejectReason] = (macdRejectCounts[res.rejectReason] || 0) + 1;
+    }
+  }
+  const macdRanked = MacdPlus.rankMacdPlusCandidates(macdPlusRaw, 8);
+
   const output = {
     schema: 'shitou-telegram-strategies-v1',
     tradeDateIso: tradeDate,
@@ -359,6 +398,13 @@ async function build() {
       total: strongHits.length,
       items: strongHits.slice(0, 15),
     },
+    macdPlus: {
+      scanned: macdDeepScanned,
+      preFiltered: macdPreFiltered,
+      total: macdRanked.all.length,
+      rejectCounts: macdRejectCounts,
+      items: macdRanked.top,
+    },
   };
 
   const outPath = path.join(ROOT, 'data/market/telegram-strategies.json');
@@ -370,6 +416,7 @@ async function build() {
       daytradeFormal: output.daytrade.items.map((x) => `${x.code} ${x.name} (${x.grade}/${x.score})`),
       daytradeEarly: output.daytrade.earlyWatch.map((x) => `${x.code} ${x.name} (${x.grade}/${x.score})`),
       strong: output.strong.items.map((x) => `${x.code} ${x.name} (${x.grade}/${x.score})`),
+      macdPlus: output.macdPlus.items.map((x) => `${x.code} ${x.name} (${x.grade}/${x.totalScore}｜量${x.lots}張｜股本${x.paidInCapitalYi}億)`),
     }, null, 2)
   );
   return output;

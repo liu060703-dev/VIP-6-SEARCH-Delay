@@ -1181,7 +1181,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 .strong-stock-reminder{background:#fff8df;border:1px solid #e9d588;border-radius:10px;padding:12px;line-height:1.7}
 </style>
 <link rel="stylesheet" href="./filter-unified-mobile-v1.css?v=V8.7.2">
-<link rel="stylesheet" href="./research-v83/workspace-v831.css?v=V8.7.2-ACTIONSFIRST1">
+<link rel="stylesheet" href="./research-v83/workspace-v831.css?v=V8.8-MACD1">
 <link rel="stylesheet" href="./ui-polish-v1.css?v=V8.8-MARKETTOP1">
 </head>
 
@@ -1191,16 +1191,17 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
   <div class="container">
 
-    <h1>
-      <span class="ui-brand-mark">🪨</span>
-      <span class="ui-brand-name">石頭少爺</span>
-      <span class="ui-brand-accent">Agent</span>
-      <span class="header-right-tools">
-        <span class="ui-release-short">V8.8</span>
-      </span>
-    </h1>
-
-    <p class="header-tagline">盤後個股判讀＋大盤／產業／個股強弱＋三盤量價波段＋主升段／當沖風險確認</p>
+    <div class="header-brand-stack">
+      <h1>
+        <span class="ui-brand-mark">🐒</span>
+        <span class="ui-brand-name">孫悟空</span>
+        <span class="ui-brand-accent">STOCK</span>
+        <span class="header-right-tools">
+          <span class="ui-release-short">9.0LX</span>
+        </span>
+      </h1>
+      <p class="header-origin-subtitle">從🪨石頭少爺Agent蹦出來的</p>
+    </div>
 
     <span class="version-pill">石頭少爺 Agent V50｜R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1｜RSI多週期暨餐廳前八強單張總覽版｜盤後資料｜強勢飆股新版主軸</span>
 
@@ -1319,7 +1320,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
 
     <div class="strong-stock-shortcut" id="strongStockShortcut">
-      <div class="section-title">🔎 第三套｜強勢飆股濾網（獨立策略）</div>
+      <div class="section-title">🔥 強勢飆股篩選</div>
 <p class="ui-strategy-summary">先找強勢候選，再檢查價格、量能與資料日期。</p>
 
 
@@ -1335,6 +1336,37 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
 <details class="help-fold"><summary>查看說明、時段與風險提醒</summary><div class="ui-help-content"><div class="section-subtitle">新版主軸為「三盤轉折＋價格三線＋量能三線＋波段回撤量尺」：先找真正轉強，再量這一波已回吐多少；費波比例只描述位置，不保證反轉。條件分只代表結構完整度，不是勝率。</div><div class="strong-stock-reminder">📌 查詢前請先記分，再按「查詢強勢飆股濾網」。V50 沿用快篩合格股分批取得「完成日K」後直接在前端計算三盤、價格三線、量能三線與回撤位置。選股條件沒有放寬；看到 50%、61.8% 仍只代表觀察區，最後要等價格確認。資料日期不同就直接停止，不拿舊資料硬算。</div><div class="meta">資料實際取自 Market Worker 的 ALL_STOCKS；GitHub 專案內 latest.json 更新，不代表 Worker 一定已同步。</div><div class="meta">先快篩完整市場；共用七類排除條件，官方變更交易名單與市場同日才掃描。上限外僅屬尚未分析，不得算成淘汰或全市場零候選。</div><div id="strongStockProgressText" class="meta">等待盤後查詢…</div></div></details>
 </div>
+
+    <div class="macdplus-shortcut" id="macdPlusShortcut">
+      <div class="section-title">📊 強化 MACD+（獨立短線策略）</div>
+      <p class="ui-strategy-summary">尋找 MACD 剛黃金交叉、成交量適中且股本低於 50 億元的短線候選股。</p>
+      <div class="macdplus-disclaimer">⚠️ 回測資料不足｜尚無可驗證的歷史報酬樣本。Top 8 供隔日到 5 個交易日研究參考。</div>
+      <div class="strong-stock-actions">
+        <button id="macdPlusScanButton" class="btn" type="button" onclick="runMacdPlusScanV1()">📊 執行強化 MACD+ 掃描</button>
+        <button id="macdPlusStopButton" class="momentum-stop-btn show" type="button" onclick="stopMacdPlusScanV1()" disabled>■ 停止</button>
+      </div>
+      <div class="strong-stock-progress"><div id="macdPlusProgressBar"></div></div>
+      <div id="macdPlusProgressText" class="momentum-progress-text">等待盤後掃描…</div>
+      <div id="macdPlusError" class="error"></div>
+      <details class="help-fold">
+        <summary>查看入選條件、資料口徑與排名權重</summary>
+        <div class="ui-help-content">
+          <div class="section-subtitle">
+            <strong>入選條件：</strong><br>
+            • MACD（12、26、9）在最新完成交易日剛黃金交叉（須嚴格比較最近兩個市場交易日）<br>
+            • 成交量 2,000 至 10,000 張，含上下限（1 張 = 1,000 股）<br>
+            • 官方實收資本額大於 0 元且小於 50 億元<br>
+            • 排除全額交割及 ETF
+          </div>
+          <div class="meta">
+            <strong>資料口徑：</strong>採交易所未還原收盤價。MACD 使用最近 100 根有效日 K，已核對的無收盤日不補價。新掛牌股至少有 50 根且自掛牌日完整核對才計算。除權息或拆併股可能影響訊號。
+          </div>
+          <div class="meta">
+            <strong>解讀與排名權重：</strong>MA20 取最近 20 根有效日 K，並與前 5 個交易日均量一同供解讀與排名（均量資料不足時量能項目計 0 分）。排名權重為 <strong>MACD 動能 35%</strong>、<strong>月線趨勢 25%</strong>、<strong>成交量增強 25%</strong>、<strong>突破與追高風險 15%</strong>。Top 8 供隔日到 5 個交易日研究參考。
+          </div>
+        </div>
+      </details>
+    </div>
 
     <div id="loading" class="loading">⏳ 正在取得股票資料並分析...</div>
 
@@ -1443,6 +1475,31 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 <div class="ui-export-group"><p class="ui-export-label">浮水印版（防盜）</p><button class="copy-btn watermark-image-btn" type="button" onclick="showStrongStockImageV47(false,true)">🛡️ 前8檔浮水印圖片</button><button class="copy-btn watermark-image-btn" type="button" onclick="showStrongStockImageV47(true,true)">🛡️ 全部候選浮水印圖片</button></div>
 </div>
       <div id="strongStockMessage" class="copy-message"></div>
+    </section>
+  </section>
+
+  <section id="macdPlusResult" class="momentum-result macdplus-result">
+    <section class="panel">
+      <div class="momentum-hero">
+        <div>
+          <div class="section-title">📊 強化 MACD+｜Top 8 短線候選排行</div>
+          <div id="macdPlusMeta" class="meta">-</div>
+        </div>
+      </div>
+      <div class="macdplus-disclaimer">⚠️ 回測資料不足｜尚無可驗證的歷史報酬樣本。除權息或拆併股可能影響訊號；Top 8 僅供隔日到 5 個交易日研究參考。</div>
+      <div class="momentum-summary-grid macdplus-summary-grid">
+        <div class="momentum-summary-card"><div class="k">全市場普通股</div><div id="macdPlusUniverseCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">股本＋量能初篩</div><div id="macdPlusPreFilterCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">MACD 核對數</div><div id="macdPlusScannedCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">金叉符合總數</div><div id="macdPlusQualifiedCount" class="v">-</div></div>
+      </div>
+      <details class="rule ui-inline-11"><summary class="ui-inline-12">查看全市場篩選與淘汰原因統計</summary><div id="macdPlusAudit" class="ui-inline-13"></div></details>
+      <div id="macdPlusList" class="momentum-list"></div>
+      <div class="macdplus-export-actions">
+        <button id="macdPlusImageButton" class="copy-btn image-btn" type="button" onclick="showMacdPlusImageV1()">🖼️ 產生 Top 8 圖片報告</button>
+        <button id="macdPlusCopyButton" class="copy-btn" type="button" onclick="copyMacdPlusTextV1()">📋 複製文字報告</button>
+      </div>
+      <div id="macdPlusMessage" class="copy-message"></div>
     </section>
   </section>
 
@@ -29622,7 +29679,7 @@ const buildDayTradeTextReportV1_V40_BASE=buildDayTradeTextReportV1;
 buildDayTradeTextReportV1=function(scan){return finalizeReportTextV40(buildDayTradeTextReportV1_V40_BASE(scan));};
 
 function upgradeTextNodeV40(node){
-  if(node.parentElement?.closest("#releaseDetails,.research-inline"))return;
+  if(node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult"))return;
   if(!node||node.nodeType!==Node.TEXT_NODE||!node.parentElement)return;
   if(node.parentElement.closest("script,style,.current-price-v40,.version-pill,footer strong"))return;
   const source=plainLanguageV40(node.nodeValue||"");
@@ -33405,7 +33462,7 @@ function v53248HumanizeNode(root){
   while(walker.nextNode())nodes.push(walker.currentNode);
   for(const node of nodes){
     const p=node.parentElement;
-    if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest(".version-pill,footer strong,#releaseDetails,.research-inline"))continue;
+    if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest(".version-pill,footer strong,#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult"))continue;
     const next=v53248PlainText(node.nodeValue);
     if(next!==node.nodeValue)node.nodeValue=next;
   }
@@ -34104,7 +34161,7 @@ function v532410PolishNode(root){
   if(!root||typeof document==="undefined")return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let n;
   while((n=walker.nextNode()))nodes.push(n);
-  for(const node of nodes){const p=node.parentElement?.tagName;if(p==="SCRIPT"||p==="STYLE"||node.parentElement?.closest("#releaseDetails,.research-inline"))continue;const x=v532410PlainText(node.nodeValue);if(x!==node.nodeValue)node.nodeValue=x;}
+  for(const node of nodes){const p=node.parentElement?.tagName;if(p==="SCRIPT"||p==="STYLE"||node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult"))continue;const x=v532410PlainText(node.nodeValue);if(x!==node.nodeValue)node.nodeValue=x;}
 }
 function v532410PolishDayTradeUi(){
   ["dayTradeResult","shitoAssistantV47","industryEtfContextV47"].forEach(id=>v532410PolishNode(document.getElementById(id)));
@@ -35082,13 +35139,15 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-integration-v1.js?v=V8.8-CLEAN2"></script>
 <script src="./research-v83/stock-simple-report.js?v=V8.8-CLEAN6"></script>
 <script src="./stock-audit-alert-v82.js?v=V8.7.2"></script>
-<script src="./release-compact-v1.js?v=V8.7.2"></script>
+<script src="./release-compact-v1.js?v=9.0LX"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
-<link rel="stylesheet" href="./ux-enhance-v1.css?v=V8.8-FINTECH2">
-<script src="./ui-polish-v85.js?v=V8.8-CLEAN4" defer></script>
+<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.0LX">
+<script src="./ui-polish-v85.js?v=9.0LX" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
 <script src="./ux-enhance-v1.js?v=V8.8-FINTECH1" defer></script>
+<script src="./macd-plus-filter-v1.js?v=9.0LX"></script>
+<script src="./macd-plus-ui-v1.js?v=9.0LX"></script>
 </body>
 
 </html>
@@ -35096,7 +35155,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 
 <script src="./market-research-v1.js?v=V8.7.2-ENGULFRANGE1"></script>
 <script src="./research-market-integration-r13.js?v=V8.7.2"></script>
-<script src="./research-v83/workspace-v831.js?v=V8.8-CLEAN6"></script>
+<script src="./research-v83/workspace-v831.js?v=V8.8-MACD1"></script>
 
 
 <script src="./research-v83/market-freshness.js?v=V8.8-POSTCLOSE1"></script>

@@ -6,7 +6,8 @@ const $=id=>doc.getElementById(id),el=(tag,cls,txt)=>{const e=doc.createElement(
 const filters=[
  {key:'momentum',label:'① 主升段'},
  {key:'daytrade',label:'② 明日當沖'},
- {key:'strong',label:'③ 強勢飆股'}
+ {key:'strong',label:'③ 強勢飆股'},
+ {key:'macdplus',label:'④ 強化 MACD+'}
 ];
 let currentTab='market',currentFilter='momentum',lastFocus=null,openMode=null,observedCode='';
 let tabs=[],filterButtons=[];

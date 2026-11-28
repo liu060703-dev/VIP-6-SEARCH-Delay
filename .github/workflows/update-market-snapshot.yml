@@ -82,7 +82,9 @@ jobs:
       - name: Audit all updated research results
         run: |
           if ! git diff --quiet -- data/research/manifest.json; then node scripts/audit-official-research-v829.cjs; fi
-      - name: Build verified Telegram 3-strategy scan snapshot
+      - name: Update official company paid-in capital snapshot
+        run: node scripts/update-company-capital.cjs
+      - name: Build verified Telegram 4-strategy scan snapshot
         run: node scripts/build-telegram-strategies.cjs
       - name: Commit verified market data and its current update status together
         run: |
