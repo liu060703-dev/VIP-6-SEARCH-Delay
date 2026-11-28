@@ -19,6 +19,7 @@ const KV_LAST_BROADCAST_KEY = "tg:last_broadcast_date:v1";
 const STOCK_CACHE_MAX = 200;
 
 let snapshotCache = { data: null, fetchedAt: 0 };
+let chipsCache = { data: null, fetchedAt: 0 };
 const stockReportCache = new Map();
 
 export function pickChineseCompanyName(report, snapshotRow = null, fallbackCode = "") {
@@ -52,6 +53,25 @@ function fmtSignedPct(v) {
 function fmtBillion(ntd) {
   if (!Number.isFinite(ntd) || ntd <= 0) return "—";
   return `${(ntd / 1e8).toFixed(2)} 億`;
+}
+
+function fmtSignedLots(v) {
+  if (!Number.isFinite(v)) return "—";
+  const rounded = Math.round(v);
+  return `${rounded > 0 ? "+" : ""}${rounded.toLocaleString("en-US")} 張`;
+}
+
+function fmtSignedYi(v) {
+  if (!Number.isFinite(v)) return "—";
+  const abs = Math.abs(v);
+  const digits = abs >= 100 ? 0 : abs >= 10 ? 1 : 2;
+  return `${v > 0 ? "+" : ""}${v.toFixed(digits)}億`;
+}
+
+function fmtStreak(n) {
+  const v = Number(n) || 0;
+  if (v === 0) return "";
+  return `｜連 ${Math.abs(v)} ${v > 0 ? "買" : "賣"}`;
 }
 
 function calcMA(bars, period) {
@@ -206,13 +226,13 @@ export function pickScreenCandidates(snapshot, mode = "momentum", limit = 5) {
 
 export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
   const text = [
-    "🐒 <b>孫悟空STOCK 9.0LX｜台股查股與盤後推播機器人</b>",
+    "🐒 <b>孫悟空STOCK 9.1LX｜台股查股與盤後推播機器人</b>",
     "<i>從🪨石頭少爺Agent蹦出來的</i>",
     "",
     "直接傳送指令或股票代號／名稱即可查詢：",
     "• <code>/market</code> 或 <code>大盤</code> — 大盤分析（位階、明日與 20 日 Kronos 推演）",
     "• <code>/daily</code> 或 <code>盤後日報</code> — 立即查看完整盤後推播日報",
-    "• <code>2330</code> 或 <code>台積電</code> — 查詢個股收盤、均線、A/B/C 結構與風險",
+    "• <code>2330</code> 或 <code>台積電</code> — 查詢個股技術結構、三大法人買賣超與隔日進出場建議",
     "• <code>/momentum</code>（<code>/主升</code>）— 主升段正式候選",
     "• <code>/daytrade</code>（<code>/當沖</code>）— 當沖標的正式候選",
     "• <code>/strong</code>（<code>/飆股</code>）— 強勢飆股篩選正式候選",
@@ -417,7 +437,129 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
   return { text: lines.join("\n"), reply_markup: { inline_keyboard: keyboard } };
 }
 
-export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAULT_SITE_BASE) {
+export function buildNextDayTradePlan(report, chipsRow = null) {
+  const bars = Array.isArray(report?.dailySeries) ? report.dailySeries : [];
+  const last = bars.at(-1) || {};
+  const close = Number.isFinite(report?.close) ? report.close : Number(last.close);
+  const ma5 = calcMA(bars, 5);
+  const ma20 = calcMA(bars, 20);
+  const fib = report?.fib || {};
+  const gate = report?.actionGate || {};
+  const chase = report?.chaseRisk || {};
+  const exit = report?.exitRisk || {};
+  const rsi5 = Number.isFinite(report?.dailyRsi5) ? report.dailyRsi5 : null;
+
+  const recent20 = bars.slice(-20);
+  const recentHigh20 = recent20.length ? Math.max(...recent20.map((b) => Number(b.high || b.close || 0))) : null;
+  const lastLow = Number.isFinite(last.low) ? Number(last.low) : null;
+  const lastHigh = Number.isFinite(last.high) ? Number(last.high) : null;
+
+  const isOverheated = /高|過熱/.test(String(chase.label || "")) || (rsi5 !== null && rsi5 >= 80);
+  const isWeakExit = /高|轉弱/.test(String(exit.label || "")) && Number.isFinite(ma20) && Number.isFinite(close) && close < ma20;
+  const isStrongGate =
+    (Number.isFinite(gate.dayTradeFitScore) && gate.dayTradeFitScore >= 70) ||
+    /可執行|偏多|突破|轉強/.test(String(gate.label || ""));
+
+  let stance = "🟡 震盪觀望（等收盤站回關鍵位再佈局）";
+  if (isOverheated) {
+    stance = "⚠️ 短線偏熱忌追高（等量縮回測支撐再評估）";
+  } else if (isWeakExit) {
+    stance = "🛡️ 偏弱防守（未站回均線／支撐前不急著抄底）";
+  } else if (isStrongGate && (!Number.isFinite(ma20) || close >= ma20)) {
+    stance = "🟢 偏多觀察（依關鍵價位分批執行，嚴守紀律）";
+  } else if (Number.isFinite(ma20) && Number.isFinite(close) && close >= ma20) {
+    stance = "🟡 多頭整理觀察（守穩月線待量能表態）";
+  }
+
+  // Pick nearest pullback support strictly below close
+  const supportCandidates = [
+    { price: fib.C, label: "回檔位 C" },
+    { price: ma5, label: "5日線" },
+    { price: ma20, label: "20日均線" },
+    { price: lastLow, label: "前日低點" },
+  ]
+    .filter((x) => Number.isFinite(x.price) && Number.isFinite(close) && x.price < close && x.price >= close * 0.85)
+    .sort((a, b) => b.price - a.price);
+  const support = supportCandidates[0] || null;
+
+  // Pick breakout confirmation level above close
+  const triggerCandidates = [
+    { price: fib.B, label: "突破位 B" },
+    { price: ma20, label: "20日均線" },
+    { price: lastHigh, label: "前日高點" },
+  ]
+    .filter((x) => Number.isFinite(x.price) && Number.isFinite(close) && x.price > close)
+    .sort((a, b) => a.price - b.price);
+  const trigger = triggerCandidates[0] || null;
+
+  let entryPlan = "等待收盤站穩關鍵位並配合成交量放大再分批評估，不開高硬追。";
+  if (Number.isFinite(fib.B) && Number.isFinite(close) && close >= fib.B) {
+    entryPlan = support
+      ? `已站上突破位 ${fmtNum(fib.B)}，切忌開高追價；優先等量縮回測 ${fmtNum(support.price)}（${support.label}）守穩再低接。`
+      : `已站上突破位 ${fmtNum(fib.B)}，切忌追高，等盤中回測不破前日低點再小量試單。`;
+  } else if (trigger && support) {
+    entryPlan = `轉強確認看站穩 ${fmtNum(trigger.price)}（${trigger.label}）；拉回觀察 ${fmtNum(support.price)}（${support.label}）量縮不破再分批試單。`;
+  } else if (trigger) {
+    entryPlan = `需放量站穩 ${fmtNum(trigger.price)}（${trigger.label}）才具備轉強條件，未過前先觀望。`;
+  } else if (support) {
+    entryPlan = `先觀察 ${fmtNum(support.price)}（${support.label}）量縮守穩表現，確認止跌再分批切入。`;
+  }
+
+  // Take-profit / resistance target above close
+  const resVal = Number.isFinite(gate.firstResistance?.value) && gate.firstResistance.value > close
+    ? gate.firstResistance.value
+    : Number.isFinite(fib.B) && fib.B > close
+    ? fib.B
+    : Number.isFinite(recentHigh20) && recentHigh20 > close * 1.005
+    ? recentHigh20
+    : null;
+  let takeProfitPlan = "盤中急拉遇爆量留長上影或乖離過大時，分批獲利了結並上移移動停利。";
+  if (Number.isFinite(resVal) && Number.isFinite(close) && close > 0) {
+    const dist = ((resVal - close) / close) * 100;
+    takeProfitPlan = `上檔接近 ${fmtNum(resVal)}（+${dist.toFixed(1)}%）壓力區或爆量滯漲時，建議分批減碼／移動停利。`;
+  }
+
+  // Stop-loss / defense discipline
+  const stopCandidates = [
+    { price: fib.C, label: "C點" },
+    { price: ma20, label: "20日均線" },
+    { price: fib.A, label: "結構防守 A" },
+    { price: lastLow, label: "前日低點" },
+  ]
+    .filter((x) => Number.isFinite(x.price) && Number.isFinite(close) && x.price < close)
+    .sort((a, b) => b.price - a.price);
+  const stopMain = stopCandidates[0] || null;
+  let stopLossPlan = "以收盤有效跌破前日低點或短線支撐作為停損依據，嚴禁向下攤平。";
+  if (stopMain) {
+    const extraA =
+      Number.isFinite(fib.A) && fib.A < stopMain.price * 0.995
+        ? `；若再破結構底 ${fmtNum(fib.A)} 視為波段失效`
+        : "";
+    stopLossPlan = `收盤有效跌破 ${fmtNum(stopMain.price)}（${stopMain.label}）建議減碼／停損退出${extraA}。`;
+  }
+
+  // Institutional chips alignment note
+  let chipNote = "";
+  if (chipsRow) {
+    const tot1 = Number(chipsRow.tot1) || 0;
+    const tot5 = Number(chipsRow.tot5) || 0;
+    const f1 = Number(chipsRow.f1) || 0;
+    const t1 = Number(chipsRow.t1) || 0;
+    if (tot1 > 0 && tot5 > 0) {
+      chipNote = "三大法人當日與近 5 日同步買超，籌碼偏多加分。";
+    } else if (tot1 < 0 && tot5 < 0) {
+      chipNote = "三大法人短線連續調節，反彈遇壓宜嚴守停損、勿貿然攤平。";
+    } else if (f1 * t1 < 0) {
+      chipNote = "外資與投信土洋對作，隔日易震盪，宜採支撐低接不追高。";
+    } else {
+      chipNote = "法人籌碼偏向中性，以關鍵價位與量能確認為主。";
+    }
+  }
+
+  return { stance, entryPlan, takeProfitPlan, stopLossPlan, chipNote };
+}
+
+export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAULT_SITE_BASE, chipsInfo = null) {
   const code = String(report?.stock || report?.code || snapshotRow?.code || "");
   const name = pickChineseCompanyName(report, snapshotRow, code);
   const marketLabel =
@@ -446,6 +588,8 @@ export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAUL
   const gate = report?.actionGate || {};
   const chase = report?.chaseRisk || {};
   const exit = report?.exitRisk || {};
+  const chipsRow = chipsInfo?.row || null;
+  const chipsDate = chipsInfo?.tradeDate || "";
 
   const lines = [
     `🔎 <b>${escapeHtml(name)}（${escapeHtml(code)}）</b>｜${marketLabel}${escapeHtml(industry)}`,
@@ -457,6 +601,20 @@ export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAUL
 
   if (Number.isFinite(report?.dailyRsi5)) {
     lines.push(`短線動能：RSI5 = ${report.dailyRsi5.toFixed(1)}`);
+  }
+
+  // Section: 三大法人買賣超
+  lines.push("", `🏦 <b>三大法人買賣超${chipsDate ? `（${escapeHtml(chipsDate)}）` : ""}</b>`);
+  if (chipsRow) {
+    const [stF, stT, stD, stTot] = Array.isArray(chipsRow.st) ? chipsRow.st : [0, 0, 0, 0];
+    lines.push(
+      `• 外資：${fmtSignedLots(chipsRow.f1)}（估 ${fmtSignedYi(chipsRow.f1Yi)}｜5日 ${fmtSignedLots(chipsRow.f5)}${fmtStreak(stF)}）`,
+      `• 投信：${fmtSignedLots(chipsRow.t1)}（估 ${fmtSignedYi(chipsRow.t1Yi)}｜5日 ${fmtSignedLots(chipsRow.t5)}${fmtStreak(stT)}）`,
+      `• 自營商：${fmtSignedLots(chipsRow.d1)}（估 ${fmtSignedYi(chipsRow.d1Yi)}｜5日 ${fmtSignedLots(chipsRow.d5)}${fmtStreak(stD)}）`,
+      `• 合計：<b>${fmtSignedLots(chipsRow.tot1)}</b>（今日 ${fmtSignedYi(chipsRow.tot1Yi)}｜5日 ${fmtSignedYi(chipsRow.tot5Yi)}${fmtStreak(stTot)}）`
+    );
+  } else {
+    lines.push("• 尚無此標的最新官方三大法人盤後買賣超資料");
   }
 
   const keyPrices = [];
@@ -482,7 +640,22 @@ export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAUL
   if (fib.message) {
     lines.push(`• 結構說明：${escapeHtml(fib.message)}`);
   }
-  lines.push("", "<i>盤後研究資料，非即時報價或買賣建議。</i>");
+
+  // Section: 隔日操作進出場建議
+  const plan = buildNextDayTradePlan(report, chipsRow);
+  lines.push(
+    "",
+    "📋 <b>隔日操作進出場建議</b>",
+    `• 操作定位：<b>${escapeHtml(plan.stance)}</b>`,
+    `• 進場規劃：${escapeHtml(plan.entryPlan)}`,
+    `• 停利參考：${escapeHtml(plan.takeProfitPlan)}`,
+    `• 停損紀律：${escapeHtml(plan.stopLossPlan)}`
+  );
+  if (plan.chipNote) {
+    lines.push(`• 籌碼搭配：${escapeHtml(plan.chipNote)}`);
+  }
+
+  lines.push("", "<i>以上為盤後量化研究與紀律參考，非即時報價或保證獲利之買賣建議。</i>");
 
   return {
     text: lines.join("\n"),
@@ -631,6 +804,16 @@ async function getSnapshot(env, fetcher = fetch, options = {}) {
   }
   const data = await fetchSiteJson("data/market/latest.json", env, fetcher, options);
   if (!options.preferExternal) snapshotCache = { data, fetchedAt: now };
+  return data;
+}
+
+async function getChipsStocks(env, fetcher = fetch, options = {}) {
+  const now = Date.now();
+  if (!options.preferExternal && chipsCache.data && now - chipsCache.fetchedAt < CACHE_TTL_MS) {
+    return chipsCache.data;
+  }
+  const data = await fetchSiteJson("data/chips/stocks-latest.json", env, fetcher, options);
+  if (!options.preferExternal) chipsCache = { data, fetchedAt: now };
   return data;
 }
 
@@ -893,19 +1076,26 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
     let code = parsed.code;
     let snapRow = null;
     let report = null;
+    let chipsDoc = null;
 
     if (parsed.type === "stock_code") {
-      // Run snapshot lookup (Chinese name + industry + market) and Stock API in parallel
-      const [snapshot, fetchedReport] = await Promise.all([
+      // Run snapshot lookup, institutional chips lookup, and Stock API in parallel
+      const [snapshot, chips, fetchedReport] = await Promise.all([
         getSnapshot(env, fetcher).catch(() => null),
+        getChipsStocks(env, fetcher).catch(() => null),
         queryStockReport(code, env, fetcher, { bypassCache: Boolean(parsed.refresh) }),
       ]);
       if (snapshot?.rows) {
         snapRow = snapshot.rows.find((r) => String(r.code) === String(code)) || null;
       }
+      chipsDoc = chips;
       report = fetchedReport;
     } else {
-      const snapshot = await getSnapshot(env, fetcher).catch(() => null);
+      const [snapshot, chips] = await Promise.all([
+        getSnapshot(env, fetcher).catch(() => null),
+        getChipsStocks(env, fetcher).catch(() => null),
+      ]);
+      chipsDoc = chips;
       const resolved = resolveStockFromSnapshot(parsed.query, snapshot);
       if (resolved.exact) {
         code = String(resolved.exact.code);
@@ -932,7 +1122,9 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
         text: `⚠️ 查無 <code>${escapeHtml(code)}</code> 的分析資料：${escapeHtml(report?.error || "請確認代號是否為上市／上櫃普通股")}`,
       };
     }
-    return formatStockMessage(report, snapRow, siteBase);
+    const chipsRow = chipsDoc?.stocks?.[String(code)] || null;
+    const chipsInfo = chipsRow ? { row: chipsRow, tradeDate: chipsDoc?.tradeDate || "" } : null;
+    return formatStockMessage(report, snapRow, siteBase, chipsInfo);
   }
 
   return formatHelpMessage(siteBase);

@@ -193,6 +193,14 @@ test('webhook enforces X-Telegram-Bot-Api-Secret-Token and dispatches stock quer
   assert.equal(msgCall.body.chat_id, 123456);
   assert.match(msgCall.body.text, /台積電（2330）/);
   assert.match(msgCall.body.text, /2,180\.00/);
+  assert.match(msgCall.body.text, /三大法人買賣超/);
+  assert.match(msgCall.body.text, /外資：-8,711 張/);
+  assert.match(msgCall.body.text, /投信：\+912 張/);
+  assert.match(msgCall.body.text, /隔日操作進出場建議/);
+  assert.match(msgCall.body.text, /操作定位：/);
+  assert.match(msgCall.body.text, /進場規劃：/);
+  assert.match(msgCall.body.text, /停利參考：/);
+  assert.match(msgCall.body.text, /停損紀律：/);
 });
 
 test('formatStockMessage prefers Chinese company name over English API fallback and uses SCAN_LITE', async () => {
@@ -233,6 +241,9 @@ test('formatStockMessage prefers Chinese company name over English API fallback 
   assert.match(res.text, /環球晶（6488）/);
   assert.doesNotMatch(res.text, /GlobalWafers/);
   assert.match(res.text, /上櫃/);
+  assert.match(res.text, /三大法人買賣超（2026-11-27）/);
+  assert.match(res.text, /隔日操作進出場建議/);
+  assert.match(res.text, /籌碼搭配：/);
   assert.equal(requestedUrls.length, 1);
   assert.match(requestedUrls[0], /mode=SCAN_LITE/);
 
