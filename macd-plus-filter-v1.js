@@ -537,7 +537,7 @@
     };
   }
 
-  // Render clean 1284px-wide Dark Fintech Top 8 PNG report for image-only preview modal
+  // Render clean 1284px-wide KACHI x GOLD (勝色金箔風格) Top 8 PNG report
   function renderMacdPlusInfographicCanvas(report) {
     if (typeof document === 'undefined') return null;
     const items = Array.isArray(report?.top) ? report.top.slice(0, 8) : [];
@@ -549,23 +549,30 @@
     const H = Math.max(1180, headerH + listH + footerH);
 
     const canvas = document.createElement('canvas');
+    canvas.dataset.kachiNative = '1';
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
 
-    // Dark midnight navy background
+    // Kachi Indigo primary background (#12162E -> #0D1024)
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, '#0b1220');
-    bgGrad.addColorStop(1, '#070b14');
+    bgGrad.addColorStop(0, '#161B38');
+    bgGrad.addColorStop(0.5, '#12162E');
+    bgGrad.addColorStop(1, '#0D1024');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle top cyan glow
-    const glow = ctx.createRadialGradient(W * 0.5, 0, 40, W * 0.5, 0, 720);
-    glow.addColorStop(0, 'rgba(34, 211, 238, 0.16)');
-    glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    // Subtle champagne gold top glow
+    const glow = ctx.createRadialGradient(W * 0.5, 0, 40, W * 0.5, 0, 740);
+    glow.addColorStop(0, 'rgba(201, 162, 63, 0.20)');
+    glow.addColorStop(1, 'rgba(201, 162, 63, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, 520);
+
+    // Subtle outer gold hairline frame
+    ctx.strokeStyle = 'rgba(201, 162, 63, 0.36)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(10, 10, W - 20, H - 20);
 
     const roundRect = (x, y, w, h, r) => {
       ctx.beginPath();
@@ -579,15 +586,15 @@
 
     const M = 56;
     // Header
-    ctx.fillStyle = '#22d3ee';
-    ctx.font = '700 28px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('孫悟空STOCK 9.0LX｜強化 MACD+ 獨立策略', M, 76);
+    ctx.fillStyle = '#E8CC7D';
+    ctx.font = '700 28px "Noto Serif TC", "Noto Sans TC", "Microsoft JhengHei", serif';
+    ctx.fillText('孫悟空STOCK 9.1LX｜強化 MACD+ 獨立策略', M, 76);
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '800 54px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 54px "Noto Serif TC", "Noto Sans TC", "Microsoft JhengHei", serif';
     ctx.fillText('強化 MACD+｜Top 8 候選排行', M, 150);
 
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#DCE0EA';
     ctx.font = '600 26px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.fillText(
       `行情基準 ${report?.tradeDate || '—'}｜符合 ${report?.totalQualified ?? items.length} 檔（全市場核對 ${report?.totalUniverse ?? '—'} 檔）`,
@@ -597,51 +604,51 @@
 
     // Criteria pills strip
     roundRect(M, 230, W - M * 2, 118, 18);
-    ctx.fillStyle = 'rgba(18, 28, 46, 0.94)';
+    ctx.fillStyle = 'rgba(24, 29, 59, 0.96)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+    ctx.strokeStyle = 'rgba(201, 162, 63, 0.42)';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = '#FFFFFF';
     ctx.font = '700 24px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.fillText('入選口徑：MACD(12,26,9) 剛黃金交叉｜成交量 2,000～10,000 張｜官方股本 < 50 億元', M + 26, 276);
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#DCE0EA';
     ctx.font = '500 22px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.fillText('權重：MACD 動能 35%｜月線趨勢 25%｜成交量增強 25%｜突破與追高風險 15%（隔日～5日參考）', M + 26, 320);
 
     let y = headerH;
     if (!items.length) {
       roundRect(M, y, W - M * 2, 160, 20);
-      ctx.fillStyle = 'rgba(18, 28, 46, 0.92)';
+      ctx.fillStyle = 'rgba(24, 29, 59, 0.94)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.strokeStyle = 'rgba(201, 162, 63, 0.36)';
       ctx.stroke();
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = '#FFFFFF';
       ctx.font = '700 32px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
       ctx.fillText('本交易日無同時符合 MACD 剛金叉、量 2,000～10,000 張與股本 < 50 億之標的', M + 32, y + 92);
     } else {
       items.forEach((item, idx) => {
         roundRect(M, y, W - M * 2, cardH, 20);
-        ctx.fillStyle = 'rgba(16, 26, 44, 0.96)';
+        ctx.fillStyle = 'rgba(24, 29, 59, 0.96)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.strokeStyle = 'rgba(201, 162, 63, 0.34)';
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // Grade accent bar on left
-        const accent = item.grade === 'S' ? '#f59e0b' : item.grade === 'A' ? '#22d3ee' : '#34d399';
+        // Grade accent bar on left (Wa-Gold / Champagne / Jade)
+        const accent = item.grade === 'S' ? '#F6E2A1' : item.grade === 'A' ? '#C9A23F' : '#4FE0A8';
         roundRect(M, y, 12, cardH, 6);
         ctx.fillStyle = accent;
         ctx.fill();
 
-        // Rank & Stock Name
-        ctx.fillStyle = '#f8fafc';
+        // Rank & Stock Name (pure crisp white)
+        ctx.fillStyle = '#FFFFFF';
         ctx.font = '800 38px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
         ctx.fillText(`#${idx + 1}  ${item.code} ${item.name}`, M + 36, y + 58);
 
         // Industry + Market tag
-        ctx.fillStyle = '#94a3b8';
+        ctx.fillStyle = '#DCE0EA';
         ctx.font = '600 24px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
         ctx.fillText(
           `${item.market === 'TPEx' ? '上櫃' : '上市'}${item.industry ? `・${item.industry}` : ''}｜股本 ${item.paidInCapitalYi} 億`,
@@ -649,9 +656,9 @@
           y + 98
         );
 
-        // Score badge on right
+        // Score badge on right (restrained gold accent)
         roundRect(W - M - 210, y + 22, 184, 78, 14);
-        ctx.fillStyle = item.grade === 'S' ? 'rgba(245, 158, 11, 0.16)' : 'rgba(34, 211, 238, 0.14)';
+        ctx.fillStyle = item.grade === 'B' ? 'rgba(79, 224, 168, 0.14)' : 'rgba(201, 162, 63, 0.18)';
         ctx.fill();
         ctx.strokeStyle = accent;
         ctx.lineWidth = 2;
@@ -664,19 +671,19 @@
 
         // Key Metrics Row 1
         const pctStr = `${item.pct >= 0 ? '+' : ''}${item.pct}%`;
-        ctx.fillStyle = item.pct >= 0 ? '#fb7185' : '#34d399';
+        ctx.fillStyle = item.pct >= 0 ? '#FF7588' : '#4FE0A8';
         ctx.font = '700 27px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
         ctx.fillText(`收盤 ${item.close} 元（${pctStr}）`, M + 36, y + 148);
 
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = '#FFFFFF';
         ctx.font = '600 25px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
         const volText = item.insufficientPrev5Vol
           ? `量 ${item.lots} 張（前5日均量不足）`
           : `量 ${item.lots} 張（5日量比 ${item.volRatio5}x）`;
         ctx.fillText(`${volText}｜MA20 ${item.ma20}（${item.ma20BiasPct >= 0 ? '+' : ''}${item.ma20BiasPct}%）`, M + 380, y + 148);
 
-        // Row 2: MACD + 4-Factor Subscores (constrained maxWidth to prevent right-edge clip)
-        ctx.fillStyle = '#7dd3fc';
+        // Row 2: MACD + 4-Factor Subscores (bright white-silver for max legibility)
+        ctx.fillStyle = '#E8ECF5';
         ctx.font = '600 21px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
         ctx.fillText(
           `MACD 金叉：DIF ${item.macd.dif} / DEA ${item.macd.dea} / OSC +${item.macd.osc}  ｜  動能 ${item.scores.macd}・月線 ${item.scores.ma20}・量能 ${item.scores.volume}・風險 ${item.scores.breakoutRisk}（追高：${item.riskLabel}）`,
@@ -690,11 +697,11 @@
     }
 
     // Footer disclaimer
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = '#F6E2A1';
     ctx.font = '700 23px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.fillText('⚠️ 回測資料不足｜尚無可驗證的歷史報酬樣本。除權息或拆併股可能影響訊號。', M, H - 102);
 
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#DCE0EA';
     ctx.font = '500 21px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.fillText('資料口徑：交易所未還原官方收盤價與官方實收資本額；僅供隔日到 5 個交易日研究參考，不構成投資建議。', M, H - 56);
 
