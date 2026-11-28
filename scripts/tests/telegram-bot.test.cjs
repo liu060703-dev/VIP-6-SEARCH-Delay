@@ -187,3 +187,51 @@ test('webhook enforces X-Telegram-Bot-Api-Secret-Token and dispatches stock quer
   assert.match(msgCall.body.text, /台積電（2330）/);
   assert.match(msgCall.body.text, /2,180\.00/);
 });
+
+test('formatStockMessage prefers Chinese company name over English API fallback and uses SCAN_LITE', async () => {
+  const bot = await import(workerUrl);
+  const requestedUrls = [];
+  const env = {
+    SITE_ASSETS: createSiteAssetsBinding(),
+    __DISABLE_STOCK_CACHE: true,
+    STOCK_API: {
+      async fetch(url) {
+        requestedUrls.push(String(url));
+        return new Response(
+          JSON.stringify({
+            stock: '6488',
+            name: 'GlobalWafers Co., Ltd.',
+            market: 'TPEx',
+            closeDate: '2026-11-27',
+            close: 511,
+            stage: '觀察區',
+            dailyRsi5: 48.2,
+            dailySeries: [
+              { date: '2026-11-26', open: 505, high: 515, low: 500, close: 510, volume: 2100000 },
+              { date: '2026-11-27', open: 510, high: 518, low: 507, close: 511, volume: 1950000 },
+            ],
+            fib: { A: 450, B: 540, C: null, message: 'N字尚未形成' },
+            volume: { latest: { relativeVolume20: 0.92, grade: { label: '平量' } } },
+            actionGate: { icon: '⚪', label: '條件不足', dayTradeFitScore: 52 },
+            chaseRisk: { icon: '🟢', label: '低' },
+            exitRisk: { icon: '🟡', label: '中' },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      },
+    },
+  };
+
+  const res = await bot.handleCommand({ type: 'stock_code', code: '6488' }, 999, env);
+  assert.match(res.text, /環球晶（6488）/);
+  assert.doesNotMatch(res.text, /GlobalWafers/);
+  assert.match(res.text, /上櫃/);
+  assert.equal(requestedUrls.length, 1);
+  assert.match(requestedUrls[0], /mode=SCAN_LITE/);
+
+  // Direct helper test for 2454 English fallback
+  assert.equal(
+    bot.pickChineseCompanyName({ name: 'MediaTek Inc.' }, { code: '2454', name: '聯發科' }, '2454'),
+    '聯發科'
+  );
+});

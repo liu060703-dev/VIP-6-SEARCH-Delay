@@ -16,7 +16,19 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 const KV_SUBSCRIBERS_KEY = "tg:subscribers:v1";
 const KV_LAST_BROADCAST_KEY = "tg:last_broadcast_date:v1";
 
+const STOCK_CACHE_MAX = 200;
+
 let snapshotCache = { data: null, fetchedAt: 0 };
+const stockReportCache = new Map();
+
+export function pickChineseCompanyName(report, snapshotRow = null, fallbackCode = "") {
+  const candidates = [snapshotRow?.name, report?.zhName, report?.companyName, report?.name]
+    .map((v) => String(v ?? "").trim())
+    .filter(Boolean);
+  const cjk = candidates.find((v) => /[\u4e00-\u9fff]/.test(v));
+  if (cjk) return cjk;
+  return candidates[0] || String(fallbackCode || "");
+}
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -390,8 +402,9 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
 
 export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAULT_SITE_BASE) {
   const code = String(report?.stock || report?.code || snapshotRow?.code || "");
-  const name = String(report?.name || snapshotRow?.name || code);
-  const marketLabel = report?.market === "TPEX" ? "上櫃" : "上市";
+  const name = pickChineseCompanyName(report, snapshotRow, code);
+  const marketLabel =
+    String(report?.market || snapshotRow?.market || "").toUpperCase() === "TPEX" ? "上櫃" : "上市";
   const industry = snapshotRow?.industry ? `・${snapshotRow.industry}` : "";
   const bars = Array.isArray(report?.dailySeries) ? report.dailySeries : [];
   const last = bars.at(-1);
@@ -459,7 +472,7 @@ export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAUL
     reply_markup: {
       inline_keyboard: [
         [
-          { text: `🔄 重查 ${code}`, callback_data: `stock:${code}` },
+          { text: `🔄 重查 ${name === code ? code : `${name} ${code}`}`, callback_data: `stock_refresh:${code}` },
           { text: "📈 看大盤", callback_data: "cmd:market" },
         ],
         [{ text: "🌐 開啟網頁版完整圖表", url: `${siteBase}/?stock=${encodeURIComponent(code)}` }],
@@ -597,22 +610,56 @@ async function getSnapshot(env, fetcher = fetch, options = {}) {
   return data;
 }
 
-async function queryStockReport(code, env, fetcher = fetch) {
+async function fetchStockApi(code, mode, env, fetcher = fetch, timeoutMs = 18000) {
+  const query = `?stock=${encodeURIComponent(code)}&mode=${encodeURIComponent(mode)}`;
   if (env.STOCK_API && typeof env.STOCK_API.fetch === "function") {
-    const res = await env.STOCK_API.fetch(
-      `https://stock-api.internal/?stock=${encodeURIComponent(code)}&mode=FULL`,
-      { headers: { Accept: "application/json" } }
-    );
+    const res = await env.STOCK_API.fetch(`https://stock-api.internal/${query}`, {
+      headers: { Accept: "application/json" },
+    });
     if (!res.ok) throw new Error(`STOCK_API HTTP ${res.status}`);
     return res.json();
   }
   const base = (env.STOCK_API_BASE || DEFAULT_STOCK_API_BASE).replace(/\/$/, "");
-  const res = await fetcher(`${base}/?stock=${encodeURIComponent(code)}&mode=FULL`, {
+  const res = await fetcher(`${base}/${query}`, {
     headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`STOCK_API HTTP ${res.status}`);
   return res.json();
+}
+
+async function queryStockReport(code, env, fetcher = fetch, { bypassCache = false } = {}) {
+  const cacheKey = String(code);
+  const now = Date.now();
+  if (!bypassCache && !env.__DISABLE_STOCK_CACHE) {
+    const cached = stockReportCache.get(cacheKey);
+    if (cached && now - cached.fetchedAt < CACHE_TTL_MS) {
+      return cached.data;
+    }
+  }
+
+  let data = null;
+  try {
+    // Use SCAN_LITE (default FULL profile): skips 20-month official TWSE monthly CSV loop
+    // (cuts cold-cache latency on TWSE stocks like 2454 from ~26s down to ~1-2s)
+    // while keeping dailySeries (220 bars), dailyRsi5, fib, volume, actionGate, chaseRisk, exitRisk.
+    data = await fetchStockApi(code, "SCAN_LITE", env, fetcher, 18000);
+  } catch {
+    data = null;
+  }
+
+  if (!data || data.error || !Array.isArray(data.dailySeries) || !data.dailySeries.length) {
+    data = await fetchStockApi(code, "FULL", env, fetcher, 20000);
+  }
+
+  if (data && !data.error && !env.__DISABLE_STOCK_CACHE) {
+    if (stockReportCache.size >= STOCK_CACHE_MAX) {
+      const oldestKey = stockReportCache.keys().next().value;
+      if (oldestKey !== undefined) stockReportCache.delete(oldestKey);
+    }
+    stockReportCache.set(cacheKey, { data, fetchedAt: now });
+  }
+  return data;
 }
 
 async function callTelegram(env, method, payload, fetcher = fetch) {
@@ -819,11 +866,22 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
   }
 
   if (parsed.type === "stock_code" || parsed.type === "stock_query") {
-    const snapshot = await getSnapshot(env, fetcher).catch(() => null);
     let code = parsed.code;
     let snapRow = null;
+    let report = null;
 
-    if (parsed.type === "stock_query") {
+    if (parsed.type === "stock_code") {
+      // Run snapshot lookup (Chinese name + industry + market) and Stock API in parallel
+      const [snapshot, fetchedReport] = await Promise.all([
+        getSnapshot(env, fetcher).catch(() => null),
+        queryStockReport(code, env, fetcher, { bypassCache: Boolean(parsed.refresh) }),
+      ]);
+      if (snapshot?.rows) {
+        snapRow = snapshot.rows.find((r) => String(r.code) === String(code)) || null;
+      }
+      report = fetchedReport;
+    } else {
+      const snapshot = await getSnapshot(env, fetcher).catch(() => null);
       const resolved = resolveStockFromSnapshot(parsed.query, snapshot);
       if (resolved.exact) {
         code = String(resolved.exact.code);
@@ -842,11 +900,9 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
           text: `找不到「<b>${escapeHtml(parsed.query)}</b>」對應的台股普通股。\n請直接輸入 4 碼股票代號（例如 <code>2330</code>），或輸入 <code>/help</code> 查看指令。`,
         };
       }
-    } else if (snapshot?.rows) {
-      snapRow = snapshot.rows.find((r) => String(r.code) === code) || null;
+      report = await queryStockReport(code, env, fetcher, { bypassCache: Boolean(parsed.refresh) });
     }
 
-    const report = await queryStockReport(code, env, fetcher);
     if (!report || report.error) {
       return {
         text: `⚠️ 查無 <code>${escapeHtml(code)}</code> 的分析資料：${escapeHtml(report?.error || "請確認代號是否為上市／上櫃普通股")}`,
@@ -874,6 +930,7 @@ export async function processTelegramUpdate(update, env, fetcher = fetch) {
     else if (data === "cmd:subscribe") parsed = { type: "subscribe" };
     else if (data === "cmd:unsubscribe") parsed = { type: "unsubscribe" };
     else if (data.startsWith("cmd:screen:")) parsed = { type: "screen", mode: data.split(":")[2] || "momentum" };
+    else if (data.startsWith("stock_refresh:")) parsed = { type: "stock_code", code: data.slice(14), refresh: true };
     else if (data.startsWith("stock:")) parsed = { type: "stock_code", code: data.slice(6) };
     else parsed = { type: "help" };
   } else if (update.message?.text) {
