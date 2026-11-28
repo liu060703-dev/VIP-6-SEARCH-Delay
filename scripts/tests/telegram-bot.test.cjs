@@ -86,9 +86,20 @@ test('SITE_ASSETS service binding serves market, screeners, and daily report wit
   assert.equal(Array.isArray(daily), true);
   assert.equal(daily.length, 2);
   assert.match(daily[0].text, /台股加權指數/);
+  assert.match(daily[0].text, /大盤三大法人買賣超/);
+  assert.match(daily[0].text, /外資 -296億/);
   assert.match(daily[1].text, /每日盤後四大策略正式結果/);
   assert.match(daily[1].text, /6614 資拓宏宇/);
   assert.match(daily[1].text, /4909 新復興/);
+  assert.match(daily[1].text, /股本 &lt; 50 億/);
+  assert.match(daily[1].text, /四大策略正式掃描一致/);
+
+  // Guard against unescaped `<` breaking Telegram HTML parse_mode across ALL messages
+  const invalidHtmlLt = /<(?!\/?(?:b|i|u|s|code|pre|a|blockquote)(?:\s|>))/;
+  for (const m of [market, mom, dt, strong, macd, ...daily, bot.formatHelpMessage()]) {
+    assert.ok(m.text.length <= 4096, `Telegram message exceeded 4096 chars: ${m.text.length}`);
+    assert.equal(invalidHtmlLt.test(m.text), false, `Unescaped HTML < detected in Telegram message: ${m.text}`);
+  }
 });
 
 test('subscribe, unsubscribe, and runDailyBroadcast deduplicate by tradeDate', async () => {

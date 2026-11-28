@@ -268,7 +268,7 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
   return { text, reply_markup };
 }
 
-export function formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d, siteBase = DEFAULT_SITE_BASE }) {
+export function formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d, sectorFlow, siteBase = DEFAULT_SITE_BASE }) {
   const bars = Array.isArray(taiex?.dailySeries) ? taiex.dailySeries : [];
   const last = bars.at(-1);
   const prev = bars.at(-2);
@@ -304,6 +304,31 @@ export function formatMarketMessage({ taiex, snapshot, kronos1d, kronos20d, site
     );
   }
   lines.push(`均線參考：MA5 ${fmtNum(ma5)} ｜ MA20 ${fmtNum(ma20)} ｜ MA60 ${fmtNum(ma60)}`);
+
+  // Official TWSE/TPEx market institutional flow + top buy/sell sectors
+  const mktChips = sectorFlow?.marketSummary?.latest;
+  if (mktChips && Number.isFinite(mktChips.totalYi)) {
+    const sectors = Array.isArray(sectorFlow?.sectors) ? sectorFlow.sectors : [];
+    const buyTop = [...sectors]
+      .filter((s) => Number(s.net1dYi) > 0)
+      .sort((a, b) => b.net1dYi - a.net1dYi)
+      .slice(0, 3)
+      .map((s) => `${s.name} ${fmtSignedYi(s.net1dYi)}`)
+      .join("、");
+    const sellTop = [...sectors]
+      .filter((s) => Number(s.net1dYi) < 0)
+      .sort((a, b) => a.net1dYi - b.net1dYi)
+      .slice(0, 3)
+      .map((s) => `${s.name} ${fmtSignedYi(s.net1dYi)}`)
+      .join("、");
+    lines.push(
+      "",
+      `🏦 <b>大盤三大法人買賣超（${escapeHtml(sectorFlow.tradeDate || taiex?.closeDate || "")}）</b>`,
+      `合計：<b>${fmtSignedYi(mktChips.totalYi)}</b>｜外資 ${fmtSignedYi(mktChips.foreignYi)}｜投信 ${fmtSignedYi(mktChips.trustYi)}｜自營商 ${fmtSignedYi(mktChips.dealerYi)}`
+    );
+    if (buyTop) lines.push(`• 板塊買超前 3：${escapeHtml(buyTop)}`);
+    if (sellTop) lines.push(`• 板塊賣超前 3：${escapeHtml(sellTop)}`);
+  }
 
   if (kronos1d?.asOf === taiex?.closeDate && Array.isArray(kronos1d.samples) && kronos1d.samples.length) {
     const closes = kronos1d.samples.map((s) => Number(s?.[0]?.close)).filter(Number.isFinite);
@@ -369,7 +394,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
   const date = strategies?.tradeDateIso || "最新交易日";
   if (strategies?.schema !== "shitou-telegram-strategies-v1") {
     return {
-      text: `⚠️ <b>每日盤後三大策略焦點</b>\n目前尚未取得已核對的正式策略掃描結果，請稍後再試或於網頁版執行掃描。`,
+      text: `⚠️ <b>每日盤後四大策略焦點</b>\n目前尚未取得已核對的正式策略掃描結果，請稍後再試或於網頁版執行掃描。`,
       reply_markup: { inline_keyboard: [[{ text: "🌐 開啟網頁版掃描", url: siteBase }]] },
     };
   }
@@ -378,7 +403,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
     { key: "momentum", title: "🚀 主動式主升（正式候選）" },
     { key: "daytrade", title: "⚡ 明日當沖（正式候選）" },
     { key: "strong", title: "🔥 強勢飆股（正式候選）" },
-    { key: "macdPlus", title: "📊 強化 MACD+（剛金叉＋股本<50億）" },
+    { key: "macdPlus", title: "📊 強化 MACD+（剛金叉＋股本 < 50 億）" },
   ];
 
   const lines = [
@@ -391,7 +416,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
     const bucket = strategies[sec.key] || {};
     const list = Array.isArray(bucket.items) ? bucket.items.slice(0, 5) : [];
     const total = Number.isFinite(bucket.total) ? bucket.total : list.length;
-    lines.push("", `<b>${sec.title}（共 ${total} 檔）</b>`);
+    lines.push("", `<b>${escapeHtml(sec.title)}（共 ${total} 檔）</b>`);
     if (!list.length) {
       lines.push("• 今日無符合嚴格條件之正式候選");
       continue;
@@ -419,7 +444,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
     }
   }
 
-  lines.push("", "<i>以上與網站三大策略正式掃描一致，僅供盤後研究參考，不構成買賣建議。</i>");
+  lines.push("", "<i>以上與網站四大策略正式掃描一致，僅供盤後研究參考，不構成買賣建議。</i>");
 
   const quickButtons = [...seen.values()].map((r) => ({
     text: `🔎 ${r.code} ${r.name}`,
@@ -938,14 +963,15 @@ export async function removeSubscriber(chatId, env) {
 }
 
 export async function loadMarketBundle(env, fetcher = fetch, options = {}) {
-  const [taiex, snapshot, kronos1d, kronos20d, strategies] = await Promise.all([
+  const [taiex, snapshot, kronos1d, kronos20d, strategies, sectorFlow] = await Promise.all([
     fetchSiteJson("data/index/TAIEX.json", env, fetcher, options),
     getSnapshot(env, fetcher, options).catch(() => null),
     fetchSiteJson("data/kronos/TAIEX.json", env, fetcher, options).catch(() => null),
     fetchSiteJson("data/kronos-future/TAIEX.json", env, fetcher, options).catch(() => null),
     fetchSiteJson("data/market/telegram-strategies.json", env, fetcher, options).catch(() => null),
+    fetchSiteJson("data/chips/sector-flow.json", env, fetcher, options).catch(() => null),
   ]);
-  return { taiex, snapshot, kronos1d, kronos20d, strategies };
+  return { taiex, snapshot, kronos1d, kronos20d, strategies, sectorFlow };
 }
 
 // Daily post-close broadcast runner (invoked by Cloudflare Cron Trigger or POST /broadcast)
@@ -1030,8 +1056,8 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
     const res = await addSubscriber(chatId, env);
     return {
       text: res.already
-        ? "✅ 這個對話已經在<b>每日盤後自動推播</b>名單中！\n每個交易日盤後（大盤日K、明日與 20 日 Kronos 模型更新完成後）將自動發送大盤預測與三大策略焦點。"
-        : "🔔 <b>訂閱成功！</b>\n之後每個交易日盤後（約 15:15～18:00，待資料與模型同日核對完成），會自動推播：\n1. 大盤位階＋明日與未來 20 交易日 Kronos 推演\n2. 主升／當沖／飆股三大策略 Top 5 焦點",
+        ? "✅ 這個對話已經在<b>每日盤後自動推播</b>名單中！\n每個交易日盤後（大盤日K、明日與 20 日 Kronos 模型更新完成後）將自動發送大盤預測與四大策略焦點。"
+        : "🔔 <b>訂閱成功！</b>\n之後每個交易日盤後（約 15:15～18:00，待資料與模型同日核對完成），會自動推播：\n1. 大盤位階、三大法人籌碼＋明日與未來 20 交易日 Kronos 推演\n2. 主升／當沖／飆股／強化 MACD+ 四大策略焦點",
       reply_markup: {
         inline_keyboard: [
           [
