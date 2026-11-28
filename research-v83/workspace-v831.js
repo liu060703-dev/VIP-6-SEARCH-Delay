@@ -49,7 +49,7 @@ function renderSummary(){
  const card=$('workspaceStockSummary');if(!card)return;
  const report=completeStock(),a=researchStock();
  positionStockActions(report);
- if(!report){setHidden(card,true);observedCode='';return;}
+ if(!report||currentTab!=='stock'){setHidden(card,true);if(!report)observedCode='';return;}
  setHidden(card,false);
  const code=String(report.code||report.stock);
  const name=String(report.name||'股票'+code);
@@ -93,7 +93,7 @@ function select(tab,filter){
  setHidden($('workspaceFilterPicker'),tab!=='filters');
  const introEl=$('workspaceTabIntroduction');
  if(introEl)introEl.textContent=tab==='stock'?'輸入股票代號或名稱，完成查詢後即可查看研究、下載或分享圖片報告。':tab==='market'?'保留原本大盤行情與趨勢研究，僅顯示大盤相關入口。':'一次顯示一套選股工具；候選排行、停止及圖片匯出均保留。';
- if(tab==='stock')renderSummary();
+ renderSummary();
 }
 function build(){
  const main=doc.querySelector('main.container'),first=main?.querySelector(':scope > section.panel');

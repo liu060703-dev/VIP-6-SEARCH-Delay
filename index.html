@@ -1185,21 +1185,22 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 <link rel="stylesheet" href="./ui-polish-v1.css?v=V8.8-MARKETTOP1">
 </head>
 
-<body class="ui-polish-v1">
+<body class="ui-polish-v1 dark-mode">
 
 <header class="header">
 
   <div class="container">
 
     <h1>
-      <span class="ui-brand-mark">🪨</span> 石頭少爺 Agent
+      <span class="ui-brand-mark">🪨</span>
+      <span class="ui-brand-name">石頭少爺</span>
+      <span class="ui-brand-accent">Agent</span>
       <span class="header-right-tools">
         <span class="ui-release-short">V8.8</span>
-        <button id="themeToggleButton" class="header-theme-btn" type="button" onclick="toggleDarkMode()" aria-pressed="false" title="切換日間／夜間介面">🌙 夜間模式</button>
       </span>
     </h1>
 
-    <p>盤後個股判讀＋大盤／產業／個股強弱＋三盤量價波段＋主升段／當沖風險確認</p>
+    <p class="header-tagline">盤後個股判讀＋大盤／產業／個股強弱＋三盤量價波段＋主升段／當沖風險確認</p>
 
     <span class="version-pill">石頭少爺 Agent V50｜R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1｜RSI多週期暨餐廳前八強單張總覽版｜盤後資料｜強勢飆股新版主軸</span>
 
@@ -2007,7 +2008,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
   <div class="image-modal-card">
     <div class="image-modal-head">
       <div id="imagePreviewTitle" class="image-modal-title">🖼️ 分析圖預覽</div>
-      <button class="image-modal-close" type="button" onclick="closeInfographicPreviewV3328()">✕ 關閉</button>
+      <button class="image-modal-close" type="button" aria-label="關閉" onclick="closeInfographicPreviewV3328()">✕</button>
     </div>
     <div class="image-preview-wrap">
       <img id="imagePreviewImg" alt="石頭少爺分析圖預覽">
@@ -24082,30 +24083,16 @@ function clearStockInput(){
   }
 }
 
-function applyUiTheme(theme){
-  const isDark=theme==="dark";
-  document.body.classList.toggle("dark-mode",isDark);
-  const button=document.getElementById("themeToggleButton");
-  if(button){
-    button.textContent=isDark?"☀️ 日間模式":"🌙 夜間模式";
-    button.setAttribute("aria-pressed",String(isDark));
-    button.title=isDark?"切換為日間介面":"切換為夜間介面";
-  }
+function applyUiTheme(){
+  document.body.classList.add("dark-mode");
 }
 
 function toggleDarkMode(){
-  const nextTheme=document.body.classList.contains("dark-mode")?"light":"dark";
-  applyUiTheme(nextTheme);
-  try{localStorage.setItem(UI_THEME_STORAGE_KEY,nextTheme);}catch{}
+  applyUiTheme();
 }
 
 function initUiTheme(){
-  let savedTheme="light";
-  try{
-    const saved=localStorage.getItem(UI_THEME_STORAGE_KEY);
-    if(saved==="dark"||saved==="light")savedTheme=saved;
-  }catch{}
-  applyUiTheme(savedTheme);
+  applyUiTheme();
 }
 
 
@@ -35093,15 +35080,15 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./engulf-range-report-v1.js?v=V8.8-NATIVE1"></script>
 <script src="./drax-price-reminder-v1.js?v=V8.7.2"></script>
 <script src="./research-integration-v1.js?v=V8.8-CLEAN2"></script>
-<script src="./research-v83/stock-simple-report.js?v=V8.8-COPY1"></script>
+<script src="./research-v83/stock-simple-report.js?v=V8.8-CLEAN6"></script>
 <script src="./stock-audit-alert-v82.js?v=V8.7.2"></script>
 <script src="./release-compact-v1.js?v=V8.7.2"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
-<link rel="stylesheet" href="./ux-enhance-v1.css?v=V8.8-NATIVE1">
+<link rel="stylesheet" href="./ux-enhance-v1.css?v=V8.8-FINTECH2">
 <script src="./ui-polish-v85.js?v=V8.8-CLEAN4" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
-<script src="./ux-enhance-v1.js?v=V8.8-NATIVE1" defer></script>
+<script src="./ux-enhance-v1.js?v=V8.8-FINTECH1" defer></script>
 </body>
 
 </html>
@@ -35109,13 +35096,13 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 
 <script src="./market-research-v1.js?v=V8.7.2-ENGULFRANGE1"></script>
 <script src="./research-market-integration-r13.js?v=V8.7.2"></script>
-<script src="./research-v83/workspace-v831.js?v=V8.8-CLEAN4"></script>
+<script src="./research-v83/workspace-v831.js?v=V8.8-CLEAN6"></script>
 
 
 <script src="./research-v83/market-freshness.js?v=V8.8-POSTCLOSE1"></script>
 <script src="./research-v86/market-regime.js?v=V8.7.2"></script>
 <script src="./research-v83/market-engine.js?v=V8.7.2-ELLIOTT1"></script>
-<script src="./research-v83/market-simple-report.js?v=V8.8-COPY1"></script>
+<script src="./research-v83/market-simple-report.js?v=V8.8-CLEAN6"></script>
 <script src="./research-v83/market.js?v=V8.8-NATIVE1"></script>
 <script src="./market-report-comfort-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>
 <script src="./market-report-refresh-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>
@@ -35125,4 +35112,4 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./kronos-future-core-v1.js?v=V8.8-WAVE-EVIDENCE1"></script>
 <script src="./kronos-future-share-config-v873.js?v=V8.8-SHARES1"></script>
 <script src="./kronos-future-shares-v873.js?v=V8.8-SHARES1"></script>
-<script src="./kronos-future-report-v1.js?v=V8.8-NATIVE2"></script>
+<script src="./kronos-future-report-v1.js?v=V8.8-NATIVE3"></script>

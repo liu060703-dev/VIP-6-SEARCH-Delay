@@ -33,15 +33,35 @@
 
     const shell = document.createElement('section');
     shell.id = 'uxCommandBar';
-    shell.className = 'ux-shell';
+    shell.className = 'ux-shell ux-kpi-shell';
     shell.setAttribute('aria-label', '大盤位階總覽');
     shell.innerHTML = `
-      <div class="ux-regime-bar" id="uxRegimeBar">
-        <div class="ux-regime-main">
-          <span class="ux-badge neutral" id="uxRegimeBadge">⏳ 讀取大盤位階中...</span>
-          <div class="ux-regime-stats" id="uxRegimeStats"></div>
+      <div class="ux-kpi-grid" id="uxRegimeBar">
+        <div class="ux-kpi-card ux-kpi-regime neutral" id="uxKpiRegimeCard">
+          <div class="ux-kpi-label">大盤位階</div>
+          <div class="ux-kpi-value" id="uxRegimeBadge">⏳ 讀取中...</div>
+          <div class="ux-kpi-sub" id="uxRegimeMedian">市場中位數 —</div>
         </div>
-        <p class="ux-regime-hint" id="uxRegimeHint"></p>
+        <div class="ux-kpi-card ux-kpi-index" id="uxKpiIndexCard">
+          <div class="ux-kpi-label">加權指數</div>
+          <div class="ux-kpi-value" id="uxKpiTaiex">—</div>
+          <div class="ux-kpi-sub" id="uxKpiDate">行情基準 —</div>
+        </div>
+        <div class="ux-kpi-card ux-kpi-breadth" id="uxKpiBreadthCard">
+          <div class="ux-kpi-label">上漲 / 下跌家數</div>
+          <div class="ux-breadth-track" aria-hidden="true">
+            <span class="ux-breadth-up" id="uxBreadthUpBar" style="width:50%"></span>
+            <span class="ux-breadth-down" id="uxBreadthDownBar" style="width:50%"></span>
+          </div>
+          <div class="ux-breadth-meta" id="uxRegimeStats">
+            <span>廣度 —</span>
+            <span>— / —</span>
+          </div>
+        </div>
+        <div class="ux-kpi-card ux-kpi-guide" id="uxKpiGuideCard">
+          <div class="ux-kpi-label">盤後操作定位</div>
+          <p class="ux-kpi-guide-text" id="uxRegimeHint">正在核對最新盤後行情與市場廣度…</p>
+        </div>
       </div>
     `;
 
@@ -51,21 +71,41 @@
   function renderRegimeBanner() {
     const r = state.regime;
     if (!r) return;
+    const regimeCard = document.getElementById('uxKpiRegimeCard');
     const badge = document.getElementById('uxRegimeBadge');
+    const medianEl = document.getElementById('uxRegimeMedian');
+    const taiexEl = document.getElementById('uxKpiTaiex');
+    const dateEl = document.getElementById('uxKpiDate');
+    const upBar = document.getElementById('uxBreadthUpBar');
+    const downBar = document.getElementById('uxBreadthDownBar');
     const stats = document.getElementById('uxRegimeStats');
     const hint = document.getElementById('uxRegimeHint');
     if (!badge || !stats || !hint) return;
 
-    badge.className = `ux-badge ${r.tone}`;
-    badge.textContent = `${r.tone === 'bull' ? '🟢' : r.tone === 'bear' ? '🔴' : '🟡'} 大盤位階：${r.label}`;
+    const tone = r.tone === 'bull' ? 'bull' : r.tone === 'bear' ? 'bear' : 'neutral';
+    if (regimeCard) regimeCard.className = `ux-kpi-card ux-kpi-regime ${tone}`;
+    badge.textContent = r.label || '判讀中';
+    if (medianEl) {
+      medianEl.innerHTML = `中位數 <strong class="${pctClass(r.medianPct)}">${formatPct(r.medianPct)}</strong>`;
+    }
+    if (taiexEl) {
+      taiexEl.textContent = r.taiexClose ? r.taiexClose.toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+    }
+    if (dateEl) {
+      dateEl.textContent = `行情日期 ${r.taiexDate || r.snapshotDate || '—'}`;
+    }
+    const adv = Number(r.advancers) || 0;
+    const dec = Number(r.decliners) || 0;
+    const total = adv + dec;
+    const upPct = total > 0 ? Math.max(4, Math.min(96, Math.round((adv / total) * 100))) : 50;
+    if (upBar) upBar.style.width = `${upPct}%`;
+    if (downBar) downBar.style.width = `${100 - upPct}%`;
     const breadthPct = r.breadthRatio !== null ? `${(r.breadthRatio * 100).toFixed(0)}%` : '—';
     stats.innerHTML = `
-      <span>行情日期 <strong>${esc(r.snapshotDate || '—')}</strong></span>
-      <span>上漲/下跌 <strong class="ux-up">${r.advancers}</strong> / <strong class="ux-down">${r.decliners}</strong>（廣度 ${breadthPct}）</span>
-      <span>市場中位數 <strong class="${pctClass(r.medianPct)}">${formatPct(r.medianPct)}</strong></span>
-      ${r.taiexClose ? `<span>加權基準 <strong>${r.taiexClose.toLocaleString('zh-TW')}</strong>（${esc(r.taiexDate)}）</span>` : ''}
+      <span class="ux-breadth-ratio">廣度 <strong>${breadthPct}</strong></span>
+      <span class="ux-breadth-counts"><strong class="ux-up">${adv}</strong> / <strong class="ux-down">${dec}</strong></span>
     `;
-    hint.textContent = `💡 ${r.positionHint}`;
+    hint.textContent = r.positionHint || '盤後資料僅供研究與決策參考。';
   }
 
   function consolidateExportGroups() {
