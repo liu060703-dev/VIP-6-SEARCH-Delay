@@ -35,7 +35,7 @@ jobs:
       - name: Package the current site and data without development files
         run: |
           mkdir -p /tmp/verified-site
-          tar --exclude=./.git --exclude=./.github --exclude=./evidence --exclude=./scripts --exclude=./third_party --exclude=./kronos --exclude=./node_modules --exclude=./cloudflare --exclude=./.cloudflare-dist -cf - . | tar -xf - -C /tmp/verified-site
+          tar --exclude=./.git --exclude=./.github --exclude=./evidence --exclude=./scripts --exclude=./third_party --exclude=./kronos --exclude=./node_modules --exclude=./cloudflare --exclude=./.cloudflare-dist --exclude=./data/chips/days -cf - . | tar -xf - -C /tmp/verified-site
           node scripts/prepare-pages-runtime-data.cjs /tmp/verified-site
           test -s /tmp/verified-site/data/kronos/manifest.json
           test -s /tmp/verified-site/data/index/TAIEX.json

@@ -1,0 +1,7833 @@
+{
+  "schema": "shitou-sector-chips-v1",
+  "tradeDate": "2026-11-27",
+  "dates": [
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27"
+  ],
+  "generatedAt": "2026-11-28T08:37:42.852Z",
+  "sources": {
+    "twseMarket": "TWSE BFI82U 三大法人買賣金額統計表",
+    "twseStocks": "TWSE T86 三大法人買賣超日報",
+    "tpexStocks": "TPEx 三大法人買賣明細資訊"
+  },
+  "marketSummary": {
+    "latest": {
+      "foreignYi": -296.28,
+      "trustYi": 85.21,
+      "dealerYi": -1.95,
+      "totalYi": -213.03
+    },
+    "sum5d": {
+      "foreignYi": -2818.02,
+      "trustYi": 903.77,
+      "dealerYi": -1001.89,
+      "totalYi": -2916.15
+    },
+    "history10d": [
+      {
+        "date": "2026-11-16",
+        "foreignYi": -701.89,
+        "trustYi": -183.02,
+        "dealerYi": -259.03,
+        "totalYi": -1143.94
+      },
+      {
+        "date": "2026-11-17",
+        "foreignYi": -380.94,
+        "trustYi": -38.21,
+        "dealerYi": -156.96,
+        "totalYi": -576.11
+      },
+      {
+        "date": "2026-11-18",
+        "foreignYi": -765.64,
+        "trustYi": 166.12,
+        "dealerYi": -42.01,
+        "totalYi": -641.53
+      },
+      {
+        "date": "2026-11-19",
+        "foreignYi": -243.12,
+        "trustYi": 43.9,
+        "dealerYi": -233.03,
+        "totalYi": -432.25
+      },
+      {
+        "date": "2026-11-20",
+        "foreignYi": -95.11,
+        "trustYi": -73.47,
+        "dealerYi": -340.83,
+        "totalYi": -509.41
+      },
+      {
+        "date": "2026-11-23",
+        "foreignYi": -289.48,
+        "trustYi": -41.55,
+        "dealerYi": -190.01,
+        "totalYi": -521.04
+      },
+      {
+        "date": "2026-11-24",
+        "foreignYi": -503.9,
+        "trustYi": 97.63,
+        "dealerYi": -810.25,
+        "totalYi": -1216.52
+      },
+      {
+        "date": "2026-11-25",
+        "foreignYi": -1236.55,
+        "trustYi": 550.35,
+        "dealerYi": -128.33,
+        "totalYi": -814.53
+      },
+      {
+        "date": "2026-11-26",
+        "foreignYi": -491.81,
+        "trustYi": 212.13,
+        "dealerYi": 128.65,
+        "totalYi": -151.03
+      },
+      {
+        "date": "2026-11-27",
+        "foreignYi": -296.28,
+        "trustYi": 85.21,
+        "dealerYi": -1.95,
+        "totalYi": -213.03
+      }
+    ]
+  },
+  "quadrantCounts": {
+    "accelerate": 5,
+    "weaken": 9,
+    "bottoming": 6,
+    "receding": 15
+  },
+  "sectors": [
+    {
+      "name": "半導體業",
+      "industryCode": "24",
+      "stockCount": 207,
+      "buyCount1d": 83,
+      "sellCount1d": 117,
+      "buyCount5d": 100,
+      "sellCount5d": 106,
+      "quadrant": "receding",
+      "net1dYi": -145.5,
+      "net5dYi": -1494.91,
+      "net20dYi": -4628.58,
+      "avg5dYi": -298.98,
+      "avg20dYi": -231.43,
+      "accelYiPerDay": -67.55,
+      "abs20dYi": 9235.66,
+      "breakdown1d": {
+        "foreignYi": -224.72,
+        "trustYi": 79.75,
+        "dealerYi": -0.53,
+        "totalYi": -145.5
+      },
+      "breakdown5d": {
+        "foreignYi": -1971.43,
+        "trustYi": 388.35,
+        "dealerYi": 88.17,
+        "totalYi": -1494.91
+      },
+      "topBuyers5d": [
+        {
+          "code": "2408",
+          "name": "南亞科",
+          "close": 308,
+          "pct": 0.65,
+          "tot1Lots": 5648,
+          "tot1Yi": 17.4,
+          "tot5Lots": 10504,
+          "tot5Yi": 32.95
+        },
+        {
+          "code": "8299",
+          "name": "群聯",
+          "close": 1580,
+          "pct": -3.07,
+          "tot1Lots": 507,
+          "tot1Yi": 8.01,
+          "tot5Lots": 2036,
+          "tot5Yi": 30.9
+        },
+        {
+          "code": "2344",
+          "name": "華邦電",
+          "close": 104,
+          "pct": 0.48,
+          "tot1Lots": 6787,
+          "tot1Yi": 7.06,
+          "tot5Lots": 9524,
+          "tot5Yi": 10.62
+        },
+        {
+          "code": "3443",
+          "name": "創意",
+          "close": 5090,
+          "pct": -5.57,
+          "tot1Lots": -44,
+          "tot1Yi": -2.25,
+          "tot5Lots": 189,
+          "tot5Yi": 9.39
+        },
+        {
+          "code": "2379",
+          "name": "瑞昱",
+          "close": 755,
+          "pct": 3.42,
+          "tot1Lots": 641,
+          "tot1Yi": 4.84,
+          "tot5Lots": 1275,
+          "tot5Yi": 9.35
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2330",
+          "name": "台積電",
+          "close": 2180,
+          "pct": 1.63,
+          "tot1Lots": -7206,
+          "tot1Yi": -157.09,
+          "tot5Lots": -55194,
+          "tot5Yi": -1181.79
+        },
+        {
+          "code": "2454",
+          "name": "聯發科",
+          "close": 3680,
+          "pct": -0.67,
+          "tot1Lots": -353,
+          "tot1Yi": -12.97,
+          "tot5Lots": -3742,
+          "tot5Yi": -136.67
+        },
+        {
+          "code": "2303",
+          "name": "聯電",
+          "close": 87.5,
+          "pct": -1.46,
+          "tot1Lots": 141,
+          "tot1Yi": 0.12,
+          "tot5Lots": -67653,
+          "tot5Yi": -61.05
+        },
+        {
+          "code": "3711",
+          "name": "日月光投控",
+          "close": 514,
+          "pct": 0.59,
+          "tot1Lots": 321,
+          "tot1Yi": 1.65,
+          "tot5Lots": -8894,
+          "tot5Yi": -45.74
+        },
+        {
+          "code": "3189",
+          "name": "景碩",
+          "close": 528,
+          "pct": -0.38,
+          "tot1Lots": 2451,
+          "tot1Yi": 12.94,
+          "tot5Lots": -6921,
+          "tot5Yi": -34.17
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2408",
+          "name": "南亞科",
+          "close": 308,
+          "pct": 0.65,
+          "tot1Lots": 5648,
+          "tot1Yi": 17.4,
+          "tot5Lots": 10504,
+          "tot5Yi": 32.95
+        },
+        {
+          "code": "3189",
+          "name": "景碩",
+          "close": 528,
+          "pct": -0.38,
+          "tot1Lots": 2451,
+          "tot1Yi": 12.94,
+          "tot5Lots": -6921,
+          "tot5Yi": -34.17
+        },
+        {
+          "code": "8299",
+          "name": "群聯",
+          "close": 1580,
+          "pct": -3.07,
+          "tot1Lots": 507,
+          "tot1Yi": 8.01,
+          "tot5Lots": 2036,
+          "tot5Yi": 30.9
+        },
+        {
+          "code": "3105",
+          "name": "穩懋",
+          "close": 444.5,
+          "pct": 0,
+          "tot1Lots": 1633,
+          "tot1Yi": 7.26,
+          "tot5Lots": -4682,
+          "tot5Yi": -19.08
+        },
+        {
+          "code": "2344",
+          "name": "華邦電",
+          "close": 104,
+          "pct": 0.48,
+          "tot1Lots": 6787,
+          "tot1Yi": 7.06,
+          "tot5Lots": 9524,
+          "tot5Yi": 10.62
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2330",
+          "name": "台積電",
+          "close": 2180,
+          "pct": 1.63,
+          "tot1Lots": -7206,
+          "tot1Yi": -157.09,
+          "tot5Lots": -55194,
+          "tot5Yi": -1181.79
+        },
+        {
+          "code": "2454",
+          "name": "聯發科",
+          "close": 3680,
+          "pct": -0.67,
+          "tot1Lots": -353,
+          "tot1Yi": -12.97,
+          "tot5Lots": -3742,
+          "tot5Yi": -136.67
+        },
+        {
+          "code": "3661",
+          "name": "世芯-KY",
+          "close": 3595,
+          "pct": -3.75,
+          "tot1Lots": -255,
+          "tot1Yi": -9.16,
+          "tot5Lots": -245,
+          "tot5Yi": -10.03
+        },
+        {
+          "code": "7769",
+          "name": "鴻勁",
+          "close": 3055,
+          "pct": -3.02,
+          "tot1Lots": -161,
+          "tot1Yi": -4.9,
+          "tot5Lots": 91,
+          "tot5Yi": 2.52
+        },
+        {
+          "code": "2449",
+          "name": "京元電子",
+          "close": 184,
+          "pct": -2.13,
+          "tot1Lots": -1438,
+          "tot1Yi": -2.65,
+          "tot5Lots": -1880,
+          "tot5Yi": -3.81
+        }
+      ]
+    },
+    {
+      "name": "電子零組件業",
+      "industryCode": "28",
+      "stockCount": 207,
+      "buyCount1d": 75,
+      "sellCount1d": 127,
+      "buyCount5d": 107,
+      "sellCount5d": 98,
+      "quadrant": "bottoming",
+      "net1dYi": -94.9,
+      "net5dYi": -252.71,
+      "net20dYi": -1256.84,
+      "avg5dYi": -50.54,
+      "avg20dYi": -62.84,
+      "accelYiPerDay": 12.3,
+      "abs20dYi": 4006.2,
+      "breakdown1d": {
+        "foreignYi": -78.49,
+        "trustYi": -6.08,
+        "dealerYi": -10.33,
+        "totalYi": -94.9
+      },
+      "breakdown5d": {
+        "foreignYi": -379.94,
+        "trustYi": 143.13,
+        "dealerYi": -15.9,
+        "totalYi": -252.71
+      },
+      "topBuyers5d": [
+        {
+          "code": "2313",
+          "name": "華通",
+          "close": 184.5,
+          "pct": 9.82,
+          "tot1Lots": 4702,
+          "tot1Yi": 8.67,
+          "tot5Lots": 7552,
+          "tot5Yi": 13.67
+        },
+        {
+          "code": "3653",
+          "name": "健策",
+          "close": 4885,
+          "pct": 6.54,
+          "tot1Lots": 124,
+          "tot1Yi": 6.04,
+          "tot5Lots": 184,
+          "tot5Yi": 8.73
+        },
+        {
+          "code": "2327",
+          "name": "國巨*",
+          "close": 344,
+          "pct": 1.33,
+          "tot1Lots": -4237,
+          "tot1Yi": -14.57,
+          "tot5Lots": 1896,
+          "tot5Yi": 6.7
+        },
+        {
+          "code": "2385",
+          "name": "群光",
+          "close": 101,
+          "pct": 9.78,
+          "tot1Lots": 2770,
+          "tot1Yi": 2.8,
+          "tot5Lots": 4124,
+          "tot5Yi": 4.04
+        },
+        {
+          "code": "3023",
+          "name": "信邦",
+          "close": 267.5,
+          "pct": 1.9,
+          "tot1Lots": 198,
+          "tot1Yi": 0.53,
+          "tot5Lots": 1172,
+          "tot5Yi": 3.21
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2383",
+          "name": "台光電",
+          "close": 3605,
+          "pct": -1.5,
+          "tot1Lots": -33,
+          "tot1Yi": -1.18,
+          "tot5Lots": -2444,
+          "tot5Yi": -85.76
+        },
+        {
+          "code": "2308",
+          "name": "台達電",
+          "close": 1125,
+          "pct": 0.45,
+          "tot1Lots": -2083,
+          "tot1Yi": -23.43,
+          "tot5Lots": -4967,
+          "tot5Yi": -56.34
+        },
+        {
+          "code": "6274",
+          "name": "台燿",
+          "close": 759,
+          "pct": -4.41,
+          "tot1Lots": 1035,
+          "tot1Yi": 7.85,
+          "tot5Lots": -4966,
+          "tot5Yi": -36.09
+        },
+        {
+          "code": "2059",
+          "name": "川湖",
+          "close": 7025,
+          "pct": -1.82,
+          "tot1Lots": -140,
+          "tot1Yi": -9.87,
+          "tot5Lots": -469,
+          "tot5Yi": -31.96
+        },
+        {
+          "code": "3037",
+          "name": "欣興",
+          "close": 646,
+          "pct": 0.47,
+          "tot1Lots": -1778,
+          "tot1Yi": -11.49,
+          "tot5Lots": -4259,
+          "tot5Yi": -25.36
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2313",
+          "name": "華通",
+          "close": 184.5,
+          "pct": 9.82,
+          "tot1Lots": 4702,
+          "tot1Yi": 8.67,
+          "tot5Lots": 7552,
+          "tot5Yi": 13.67
+        },
+        {
+          "code": "6274",
+          "name": "台燿",
+          "close": 759,
+          "pct": -4.41,
+          "tot1Lots": 1035,
+          "tot1Yi": 7.85,
+          "tot5Lots": -4966,
+          "tot5Yi": -36.09
+        },
+        {
+          "code": "3653",
+          "name": "健策",
+          "close": 4885,
+          "pct": 6.54,
+          "tot1Lots": 124,
+          "tot1Yi": 6.04,
+          "tot5Lots": 184,
+          "tot5Yi": 8.73
+        },
+        {
+          "code": "2385",
+          "name": "群光",
+          "close": 101,
+          "pct": 9.78,
+          "tot1Lots": 2770,
+          "tot1Yi": 2.8,
+          "tot5Lots": 4124,
+          "tot5Yi": 4.04
+        },
+        {
+          "code": "3715",
+          "name": "定穎投控",
+          "close": 139.5,
+          "pct": -2.79,
+          "tot1Lots": 1554,
+          "tot1Yi": 2.17,
+          "tot5Lots": -1828,
+          "tot5Yi": -2.61
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2308",
+          "name": "台達電",
+          "close": 1125,
+          "pct": 0.45,
+          "tot1Lots": -2083,
+          "tot1Yi": -23.43,
+          "tot5Lots": -4967,
+          "tot5Yi": -56.34
+        },
+        {
+          "code": "2327",
+          "name": "國巨*",
+          "close": 344,
+          "pct": 1.33,
+          "tot1Lots": -4237,
+          "tot1Yi": -14.57,
+          "tot5Lots": 1896,
+          "tot5Yi": 6.7
+        },
+        {
+          "code": "3037",
+          "name": "欣興",
+          "close": 646,
+          "pct": 0.47,
+          "tot1Lots": -1778,
+          "tot1Yi": -11.49,
+          "tot5Lots": -4259,
+          "tot5Yi": -25.36
+        },
+        {
+          "code": "2059",
+          "name": "川湖",
+          "close": 7025,
+          "pct": -1.82,
+          "tot1Lots": -140,
+          "tot1Yi": -9.87,
+          "tot5Lots": -469,
+          "tot5Yi": -31.96
+        },
+        {
+          "code": "8046",
+          "name": "南電",
+          "close": 713,
+          "pct": -2.46,
+          "tot1Lots": -1367,
+          "tot1Yi": -9.74,
+          "tot5Lots": -1492,
+          "tot5Yi": -10.38
+        }
+      ]
+    },
+    {
+      "name": "玻璃陶瓷",
+      "industryCode": "08",
+      "stockCount": 5,
+      "buyCount1d": 2,
+      "sellCount1d": 3,
+      "buyCount5d": 2,
+      "sellCount5d": 3,
+      "quadrant": "receding",
+      "net1dYi": -2.95,
+      "net5dYi": -62.28,
+      "net20dYi": 84.62,
+      "avg5dYi": -12.46,
+      "avg20dYi": 4.23,
+      "accelYiPerDay": -16.69,
+      "abs20dYi": 468.17,
+      "breakdown1d": {
+        "foreignYi": -1.81,
+        "trustYi": 0,
+        "dealerYi": -1.14,
+        "totalYi": -2.95
+      },
+      "breakdown5d": {
+        "foreignYi": -54.05,
+        "trustYi": -10.21,
+        "dealerYi": 1.98,
+        "totalYi": -62.28
+      },
+      "topBuyers5d": [
+        {
+          "code": "1809",
+          "name": "中釉",
+          "close": 31.2,
+          "pct": -3.26,
+          "tot1Lots": -305,
+          "tot1Yi": -0.1,
+          "tot5Lots": 737,
+          "tot5Yi": 0.23
+        },
+        {
+          "code": "1806",
+          "name": "冠軍",
+          "close": 6.44,
+          "pct": 0.94,
+          "tot1Lots": 42,
+          "tot1Yi": 0,
+          "tot5Lots": 88,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "1802",
+          "name": "台玻",
+          "close": 56.4,
+          "pct": -5.53,
+          "tot1Lots": -5035,
+          "tot1Yi": -2.84,
+          "tot5Lots": -105817,
+          "tot5Yi": -62.45
+        },
+        {
+          "code": "1810",
+          "name": "和成",
+          "close": 17.5,
+          "pct": 0.57,
+          "tot1Lots": -131,
+          "tot1Yi": -0.02,
+          "tot5Lots": -283,
+          "tot5Yi": -0.05
+        },
+        {
+          "code": "1817",
+          "name": "凱撒衛",
+          "close": 40.1,
+          "pct": 0.38,
+          "tot1Lots": 8,
+          "tot1Yi": 0,
+          "tot5Lots": -44,
+          "tot5Yi": -0.02
+        }
+      ],
+      "topBuyers1d": [],
+      "topSellers1d": [
+        {
+          "code": "1802",
+          "name": "台玻",
+          "close": 56.4,
+          "pct": -5.53,
+          "tot1Lots": -5035,
+          "tot1Yi": -2.84,
+          "tot5Lots": -105817,
+          "tot5Yi": -62.45
+        },
+        {
+          "code": "1809",
+          "name": "中釉",
+          "close": 31.2,
+          "pct": -3.26,
+          "tot1Lots": -305,
+          "tot1Yi": -0.1,
+          "tot5Lots": 737,
+          "tot5Yi": 0.23
+        },
+        {
+          "code": "1810",
+          "name": "和成",
+          "close": 17.5,
+          "pct": 0.57,
+          "tot1Lots": -131,
+          "tot1Yi": -0.02,
+          "tot5Lots": -283,
+          "tot5Yi": -0.05
+        }
+      ]
+    },
+    {
+      "name": "電腦及週邊設備業",
+      "industryCode": "25",
+      "stockCount": 111,
+      "buyCount1d": 53,
+      "sellCount1d": 52,
+      "buyCount5d": 52,
+      "sellCount5d": 58,
+      "quadrant": "receding",
+      "net1dYi": 4.19,
+      "net5dYi": -60.16,
+      "net20dYi": -129.54,
+      "avg5dYi": -12.03,
+      "avg20dYi": -6.48,
+      "accelYiPerDay": -5.55,
+      "abs20dYi": 1266.5,
+      "breakdown1d": {
+        "foreignYi": -6.75,
+        "trustYi": 17.33,
+        "dealerYi": -6.4,
+        "totalYi": 4.19
+      },
+      "breakdown5d": {
+        "foreignYi": -181.42,
+        "trustYi": 112.84,
+        "dealerYi": 8.42,
+        "totalYi": -60.16
+      },
+      "topBuyers5d": [
+        {
+          "code": "3017",
+          "name": "奇鋐",
+          "close": 2805,
+          "pct": 0.36,
+          "tot1Lots": -19,
+          "tot1Yi": -0.54,
+          "tot5Lots": 221,
+          "tot5Yi": 7.1
+        },
+        {
+          "code": "2301",
+          "name": "光寶科",
+          "close": 195.5,
+          "pct": -1.51,
+          "tot1Lots": 4685,
+          "tot1Yi": 9.16,
+          "tot5Lots": 3604,
+          "tot5Yi": 7.02
+        },
+        {
+          "code": "4916",
+          "name": "事欣科",
+          "close": 99.9,
+          "pct": 9.9,
+          "tot1Lots": 2245,
+          "tot1Yi": 2.24,
+          "tot5Lots": 619,
+          "tot5Yi": 0.73
+        },
+        {
+          "code": "7711",
+          "name": "永擎",
+          "close": 379,
+          "pct": -5.37,
+          "tot1Lots": -41,
+          "tot1Yi": -0.15,
+          "tot5Lots": 160,
+          "tot5Yi": 0.59
+        },
+        {
+          "code": "8210",
+          "name": "勤誠",
+          "close": 474,
+          "pct": -1.76,
+          "tot1Lots": -211,
+          "tot1Yi": -1,
+          "tot5Lots": 132,
+          "tot5Yi": 0.54
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2382",
+          "name": "廣達",
+          "close": 278,
+          "pct": -1.07,
+          "tot1Lots": -1490,
+          "tot1Yi": -4.14,
+          "tot5Lots": -6235,
+          "tot5Yi": -17.85
+        },
+        {
+          "code": "2357",
+          "name": "華碩",
+          "close": 799,
+          "pct": 0,
+          "tot1Lots": 177,
+          "tot1Yi": 1.42,
+          "tot5Lots": -1325,
+          "tot5Yi": -10.89
+        },
+        {
+          "code": "2376",
+          "name": "技嘉",
+          "close": 273.5,
+          "pct": 0,
+          "tot1Lots": -635,
+          "tot1Yi": -1.74,
+          "tot5Lots": -2467,
+          "tot5Yi": -6.77
+        },
+        {
+          "code": "2356",
+          "name": "英業達",
+          "close": 41.9,
+          "pct": 0,
+          "tot1Lots": 245,
+          "tot1Yi": 0.1,
+          "tot5Lots": -15086,
+          "tot5Yi": -6.25
+        },
+        {
+          "code": "3231",
+          "name": "緯創",
+          "close": 162,
+          "pct": -2.99,
+          "tot1Lots": -1085,
+          "tot1Yi": -1.76,
+          "tot5Lots": -2555,
+          "tot5Yi": -4.2
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2301",
+          "name": "光寶科",
+          "close": 195.5,
+          "pct": -1.51,
+          "tot1Lots": 4685,
+          "tot1Yi": 9.16,
+          "tot5Lots": 3604,
+          "tot5Yi": 7.02
+        },
+        {
+          "code": "4916",
+          "name": "事欣科",
+          "close": 99.9,
+          "pct": 9.9,
+          "tot1Lots": 2245,
+          "tot1Yi": 2.24,
+          "tot5Lots": 619,
+          "tot5Yi": 0.73
+        },
+        {
+          "code": "6669",
+          "name": "緯穎",
+          "close": 1670,
+          "pct": 6.37,
+          "tot1Lots": 107,
+          "tot1Yi": 1.78,
+          "tot5Lots": -292,
+          "tot5Yi": -3.58
+        },
+        {
+          "code": "2357",
+          "name": "華碩",
+          "close": 799,
+          "pct": 0,
+          "tot1Lots": 177,
+          "tot1Yi": 1.42,
+          "tot5Lots": -1325,
+          "tot5Yi": -10.89
+        },
+        {
+          "code": "2395",
+          "name": "研華",
+          "close": 601,
+          "pct": 2.04,
+          "tot1Lots": 208,
+          "tot1Yi": 1.25,
+          "tot5Lots": -675,
+          "tot5Yi": -3.62
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2382",
+          "name": "廣達",
+          "close": 278,
+          "pct": -1.07,
+          "tot1Lots": -1490,
+          "tot1Yi": -4.14,
+          "tot5Lots": -6235,
+          "tot5Yi": -17.85
+        },
+        {
+          "code": "3231",
+          "name": "緯創",
+          "close": 162,
+          "pct": -2.99,
+          "tot1Lots": -1085,
+          "tot1Yi": -1.76,
+          "tot5Lots": -2555,
+          "tot5Yi": -4.2
+        },
+        {
+          "code": "2376",
+          "name": "技嘉",
+          "close": 273.5,
+          "pct": 0,
+          "tot1Lots": -635,
+          "tot1Yi": -1.74,
+          "tot5Lots": -2467,
+          "tot5Yi": -6.77
+        },
+        {
+          "code": "8210",
+          "name": "勤誠",
+          "close": 474,
+          "pct": -1.76,
+          "tot1Lots": -211,
+          "tot1Yi": -1,
+          "tot5Lots": 132,
+          "tot5Yi": 0.54
+        },
+        {
+          "code": "5289",
+          "name": "宜鼎",
+          "close": 784,
+          "pct": -1.38,
+          "tot1Lots": -115,
+          "tot1Yi": -0.9,
+          "tot5Lots": -461,
+          "tot5Yi": -3.49
+        }
+      ]
+    },
+    {
+      "name": "其他電子業",
+      "industryCode": "31",
+      "stockCount": 95,
+      "buyCount1d": 36,
+      "sellCount1d": 54,
+      "buyCount5d": 47,
+      "sellCount5d": 47,
+      "quadrant": "receding",
+      "net1dYi": 14.73,
+      "net5dYi": -50.7,
+      "net20dYi": 29.35,
+      "avg5dYi": -10.14,
+      "avg20dYi": 1.47,
+      "accelYiPerDay": -11.61,
+      "abs20dYi": 1072.55,
+      "breakdown1d": {
+        "foreignYi": 6.92,
+        "trustYi": 9.82,
+        "dealerYi": -2.01,
+        "totalYi": 14.73
+      },
+      "breakdown5d": {
+        "foreignYi": -155.11,
+        "trustYi": 98.96,
+        "dealerYi": 5.45,
+        "totalYi": -50.7
+      },
+      "topBuyers5d": [
+        {
+          "code": "3665",
+          "name": "貿聯-KY",
+          "close": 1680,
+          "pct": -6.15,
+          "tot1Lots": 135,
+          "tot1Yi": 2.27,
+          "tot5Lots": 688,
+          "tot5Yi": 10.9
+        },
+        {
+          "code": "6139",
+          "name": "亞翔",
+          "close": 597,
+          "pct": -0.17,
+          "tot1Lots": -20,
+          "tot1Yi": -0.12,
+          "tot5Lots": 672,
+          "tot5Yi": 3.84
+        },
+        {
+          "code": "2404",
+          "name": "漢唐",
+          "close": 928,
+          "pct": 1.98,
+          "tot1Lots": 342,
+          "tot1Yi": 3.17,
+          "tot5Lots": 208,
+          "tot5Yi": 1.94
+        },
+        {
+          "code": "8021",
+          "name": "尖點",
+          "close": 257.5,
+          "pct": -1.53,
+          "tot1Lots": 117,
+          "tot1Yi": 0.3,
+          "tot5Lots": 762,
+          "tot5Yi": 1.84
+        },
+        {
+          "code": "6830",
+          "name": "汎銓",
+          "close": 327.5,
+          "pct": -3.53,
+          "tot1Lots": -24,
+          "tot1Yi": -0.08,
+          "tot5Lots": 406,
+          "tot5Yi": 1.26
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2317",
+          "name": "鴻海",
+          "close": 219,
+          "pct": 1.15,
+          "tot1Lots": 8915,
+          "tot1Yi": 19.52,
+          "tot5Lots": -25213,
+          "tot5Yi": -48.99
+        },
+        {
+          "code": "5536",
+          "name": "聖暉*",
+          "close": 617,
+          "pct": -1.12,
+          "tot1Lots": 3,
+          "tot1Yi": 0.02,
+          "tot5Lots": -806,
+          "tot5Yi": -5.21
+        },
+        {
+          "code": "3324",
+          "name": "雙鴻",
+          "close": 801,
+          "pct": -6.64,
+          "tot1Lots": -806,
+          "tot1Yi": -6.46,
+          "tot5Lots": -452,
+          "tot5Yi": -4.06
+        },
+        {
+          "code": "6196",
+          "name": "帆宣",
+          "close": 333.5,
+          "pct": -1.48,
+          "tot1Lots": -234,
+          "tot1Yi": -0.78,
+          "tot5Lots": -940,
+          "tot5Yi": -3.11
+        },
+        {
+          "code": "2360",
+          "name": "致茂",
+          "close": 1070,
+          "pct": -2.28,
+          "tot1Lots": -2,
+          "tot1Yi": -0.03,
+          "tot5Lots": -238,
+          "tot5Yi": -3.1
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2317",
+          "name": "鴻海",
+          "close": 219,
+          "pct": 1.15,
+          "tot1Lots": 8915,
+          "tot1Yi": 19.52,
+          "tot5Lots": -25213,
+          "tot5Yi": -48.99
+        },
+        {
+          "code": "2404",
+          "name": "漢唐",
+          "close": 928,
+          "pct": 1.98,
+          "tot1Lots": 342,
+          "tot1Yi": 3.17,
+          "tot5Lots": 208,
+          "tot5Yi": 1.94
+        },
+        {
+          "code": "3665",
+          "name": "貿聯-KY",
+          "close": 1680,
+          "pct": -6.15,
+          "tot1Lots": 135,
+          "tot1Yi": 2.27,
+          "tot5Lots": 688,
+          "tot5Yi": 10.9
+        },
+        {
+          "code": "8021",
+          "name": "尖點",
+          "close": 257.5,
+          "pct": -1.53,
+          "tot1Lots": 117,
+          "tot1Yi": 0.3,
+          "tot5Lots": 762,
+          "tot5Yi": 1.84
+        },
+        {
+          "code": "6146",
+          "name": "耕興",
+          "close": 196.5,
+          "pct": 0.26,
+          "tot1Lots": 92,
+          "tot1Yi": 0.18,
+          "tot5Lots": 285,
+          "tot5Yi": 0.55
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "3324",
+          "name": "雙鴻",
+          "close": 801,
+          "pct": -6.64,
+          "tot1Lots": -806,
+          "tot1Yi": -6.46,
+          "tot5Lots": -452,
+          "tot5Yi": -4.06
+        },
+        {
+          "code": "3305",
+          "name": "昇貿",
+          "close": 96.2,
+          "pct": -1.33,
+          "tot1Lots": -1191,
+          "tot1Yi": -1.15,
+          "tot5Lots": -468,
+          "tot5Yi": -0.44
+        },
+        {
+          "code": "2464",
+          "name": "盟立",
+          "close": 135,
+          "pct": -4.93,
+          "tot1Lots": -723,
+          "tot1Yi": -0.98,
+          "tot5Lots": -345,
+          "tot5Yi": -0.45
+        },
+        {
+          "code": "6196",
+          "name": "帆宣",
+          "close": 333.5,
+          "pct": -1.48,
+          "tot1Lots": -234,
+          "tot1Yi": -0.78,
+          "tot5Lots": -940,
+          "tot5Yi": -3.11
+        },
+        {
+          "code": "6739",
+          "name": "竹陞科技",
+          "close": 641,
+          "pct": -3.75,
+          "tot1Lots": -63,
+          "tot1Yi": -0.4,
+          "tot5Lots": -47,
+          "tot5Yi": -0.32
+        }
+      ]
+    },
+    {
+      "name": "金融保險",
+      "industryCode": "17",
+      "stockCount": 40,
+      "buyCount1d": 10,
+      "sellCount1d": 30,
+      "buyCount5d": 17,
+      "sellCount5d": 23,
+      "quadrant": "receding",
+      "net1dYi": -6.87,
+      "net5dYi": -40.25,
+      "net20dYi": 246.81,
+      "avg5dYi": -8.05,
+      "avg20dYi": 12.34,
+      "accelYiPerDay": -20.39,
+      "abs20dYi": 776.2,
+      "breakdown1d": {
+        "foreignYi": 7.57,
+        "trustYi": -18.7,
+        "dealerYi": 4.26,
+        "totalYi": -6.87
+      },
+      "breakdown5d": {
+        "foreignYi": -83.5,
+        "trustYi": 0.67,
+        "dealerYi": 42.59,
+        "totalYi": -40.25
+      },
+      "topBuyers5d": [
+        {
+          "code": "2886",
+          "name": "兆豐金",
+          "close": 47.05,
+          "pct": -2.49,
+          "tot1Lots": -5034,
+          "tot1Yi": -2.37,
+          "tot5Lots": 4758,
+          "tot5Yi": 3.22
+        },
+        {
+          "code": "2891",
+          "name": "中信金",
+          "close": 68.9,
+          "pct": 0,
+          "tot1Lots": 3351,
+          "tot1Yi": 2.31,
+          "tot5Lots": 1590,
+          "tot5Yi": 1.38
+        },
+        {
+          "code": "5880",
+          "name": "合庫金",
+          "close": 26.3,
+          "pct": -0.19,
+          "tot1Lots": 1412,
+          "tot1Yi": 0.37,
+          "tot5Lots": 4930,
+          "tot5Yi": 1.32
+        },
+        {
+          "code": "5876",
+          "name": "上海商銀",
+          "close": 49.8,
+          "pct": 0.1,
+          "tot1Lots": 928,
+          "tot1Yi": 0.46,
+          "tot5Lots": 1922,
+          "tot5Yi": 0.99
+        },
+        {
+          "code": "2834",
+          "name": "臺企銀",
+          "close": 16.35,
+          "pct": -0.91,
+          "tot1Lots": -1570,
+          "tot1Yi": -0.26,
+          "tot5Lots": 3840,
+          "tot5Yi": 0.67
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2884",
+          "name": "玉山金",
+          "close": 40.5,
+          "pct": 1.25,
+          "tot1Lots": -921,
+          "tot1Yi": -0.37,
+          "tot5Lots": -36177,
+          "tot5Yi": -14.4
+        },
+        {
+          "code": "2890",
+          "name": "永豐金",
+          "close": 35.05,
+          "pct": -1.41,
+          "tot1Lots": -8256,
+          "tot1Yi": -2.89,
+          "tot5Lots": -24417,
+          "tot5Yi": -8.46
+        },
+        {
+          "code": "2887",
+          "name": "台新新光金",
+          "close": 34.7,
+          "pct": -1.7,
+          "tot1Lots": -975,
+          "tot1Yi": -0.34,
+          "tot5Lots": -16220,
+          "tot5Yi": -5.69
+        },
+        {
+          "code": "2885",
+          "name": "元大金",
+          "close": 63.2,
+          "pct": -0.94,
+          "tot1Lots": -2347,
+          "tot1Yi": -1.48,
+          "tot5Lots": -7948,
+          "tot5Yi": -4.82
+        },
+        {
+          "code": "2880",
+          "name": "華南金",
+          "close": 42.15,
+          "pct": -4.64,
+          "tot1Lots": -5744,
+          "tot1Yi": -2.42,
+          "tot5Lots": -10621,
+          "tot5Yi": -4.47
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2881",
+          "name": "富邦金",
+          "close": 140,
+          "pct": 1.08,
+          "tot1Lots": 2199,
+          "tot1Yi": 3.08,
+          "tot5Lots": -891,
+          "tot5Yi": -0.41
+        },
+        {
+          "code": "2891",
+          "name": "中信金",
+          "close": 68.9,
+          "pct": 0,
+          "tot1Lots": 3351,
+          "tot1Yi": 2.31,
+          "tot5Lots": 1590,
+          "tot5Yi": 1.38
+        },
+        {
+          "code": "2883",
+          "name": "凱基金",
+          "close": 29.95,
+          "pct": -3.7,
+          "tot1Lots": 2252,
+          "tot1Yi": 0.67,
+          "tot5Lots": -159,
+          "tot5Yi": -0.14
+        },
+        {
+          "code": "5876",
+          "name": "上海商銀",
+          "close": 49.8,
+          "pct": 0.1,
+          "tot1Lots": 928,
+          "tot1Yi": 0.46,
+          "tot5Lots": 1922,
+          "tot5Yi": 0.99
+        },
+        {
+          "code": "5880",
+          "name": "合庫金",
+          "close": 26.3,
+          "pct": -0.19,
+          "tot1Lots": 1412,
+          "tot1Yi": 0.37,
+          "tot5Lots": 4930,
+          "tot5Yi": 1.32
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2890",
+          "name": "永豐金",
+          "close": 35.05,
+          "pct": -1.41,
+          "tot1Lots": -8256,
+          "tot1Yi": -2.89,
+          "tot5Lots": -24417,
+          "tot5Yi": -8.46
+        },
+        {
+          "code": "2880",
+          "name": "華南金",
+          "close": 42.15,
+          "pct": -4.64,
+          "tot1Lots": -5744,
+          "tot1Yi": -2.42,
+          "tot5Lots": -10621,
+          "tot5Yi": -4.47
+        },
+        {
+          "code": "2886",
+          "name": "兆豐金",
+          "close": 47.05,
+          "pct": -2.49,
+          "tot1Lots": -5034,
+          "tot1Yi": -2.37,
+          "tot5Lots": 4758,
+          "tot5Yi": 3.22
+        },
+        {
+          "code": "2892",
+          "name": "第一金",
+          "close": 35.7,
+          "pct": -2.59,
+          "tot1Lots": -5042,
+          "tot1Yi": -1.8,
+          "tot5Lots": -1506,
+          "tot5Yi": -0.51
+        },
+        {
+          "code": "2885",
+          "name": "元大金",
+          "close": 63.2,
+          "pct": -0.94,
+          "tot1Lots": -2347,
+          "tot1Yi": -1.48,
+          "tot5Lots": -7948,
+          "tot5Yi": -4.82
+        }
+      ]
+    },
+    {
+      "name": "通信網路業",
+      "industryCode": "27",
+      "stockCount": 90,
+      "buyCount1d": 44,
+      "sellCount1d": 40,
+      "buyCount5d": 52,
+      "sellCount5d": 36,
+      "quadrant": "weaken",
+      "net1dYi": -9.93,
+      "net5dYi": 39.83,
+      "net20dYi": 195.6,
+      "avg5dYi": 7.97,
+      "avg20dYi": 9.78,
+      "accelYiPerDay": -1.81,
+      "abs20dYi": 754.05,
+      "breakdown1d": {
+        "foreignYi": -64.09,
+        "trustYi": 53.72,
+        "dealerYi": 0.44,
+        "totalYi": -9.93
+      },
+      "breakdown5d": {
+        "foreignYi": -153.29,
+        "trustYi": 189.56,
+        "dealerYi": 3.56,
+        "totalYi": 39.83
+      },
+      "topBuyers5d": [
+        {
+          "code": "2412",
+          "name": "中華電",
+          "close": 165.5,
+          "pct": -0.6,
+          "tot1Lots": -609,
+          "tot1Yi": -1.01,
+          "tot5Lots": 25761,
+          "tot5Yi": 42.47
+        },
+        {
+          "code": "3081",
+          "name": "聯亞",
+          "close": 1395,
+          "pct": -9.71,
+          "tot1Lots": -149,
+          "tot1Yi": -2.07,
+          "tot5Lots": 307,
+          "tot5Yi": 3.94
+        },
+        {
+          "code": "6442",
+          "name": "光聖",
+          "close": 946,
+          "pct": -3.47,
+          "tot1Lots": -24,
+          "tot1Yi": -0.23,
+          "tot5Lots": 423,
+          "tot5Yi": 3.76
+        },
+        {
+          "code": "4904",
+          "name": "遠傳",
+          "close": 104,
+          "pct": -0.48,
+          "tot1Lots": 559,
+          "tot1Yi": 0.58,
+          "tot5Lots": 3371,
+          "tot5Yi": 3.58
+        },
+        {
+          "code": "3045",
+          "name": "台灣大",
+          "close": 123.5,
+          "pct": -0.8,
+          "tot1Lots": -383,
+          "tot1Yi": -0.47,
+          "tot5Lots": 2805,
+          "tot5Yi": 3.49
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2345",
+          "name": "智邦",
+          "close": 1555,
+          "pct": -4.01,
+          "tot1Lots": -23,
+          "tot1Yi": -0.36,
+          "tot5Lots": -857,
+          "tot5Yi": -12.28
+        },
+        {
+          "code": "6285",
+          "name": "啟碁",
+          "close": 201,
+          "pct": 4.15,
+          "tot1Lots": -3950,
+          "tot1Yi": -7.94,
+          "tot5Lots": -4318,
+          "tot5Yi": -7.84
+        },
+        {
+          "code": "3363",
+          "name": "上詮",
+          "close": 260.5,
+          "pct": -3.34,
+          "tot1Lots": -43,
+          "tot1Yi": -0.11,
+          "tot5Lots": -561,
+          "tot5Yi": -1.51
+        },
+        {
+          "code": "2455",
+          "name": "全新",
+          "close": 287,
+          "pct": -2.55,
+          "tot1Lots": 454,
+          "tot1Yi": 1.3,
+          "tot5Lots": -393,
+          "tot5Yi": -1.17
+        },
+        {
+          "code": "6426",
+          "name": "統新",
+          "close": 238.5,
+          "pct": 1.27,
+          "tot1Lots": -592,
+          "tot1Yi": -1.41,
+          "tot5Lots": -425,
+          "tot5Yi": -1.08
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "6190",
+          "name": "萬泰科",
+          "close": 68,
+          "pct": 9.85,
+          "tot1Lots": 2123,
+          "tot1Yi": 1.44,
+          "tot5Lots": 2234,
+          "tot5Yi": 1.49
+        },
+        {
+          "code": "2455",
+          "name": "全新",
+          "close": 287,
+          "pct": -2.55,
+          "tot1Lots": 454,
+          "tot1Yi": 1.3,
+          "tot5Lots": -393,
+          "tot5Yi": -1.17
+        },
+        {
+          "code": "4977",
+          "name": "眾達-KY",
+          "close": 131,
+          "pct": -7.42,
+          "tot1Lots": 907,
+          "tot1Yi": 1.19,
+          "tot5Lots": 701,
+          "tot5Yi": 0.95
+        },
+        {
+          "code": "3491",
+          "name": "昇達科",
+          "close": 1480,
+          "pct": 7.25,
+          "tot1Lots": 42,
+          "tot1Yi": 0.62,
+          "tot5Lots": -36,
+          "tot5Yi": -0.32
+        },
+        {
+          "code": "4904",
+          "name": "遠傳",
+          "close": 104,
+          "pct": -0.48,
+          "tot1Lots": 559,
+          "tot1Yi": 0.58,
+          "tot5Lots": 3371,
+          "tot5Yi": 3.58
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "6285",
+          "name": "啟碁",
+          "close": 201,
+          "pct": 4.15,
+          "tot1Lots": -3950,
+          "tot1Yi": -7.94,
+          "tot5Lots": -4318,
+          "tot5Yi": -7.84
+        },
+        {
+          "code": "3081",
+          "name": "聯亞",
+          "close": 1395,
+          "pct": -9.71,
+          "tot1Lots": -149,
+          "tot1Yi": -2.07,
+          "tot5Lots": 307,
+          "tot5Yi": 3.94
+        },
+        {
+          "code": "6426",
+          "name": "統新",
+          "close": 238.5,
+          "pct": 1.27,
+          "tot1Lots": -592,
+          "tot1Yi": -1.41,
+          "tot5Lots": -425,
+          "tot5Yi": -1.08
+        },
+        {
+          "code": "4979",
+          "name": "華星光",
+          "close": 269.5,
+          "pct": -3.4,
+          "tot1Lots": -523,
+          "tot1Yi": -1.41,
+          "tot5Lots": -26,
+          "tot5Yi": -0.21
+        },
+        {
+          "code": "2412",
+          "name": "中華電",
+          "close": 165.5,
+          "pct": -0.6,
+          "tot1Lots": -609,
+          "tot1Yi": -1.01,
+          "tot5Lots": 25761,
+          "tot5Yi": 42.47
+        }
+      ]
+    },
+    {
+      "name": "塑膠工業",
+      "industryCode": "03",
+      "stockCount": 24,
+      "buyCount1d": 13,
+      "sellCount1d": 9,
+      "buyCount5d": 9,
+      "sellCount5d": 15,
+      "quadrant": "bottoming",
+      "net1dYi": 1.31,
+      "net5dYi": -25.99,
+      "net20dYi": -171.58,
+      "avg5dYi": -5.2,
+      "avg20dYi": -8.58,
+      "accelYiPerDay": 3.38,
+      "abs20dYi": 471.45,
+      "breakdown1d": {
+        "foreignYi": 0.77,
+        "trustYi": 1.27,
+        "dealerYi": -0.73,
+        "totalYi": 1.31
+      },
+      "breakdown5d": {
+        "foreignYi": -59.41,
+        "trustYi": 27,
+        "dealerYi": 6.42,
+        "totalYi": -25.99
+      },
+      "topBuyers5d": [
+        {
+          "code": "4303",
+          "name": "信立",
+          "close": 22.75,
+          "pct": -1.09,
+          "tot1Lots": 111,
+          "tot1Yi": 0.03,
+          "tot5Lots": 550,
+          "tot5Yi": 0.12
+        },
+        {
+          "code": "1321",
+          "name": "大洋",
+          "close": 31.9,
+          "pct": 1.75,
+          "tot1Lots": 23,
+          "tot1Yi": 0.01,
+          "tot5Lots": 61,
+          "tot5Yi": 0.02
+        },
+        {
+          "code": "1309",
+          "name": "台達化",
+          "close": 10.15,
+          "pct": 0.5,
+          "tot1Lots": 188,
+          "tot1Yi": 0.02,
+          "tot5Lots": 143,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "1323",
+          "name": "永裕",
+          "close": 22.2,
+          "pct": 1.83,
+          "tot1Lots": 44,
+          "tot1Yi": 0.01,
+          "tot5Lots": 37,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "1325",
+          "name": "恆大",
+          "close": 22.95,
+          "pct": -1.71,
+          "tot1Lots": -23,
+          "tot1Yi": -0.01,
+          "tot5Lots": 57,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "1303",
+          "name": "南亞",
+          "close": 241,
+          "pct": -1.23,
+          "tot1Lots": -129,
+          "tot1Yi": -0.31,
+          "tot5Lots": -5642,
+          "tot5Yi": -13.06
+        },
+        {
+          "code": "1301",
+          "name": "台塑",
+          "close": 60.1,
+          "pct": -0.17,
+          "tot1Lots": 2458,
+          "tot1Yi": 1.48,
+          "tot5Lots": -14866,
+          "tot5Yi": -9.03
+        },
+        {
+          "code": "1326",
+          "name": "台化",
+          "close": 62.3,
+          "pct": -0.95,
+          "tot1Lots": 456,
+          "tot1Yi": 0.28,
+          "tot5Lots": -3388,
+          "tot5Yi": -1.94
+        },
+        {
+          "code": "1312",
+          "name": "國喬",
+          "close": 10.2,
+          "pct": -1.45,
+          "tot1Lots": -529,
+          "tot1Yi": -0.05,
+          "tot5Lots": -9349,
+          "tot5Yi": -0.97
+        },
+        {
+          "code": "1314",
+          "name": "中石化",
+          "close": 6.78,
+          "pct": -0.29,
+          "tot1Lots": -1305,
+          "tot1Yi": -0.09,
+          "tot5Lots": -8560,
+          "tot5Yi": -0.59
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "1301",
+          "name": "台塑",
+          "close": 60.1,
+          "pct": -0.17,
+          "tot1Lots": 2458,
+          "tot1Yi": 1.48,
+          "tot5Lots": -14866,
+          "tot5Yi": -9.03
+        },
+        {
+          "code": "1326",
+          "name": "台化",
+          "close": 62.3,
+          "pct": -0.95,
+          "tot1Lots": 456,
+          "tot1Yi": 0.28,
+          "tot5Lots": -3388,
+          "tot5Yi": -1.94
+        },
+        {
+          "code": "4303",
+          "name": "信立",
+          "close": 22.75,
+          "pct": -1.09,
+          "tot1Lots": 111,
+          "tot1Yi": 0.03,
+          "tot5Lots": 550,
+          "tot5Yi": 0.12
+        },
+        {
+          "code": "1309",
+          "name": "台達化",
+          "close": 10.15,
+          "pct": 0.5,
+          "tot1Lots": 188,
+          "tot1Yi": 0.02,
+          "tot5Lots": 143,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "1308",
+          "name": "亞聚",
+          "close": 11.2,
+          "pct": 0.45,
+          "tot1Lots": 123,
+          "tot1Yi": 0.01,
+          "tot5Lots": -698,
+          "tot5Yi": -0.08
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "1303",
+          "name": "南亞",
+          "close": 241,
+          "pct": -1.23,
+          "tot1Lots": -129,
+          "tot1Yi": -0.31,
+          "tot5Lots": -5642,
+          "tot5Yi": -13.06
+        },
+        {
+          "code": "1314",
+          "name": "中石化",
+          "close": 6.78,
+          "pct": -0.29,
+          "tot1Lots": -1305,
+          "tot1Yi": -0.09,
+          "tot5Lots": -8560,
+          "tot5Yi": -0.59
+        },
+        {
+          "code": "1312",
+          "name": "國喬",
+          "close": 10.2,
+          "pct": -1.45,
+          "tot1Lots": -529,
+          "tot1Yi": -0.05,
+          "tot5Lots": -9349,
+          "tot5Yi": -0.97
+        },
+        {
+          "code": "1313",
+          "name": "聯成",
+          "close": 10.3,
+          "pct": -1.44,
+          "tot1Lots": -365,
+          "tot1Yi": -0.04,
+          "tot5Lots": -1161,
+          "tot5Yi": -0.12
+        },
+        {
+          "code": "1307",
+          "name": "三芳",
+          "close": 25.55,
+          "pct": 0.39,
+          "tot1Lots": -95,
+          "tot1Yi": -0.02,
+          "tot5Lots": -107,
+          "tot5Yi": -0.02
+        }
+      ]
+    },
+    {
+      "name": "電子通路業",
+      "industryCode": "29",
+      "stockCount": 37,
+      "buyCount1d": 18,
+      "sellCount1d": 16,
+      "buyCount5d": 19,
+      "sellCount5d": 17,
+      "quadrant": "bottoming",
+      "net1dYi": 0.16,
+      "net5dYi": -21.37,
+      "net20dYi": -96.19,
+      "avg5dYi": -4.27,
+      "avg20dYi": -4.81,
+      "accelYiPerDay": 0.54,
+      "abs20dYi": 169.34,
+      "breakdown1d": {
+        "foreignYi": -5.49,
+        "trustYi": 5.59,
+        "dealerYi": 0.06,
+        "totalYi": 0.16
+      },
+      "breakdown5d": {
+        "foreignYi": -34.54,
+        "trustYi": 10.58,
+        "dealerYi": 2.59,
+        "totalYi": -21.37
+      },
+      "topBuyers5d": [
+        {
+          "code": "8112",
+          "name": "至上",
+          "close": 78.5,
+          "pct": -0.63,
+          "tot1Lots": -70,
+          "tot1Yi": -0.06,
+          "tot5Lots": 1467,
+          "tot5Yi": 1.13
+        },
+        {
+          "code": "8096",
+          "name": "擎亞",
+          "close": 57.3,
+          "pct": -2.72,
+          "tot1Lots": 115,
+          "tot1Yi": 0.07,
+          "tot5Lots": 1219,
+          "tot5Yi": 0.69
+        },
+        {
+          "code": "3055",
+          "name": "蔚華科",
+          "close": 103.5,
+          "pct": -2.82,
+          "tot1Lots": -2,
+          "tot1Yi": 0,
+          "tot5Lots": 34,
+          "tot5Yi": 0.05
+        },
+        {
+          "code": "2414",
+          "name": "精技",
+          "close": 46.1,
+          "pct": -0.65,
+          "tot1Lots": 0,
+          "tot1Yi": 0,
+          "tot5Lots": 78,
+          "tot5Yi": 0.04
+        },
+        {
+          "code": "3054",
+          "name": "立萬利",
+          "close": 59.9,
+          "pct": 0,
+          "tot1Lots": 33,
+          "tot1Yi": 0.02,
+          "tot5Lots": 59,
+          "tot5Yi": 0.04
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "3702",
+          "name": "大聯大",
+          "close": 78.7,
+          "pct": 0.51,
+          "tot1Lots": 200,
+          "tot1Yi": 0.16,
+          "tot5Lots": -12099,
+          "tot5Yi": -9.25
+        },
+        {
+          "code": "2347",
+          "name": "聯強",
+          "close": 72.6,
+          "pct": 0,
+          "tot1Lots": -1992,
+          "tot1Yi": -1.45,
+          "tot5Lots": -7142,
+          "tot5Yi": -5.18
+        },
+        {
+          "code": "3036",
+          "name": "文曄",
+          "close": 173,
+          "pct": 2.67,
+          "tot1Lots": 825,
+          "tot1Yi": 1.43,
+          "tot5Lots": -1542,
+          "tot5Yi": -2.81
+        },
+        {
+          "code": "5434",
+          "name": "崇越",
+          "close": 428.5,
+          "pct": -1.27,
+          "tot1Lots": 19,
+          "tot1Yi": 0.08,
+          "tot5Lots": -608,
+          "tot5Yi": -2.71
+        },
+        {
+          "code": "3010",
+          "name": "華立",
+          "close": 108.5,
+          "pct": -1.36,
+          "tot1Lots": -40,
+          "tot1Yi": -0.04,
+          "tot5Lots": -1083,
+          "tot5Yi": -1.18
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "3036",
+          "name": "文曄",
+          "close": 173,
+          "pct": 2.67,
+          "tot1Lots": 825,
+          "tot1Yi": 1.43,
+          "tot5Lots": -1542,
+          "tot5Yi": -2.81
+        },
+        {
+          "code": "8070",
+          "name": "長華*",
+          "close": 42.55,
+          "pct": -0.12,
+          "tot1Lots": 419,
+          "tot1Yi": 0.18,
+          "tot5Lots": -413,
+          "tot5Yi": -0.19
+        },
+        {
+          "code": "3702",
+          "name": "大聯大",
+          "close": 78.7,
+          "pct": 0.51,
+          "tot1Lots": 200,
+          "tot1Yi": 0.16,
+          "tot5Lots": -12099,
+          "tot5Yi": -9.25
+        },
+        {
+          "code": "5434",
+          "name": "崇越",
+          "close": 428.5,
+          "pct": -1.27,
+          "tot1Lots": 19,
+          "tot1Yi": 0.08,
+          "tot5Lots": -608,
+          "tot5Yi": -2.71
+        },
+        {
+          "code": "8096",
+          "name": "擎亞",
+          "close": 57.3,
+          "pct": -2.72,
+          "tot1Lots": 115,
+          "tot1Yi": 0.07,
+          "tot5Lots": 1219,
+          "tot5Yi": 0.69
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2347",
+          "name": "聯強",
+          "close": 72.6,
+          "pct": 0,
+          "tot1Lots": -1992,
+          "tot1Yi": -1.45,
+          "tot5Lots": -7142,
+          "tot5Yi": -5.18
+        },
+        {
+          "code": "3033",
+          "name": "威健",
+          "close": 34.8,
+          "pct": -0.85,
+          "tot1Lots": -407,
+          "tot1Yi": -0.14,
+          "tot5Lots": -2591,
+          "tot5Yi": -0.94
+        },
+        {
+          "code": "8112",
+          "name": "至上",
+          "close": 78.5,
+          "pct": -0.63,
+          "tot1Lots": -70,
+          "tot1Yi": -0.06,
+          "tot5Lots": 1467,
+          "tot5Yi": 1.13
+        },
+        {
+          "code": "3209",
+          "name": "全科",
+          "close": 41.65,
+          "pct": -1.54,
+          "tot1Lots": -107,
+          "tot1Yi": -0.04,
+          "tot5Lots": -1018,
+          "tot5Yi": -0.43
+        },
+        {
+          "code": "3010",
+          "name": "華立",
+          "close": 108.5,
+          "pct": -1.36,
+          "tot1Lots": -40,
+          "tot1Yi": -0.04,
+          "tot5Lots": -1083,
+          "tot5Yi": -1.18
+        }
+      ]
+    },
+    {
+      "name": "電機機械",
+      "industryCode": "05",
+      "stockCount": 99,
+      "buyCount1d": 47,
+      "sellCount1d": 43,
+      "buyCount5d": 53,
+      "sellCount5d": 43,
+      "quadrant": "receding",
+      "net1dYi": 3.7,
+      "net5dYi": -14.24,
+      "net20dYi": -22.8,
+      "avg5dYi": -2.85,
+      "avg20dYi": -1.14,
+      "accelYiPerDay": -1.71,
+      "abs20dYi": 353.73,
+      "breakdown1d": {
+        "foreignYi": -5.95,
+        "trustYi": 9.42,
+        "dealerYi": 0.23,
+        "totalYi": 3.7
+      },
+      "breakdown5d": {
+        "foreignYi": -30.07,
+        "trustYi": 15.42,
+        "dealerYi": 0.41,
+        "totalYi": -14.24
+      },
+      "topBuyers5d": [
+        {
+          "code": "8996",
+          "name": "高力",
+          "close": 921,
+          "pct": -3.66,
+          "tot1Lots": 113,
+          "tot1Yi": 1.04,
+          "tot5Lots": 691,
+          "tot5Yi": 6.07
+        },
+        {
+          "code": "1519",
+          "name": "華城",
+          "close": 484,
+          "pct": 1.68,
+          "tot1Lots": 111,
+          "tot1Yi": 0.54,
+          "tot5Lots": 764,
+          "tot5Yi": 3.51
+        },
+        {
+          "code": "1504",
+          "name": "東元",
+          "close": 57.9,
+          "pct": 0.87,
+          "tot1Lots": 850,
+          "tot1Yi": 0.49,
+          "tot5Lots": 1477,
+          "tot5Yi": 0.77
+        },
+        {
+          "code": "4576",
+          "name": "大銀微系統",
+          "close": 174,
+          "pct": -1.42,
+          "tot1Lots": 4,
+          "tot1Yi": 0.01,
+          "tot5Lots": 417,
+          "tot5Yi": 0.71
+        },
+        {
+          "code": "1503",
+          "name": "士電",
+          "close": 160.5,
+          "pct": -0.93,
+          "tot1Lots": 126,
+          "tot1Yi": 0.2,
+          "tot5Lots": 383,
+          "tot5Yi": 0.6
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "3167",
+          "name": "大量",
+          "close": 590,
+          "pct": -4.84,
+          "tot1Lots": 514,
+          "tot1Yi": 3.03,
+          "tot5Lots": -1873,
+          "tot5Yi": -11.66
+        },
+        {
+          "code": "2049",
+          "name": "上銀",
+          "close": 274,
+          "pct": -0.9,
+          "tot1Lots": 173,
+          "tot1Yi": 0.47,
+          "tot5Lots": -2229,
+          "tot5Yi": -6.14
+        },
+        {
+          "code": "1560",
+          "name": "中砂",
+          "close": 655,
+          "pct": 2.5,
+          "tot1Lots": -385,
+          "tot1Yi": -2.52,
+          "tot5Lots": -927,
+          "tot5Yi": -5.64
+        },
+        {
+          "code": "1590",
+          "name": "亞德客-KY",
+          "close": 985,
+          "pct": 0.41,
+          "tot1Lots": 16,
+          "tot1Yi": 0.15,
+          "tot5Lots": -75,
+          "tot5Yi": -0.78
+        },
+        {
+          "code": "1513",
+          "name": "中興電",
+          "close": 137,
+          "pct": -0.72,
+          "tot1Lots": 20,
+          "tot1Yi": 0.03,
+          "tot5Lots": -472,
+          "tot5Yi": -0.75
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "3167",
+          "name": "大量",
+          "close": 590,
+          "pct": -4.84,
+          "tot1Lots": 514,
+          "tot1Yi": 3.03,
+          "tot5Lots": -1873,
+          "tot5Yi": -11.66
+        },
+        {
+          "code": "8996",
+          "name": "高力",
+          "close": 921,
+          "pct": -3.66,
+          "tot1Lots": 113,
+          "tot1Yi": 1.04,
+          "tot5Lots": 691,
+          "tot5Yi": 6.07
+        },
+        {
+          "code": "1519",
+          "name": "華城",
+          "close": 484,
+          "pct": 1.68,
+          "tot1Lots": 111,
+          "tot1Yi": 0.54,
+          "tot5Lots": 764,
+          "tot5Yi": 3.51
+        },
+        {
+          "code": "1504",
+          "name": "東元",
+          "close": 57.9,
+          "pct": 0.87,
+          "tot1Lots": 850,
+          "tot1Yi": 0.49,
+          "tot5Lots": 1477,
+          "tot5Yi": 0.77
+        },
+        {
+          "code": "2049",
+          "name": "上銀",
+          "close": 274,
+          "pct": -0.9,
+          "tot1Lots": 173,
+          "tot1Yi": 0.47,
+          "tot5Lots": -2229,
+          "tot5Yi": -6.14
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "1560",
+          "name": "中砂",
+          "close": 655,
+          "pct": 2.5,
+          "tot1Lots": -385,
+          "tot1Yi": -2.52,
+          "tot5Lots": -927,
+          "tot5Yi": -5.64
+        },
+        {
+          "code": "4566",
+          "name": "時碩工業",
+          "close": 60.4,
+          "pct": 2.37,
+          "tot1Lots": -161,
+          "tot1Yi": -0.1,
+          "tot5Lots": -1155,
+          "tot5Yi": -0.67
+        },
+        {
+          "code": "6609",
+          "name": "瀧澤科",
+          "close": 36.95,
+          "pct": -3.4,
+          "tot1Lots": -229,
+          "tot1Yi": -0.08,
+          "tot5Lots": -698,
+          "tot5Yi": -0.29
+        },
+        {
+          "code": "1597",
+          "name": "直得",
+          "close": 96.5,
+          "pct": -1.53,
+          "tot1Lots": -58,
+          "tot1Yi": -0.06,
+          "tot5Lots": 216,
+          "tot5Yi": 0.2
+        },
+        {
+          "code": "1537",
+          "name": "廣隆",
+          "close": 112,
+          "pct": 0.45,
+          "tot1Lots": -41,
+          "tot1Yi": -0.05,
+          "tot5Lots": -150,
+          "tot5Yi": -0.16
+        }
+      ]
+    },
+    {
+      "name": "光電業",
+      "industryCode": "26",
+      "stockCount": 116,
+      "buyCount1d": 55,
+      "sellCount1d": 52,
+      "buyCount5d": 58,
+      "sellCount5d": 56,
+      "quadrant": "receding",
+      "net1dYi": 4.01,
+      "net5dYi": -12.25,
+      "net20dYi": 55.18,
+      "avg5dYi": -2.45,
+      "avg20dYi": 2.76,
+      "accelYiPerDay": -5.21,
+      "abs20dYi": 875.9,
+      "breakdown1d": {
+        "foreignYi": 8.55,
+        "trustYi": 0.07,
+        "dealerYi": -4.62,
+        "totalYi": 4.01
+      },
+      "breakdown5d": {
+        "foreignYi": -5.52,
+        "trustYi": 6.54,
+        "dealerYi": -13.27,
+        "totalYi": -12.25
+      },
+      "topBuyers5d": [
+        {
+          "code": "3481",
+          "name": "群創",
+          "close": 32.55,
+          "pct": -0.76,
+          "tot1Lots": 2016,
+          "tot1Yi": 0.66,
+          "tot5Lots": 6731,
+          "tot5Yi": 2.76
+        },
+        {
+          "code": "3563",
+          "name": "牧德",
+          "close": 503,
+          "pct": -3.08,
+          "tot1Lots": -22,
+          "tot1Yi": -0.11,
+          "tot5Lots": 380,
+          "tot5Yi": 1.81
+        },
+        {
+          "code": "8069",
+          "name": "元太",
+          "close": 124.5,
+          "pct": -1.97,
+          "tot1Lots": -321,
+          "tot1Yi": -0.4,
+          "tot5Lots": 1223,
+          "tot5Yi": 1.39
+        },
+        {
+          "code": "2426",
+          "name": "鼎元",
+          "close": 58.3,
+          "pct": -1.85,
+          "tot1Lots": 207,
+          "tot1Yi": 0.12,
+          "tot5Lots": 2340,
+          "tot5Yi": 1.34
+        },
+        {
+          "code": "3441",
+          "name": "聯一光",
+          "close": 151,
+          "pct": 9.82,
+          "tot1Lots": 273,
+          "tot1Yi": 0.41,
+          "tot5Lots": 683,
+          "tot5Yi": 0.95
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2409",
+          "name": "友達",
+          "close": 24.9,
+          "pct": -3.11,
+          "tot1Lots": -15310,
+          "tot1Yi": -3.81,
+          "tot5Lots": -23422,
+          "tot5Yi": -5.42
+        },
+        {
+          "code": "3008",
+          "name": "大立光",
+          "close": 4235,
+          "pct": -4.29,
+          "tot1Lots": -2,
+          "tot1Yi": -0.09,
+          "tot5Lots": -151,
+          "tot5Yi": -4.37
+        },
+        {
+          "code": "6278",
+          "name": "台表科",
+          "close": 167.5,
+          "pct": -4.01,
+          "tot1Lots": -176,
+          "tot1Yi": -0.3,
+          "tot5Lots": -2370,
+          "tot5Yi": -3.87
+        },
+        {
+          "code": "3691",
+          "name": "碩禾",
+          "close": 114,
+          "pct": 9.62,
+          "tot1Lots": -194,
+          "tot1Yi": -0.22,
+          "tot5Lots": -1372,
+          "tot5Yi": -1.34
+        },
+        {
+          "code": "3019",
+          "name": "亞光",
+          "close": 111.5,
+          "pct": -1.33,
+          "tot1Lots": -111,
+          "tot1Yi": -0.12,
+          "tot5Lots": -1105,
+          "tot5Yi": -1.34
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "3406",
+          "name": "玉晶光",
+          "close": 708,
+          "pct": -7.69,
+          "tot1Lots": 661,
+          "tot1Yi": 4.68,
+          "tot5Lots": -109,
+          "tot5Yi": -1.11
+        },
+        {
+          "code": "2466",
+          "name": "冠西電",
+          "close": 361.5,
+          "pct": 9.88,
+          "tot1Lots": 796,
+          "tot1Yi": 2.88,
+          "tot5Lots": -217,
+          "tot5Yi": -1.11
+        },
+        {
+          "code": "3481",
+          "name": "群創",
+          "close": 32.55,
+          "pct": -0.76,
+          "tot1Lots": 2016,
+          "tot1Yi": 0.66,
+          "tot5Lots": 6731,
+          "tot5Yi": 2.76
+        },
+        {
+          "code": "6443",
+          "name": "元晶",
+          "close": 25.7,
+          "pct": 6.2,
+          "tot1Lots": 2048,
+          "tot1Yi": 0.53,
+          "tot5Lots": 2101,
+          "tot5Yi": 0.58
+        },
+        {
+          "code": "3441",
+          "name": "聯一光",
+          "close": 151,
+          "pct": 9.82,
+          "tot1Lots": 273,
+          "tot1Yi": 0.41,
+          "tot5Lots": 683,
+          "tot5Yi": 0.95
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2409",
+          "name": "友達",
+          "close": 24.9,
+          "pct": -3.11,
+          "tot1Lots": -15310,
+          "tot1Yi": -3.81,
+          "tot5Lots": -23422,
+          "tot5Yi": -5.42
+        },
+        {
+          "code": "6209",
+          "name": "今國光",
+          "close": 60.6,
+          "pct": -1.62,
+          "tot1Lots": -1027,
+          "tot1Yi": -0.62,
+          "tot5Lots": -976,
+          "tot5Yi": -0.56
+        },
+        {
+          "code": "8069",
+          "name": "元太",
+          "close": 124.5,
+          "pct": -1.97,
+          "tot1Lots": -321,
+          "tot1Yi": -0.4,
+          "tot5Lots": 1223,
+          "tot5Yi": 1.39
+        },
+        {
+          "code": "6278",
+          "name": "台表科",
+          "close": 167.5,
+          "pct": -4.01,
+          "tot1Lots": -176,
+          "tot1Yi": -0.3,
+          "tot5Lots": -2370,
+          "tot5Yi": -3.87
+        },
+        {
+          "code": "8111",
+          "name": "立碁",
+          "close": 55.8,
+          "pct": -5.26,
+          "tot1Lots": -424,
+          "tot1Yi": -0.24,
+          "tot5Lots": 176,
+          "tot5Yi": 0.1
+        }
+      ]
+    },
+    {
+      "name": "建材營造",
+      "industryCode": "14",
+      "stockCount": 86,
+      "buyCount1d": 46,
+      "sellCount1d": 28,
+      "buyCount5d": 44,
+      "sellCount5d": 40,
+      "quadrant": "accelerate",
+      "net1dYi": 1.57,
+      "net5dYi": 12.1,
+      "net20dYi": 35.26,
+      "avg5dYi": 2.42,
+      "avg20dYi": 1.76,
+      "accelYiPerDay": 0.66,
+      "abs20dYi": 71.91,
+      "breakdown1d": {
+        "foreignYi": 2.61,
+        "trustYi": -1.2,
+        "dealerYi": 0.17,
+        "totalYi": 1.57
+      },
+      "breakdown5d": {
+        "foreignYi": 11.03,
+        "trustYi": 0.96,
+        "dealerYi": 0.1,
+        "totalYi": 12.1
+      },
+      "topBuyers5d": [
+        {
+          "code": "2597",
+          "name": "潤弘",
+          "close": 192,
+          "pct": -0.52,
+          "tot1Lots": 263,
+          "tot1Yi": 0.51,
+          "tot5Lots": 2702,
+          "tot5Yi": 5.19
+        },
+        {
+          "code": "2542",
+          "name": "興富發",
+          "close": 37.35,
+          "pct": 0,
+          "tot1Lots": -423,
+          "tot1Yi": -0.16,
+          "tot5Lots": 3784,
+          "tot5Yi": 1.43
+        },
+        {
+          "code": "2504",
+          "name": "國產",
+          "close": 32.65,
+          "pct": 1.71,
+          "tot1Lots": 1375,
+          "tot1Yi": 0.45,
+          "tot5Lots": 3872,
+          "tot5Yi": 1.24
+        },
+        {
+          "code": "5522",
+          "name": "遠雄",
+          "close": 63.5,
+          "pct": 2.75,
+          "tot1Lots": 552,
+          "tot1Yi": 0.35,
+          "tot5Lots": 1703,
+          "tot5Yi": 1.08
+        },
+        {
+          "code": "2548",
+          "name": "華固",
+          "close": 93.7,
+          "pct": 0.43,
+          "tot1Lots": 144,
+          "tot1Yi": 0.14,
+          "tot5Lots": 1077,
+          "tot5Yi": 1.02
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2535",
+          "name": "達欣工",
+          "close": 86.5,
+          "pct": 0.23,
+          "tot1Lots": 7,
+          "tot1Yi": 0.01,
+          "tot5Lots": -158,
+          "tot5Yi": -0.13
+        },
+        {
+          "code": "5511",
+          "name": "德昌",
+          "close": 69.1,
+          "pct": 0.88,
+          "tot1Lots": -21,
+          "tot1Yi": -0.01,
+          "tot5Lots": -93,
+          "tot5Yi": -0.06
+        },
+        {
+          "code": "2516",
+          "name": "新建",
+          "close": 15.9,
+          "pct": -7.02,
+          "tot1Lots": -242,
+          "tot1Yi": -0.04,
+          "tot5Lots": -357,
+          "tot5Yi": -0.06
+        },
+        {
+          "code": "3703",
+          "name": "欣陸",
+          "close": 21.2,
+          "pct": 0.95,
+          "tot1Lots": -50,
+          "tot1Yi": -0.01,
+          "tot5Lots": -226,
+          "tot5Yi": -0.05
+        },
+        {
+          "code": "2537",
+          "name": "聯上發",
+          "close": 9.84,
+          "pct": -0.61,
+          "tot1Lots": -66,
+          "tot1Yi": -0.01,
+          "tot5Lots": -497,
+          "tot5Yi": -0.05
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2597",
+          "name": "潤弘",
+          "close": 192,
+          "pct": -0.52,
+          "tot1Lots": 263,
+          "tot1Yi": 0.51,
+          "tot5Lots": 2702,
+          "tot5Yi": 5.19
+        },
+        {
+          "code": "2504",
+          "name": "國產",
+          "close": 32.65,
+          "pct": 1.71,
+          "tot1Lots": 1375,
+          "tot1Yi": 0.45,
+          "tot5Lots": 3872,
+          "tot5Yi": 1.24
+        },
+        {
+          "code": "5522",
+          "name": "遠雄",
+          "close": 63.5,
+          "pct": 2.75,
+          "tot1Lots": 552,
+          "tot1Yi": 0.35,
+          "tot5Lots": 1703,
+          "tot5Yi": 1.08
+        },
+        {
+          "code": "2501",
+          "name": "國建",
+          "close": 21.55,
+          "pct": 2.38,
+          "tot1Lots": 763,
+          "tot1Yi": 0.16,
+          "tot5Lots": 2001,
+          "tot5Yi": 0.43
+        },
+        {
+          "code": "2548",
+          "name": "華固",
+          "close": 93.7,
+          "pct": 0.43,
+          "tot1Lots": 144,
+          "tot1Yi": 0.14,
+          "tot5Lots": 1077,
+          "tot5Yi": 1.02
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2542",
+          "name": "興富發",
+          "close": 37.35,
+          "pct": 0,
+          "tot1Lots": -423,
+          "tot1Yi": -0.16,
+          "tot5Lots": 3784,
+          "tot5Yi": 1.43
+        },
+        {
+          "code": "2543",
+          "name": "皇昌",
+          "close": 24.95,
+          "pct": 2.25,
+          "tot1Lots": -163,
+          "tot1Yi": -0.04,
+          "tot5Lots": -90,
+          "tot5Yi": -0.03
+        },
+        {
+          "code": "2527",
+          "name": "宏璟",
+          "close": 37.7,
+          "pct": -2.84,
+          "tot1Lots": -112,
+          "tot1Yi": -0.04,
+          "tot5Lots": 268,
+          "tot5Yi": 0.09
+        },
+        {
+          "code": "2516",
+          "name": "新建",
+          "close": 15.9,
+          "pct": -7.02,
+          "tot1Lots": -242,
+          "tot1Yi": -0.04,
+          "tot5Lots": -357,
+          "tot5Yi": -0.06
+        },
+        {
+          "code": "5521",
+          "name": "工信",
+          "close": 11.15,
+          "pct": -2.19,
+          "tot1Lots": -299,
+          "tot1Yi": -0.03,
+          "tot5Lots": 1641,
+          "tot5Yi": 0.18
+        }
+      ]
+    },
+    {
+      "name": "食品工業",
+      "industryCode": "02",
+      "stockCount": 33,
+      "buyCount1d": 16,
+      "sellCount1d": 11,
+      "buyCount5d": 16,
+      "sellCount5d": 16,
+      "quadrant": "weaken",
+      "net1dYi": 1.34,
+      "net5dYi": 11.92,
+      "net20dYi": 47.72,
+      "avg5dYi": 2.38,
+      "avg20dYi": 2.39,
+      "accelYiPerDay": 0,
+      "abs20dYi": 71.01,
+      "breakdown1d": {
+        "foreignYi": -4.85,
+        "trustYi": 5.87,
+        "dealerYi": 0.31,
+        "totalYi": 1.34
+      },
+      "breakdown5d": {
+        "foreignYi": -14.52,
+        "trustYi": 25.58,
+        "dealerYi": 0.85,
+        "totalYi": 11.92
+      },
+      "topBuyers5d": [
+        {
+          "code": "1216",
+          "name": "統一",
+          "close": 77.9,
+          "pct": -0.76,
+          "tot1Lots": 1273,
+          "tot1Yi": 0.99,
+          "tot5Lots": 9531,
+          "tot5Yi": 7.42
+        },
+        {
+          "code": "1229",
+          "name": "聯華",
+          "close": 40.15,
+          "pct": 0.63,
+          "tot1Lots": 788,
+          "tot1Yi": 0.32,
+          "tot5Lots": 5524,
+          "tot5Yi": 2.24
+        },
+        {
+          "code": "1210",
+          "name": "大成",
+          "close": 51.2,
+          "pct": -1.54,
+          "tot1Lots": 147,
+          "tot1Yi": 0.08,
+          "tot5Lots": 2773,
+          "tot5Yi": 1.45
+        },
+        {
+          "code": "1215",
+          "name": "卜蜂",
+          "close": 102.5,
+          "pct": 0,
+          "tot1Lots": -50,
+          "tot1Yi": -0.05,
+          "tot5Lots": 431,
+          "tot5Yi": 0.45
+        },
+        {
+          "code": "1231",
+          "name": "聯華食",
+          "close": 70.3,
+          "pct": -0.28,
+          "tot1Lots": 21,
+          "tot1Yi": 0.01,
+          "tot5Lots": 334,
+          "tot5Yi": 0.24
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "1227",
+          "name": "佳格",
+          "close": 23.55,
+          "pct": 0,
+          "tot1Lots": -67,
+          "tot1Yi": -0.02,
+          "tot5Lots": -412,
+          "tot5Yi": -0.1
+        },
+        {
+          "code": "1737",
+          "name": "臺鹽",
+          "close": 29.7,
+          "pct": 1.02,
+          "tot1Lots": -11,
+          "tot1Yi": 0,
+          "tot5Lots": -302,
+          "tot5Yi": -0.09
+        },
+        {
+          "code": "1201",
+          "name": "味全",
+          "close": 11.25,
+          "pct": -0.44,
+          "tot1Lots": -259,
+          "tot1Yi": -0.03,
+          "tot5Lots": -852,
+          "tot5Yi": -0.09
+        },
+        {
+          "code": "1234",
+          "name": "黑松",
+          "close": 30.8,
+          "pct": 1.15,
+          "tot1Lots": 32,
+          "tot1Yi": 0.01,
+          "tot5Lots": -56,
+          "tot5Yi": -0.02
+        },
+        {
+          "code": "7806",
+          "name": "精華生醫",
+          "close": 38.7,
+          "pct": -1.02,
+          "tot1Lots": 0,
+          "tot1Yi": 0,
+          "tot5Lots": -39,
+          "tot5Yi": -0.01
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "1216",
+          "name": "統一",
+          "close": 77.9,
+          "pct": -0.76,
+          "tot1Lots": 1273,
+          "tot1Yi": 0.99,
+          "tot5Lots": 9531,
+          "tot5Yi": 7.42
+        },
+        {
+          "code": "1229",
+          "name": "聯華",
+          "close": 40.15,
+          "pct": 0.63,
+          "tot1Lots": 788,
+          "tot1Yi": 0.32,
+          "tot5Lots": 5524,
+          "tot5Yi": 2.24
+        },
+        {
+          "code": "1210",
+          "name": "大成",
+          "close": 51.2,
+          "pct": -1.54,
+          "tot1Lots": 147,
+          "tot1Yi": 0.08,
+          "tot5Lots": 2773,
+          "tot5Yi": 1.45
+        },
+        {
+          "code": "7780",
+          "name": "大研生醫*",
+          "close": 14,
+          "pct": 1.08,
+          "tot1Lots": 218,
+          "tot1Yi": 0.03,
+          "tot5Lots": 930,
+          "tot5Yi": 0.13
+        },
+        {
+          "code": "1203",
+          "name": "味王",
+          "close": 42.15,
+          "pct": 3.31,
+          "tot1Lots": 17,
+          "tot1Yi": 0.01,
+          "tot5Lots": 8,
+          "tot5Yi": 0
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "1215",
+          "name": "卜蜂",
+          "close": 102.5,
+          "pct": 0,
+          "tot1Lots": -50,
+          "tot1Yi": -0.05,
+          "tot5Lots": 431,
+          "tot5Yi": 0.45
+        },
+        {
+          "code": "1201",
+          "name": "味全",
+          "close": 11.25,
+          "pct": -0.44,
+          "tot1Lots": -259,
+          "tot1Yi": -0.03,
+          "tot5Lots": -852,
+          "tot5Yi": -0.09
+        },
+        {
+          "code": "1702",
+          "name": "南僑",
+          "close": 27,
+          "pct": -2.17,
+          "tot1Lots": -77,
+          "tot1Yi": -0.02,
+          "tot5Lots": 118,
+          "tot5Yi": 0.03
+        },
+        {
+          "code": "1227",
+          "name": "佳格",
+          "close": 23.55,
+          "pct": 0,
+          "tot1Lots": -67,
+          "tot1Yi": -0.02,
+          "tot5Lots": -412,
+          "tot5Yi": -0.1
+        },
+        {
+          "code": "1218",
+          "name": "泰山",
+          "close": 11.7,
+          "pct": 0.43,
+          "tot1Lots": -52,
+          "tot1Yi": -0.01,
+          "tot5Lots": 39,
+          "tot5Yi": 0
+        }
+      ]
+    },
+    {
+      "name": "其他",
+      "industryCode": "20",
+      "stockCount": 92,
+      "buyCount1d": 49,
+      "sellCount1d": 30,
+      "buyCount5d": 46,
+      "sellCount5d": 40,
+      "quadrant": "weaken",
+      "net1dYi": -3.94,
+      "net5dYi": 10.8,
+      "net20dYi": 51.03,
+      "avg5dYi": 2.16,
+      "avg20dYi": 2.55,
+      "accelYiPerDay": -0.39,
+      "abs20dYi": 213.16,
+      "breakdown1d": {
+        "foreignYi": 6.99,
+        "trustYi": -10.7,
+        "dealerYi": -0.23,
+        "totalYi": -3.94
+      },
+      "breakdown5d": {
+        "foreignYi": 51.42,
+        "trustYi": -39.67,
+        "dealerYi": -0.95,
+        "totalYi": 10.8
+      },
+      "topBuyers5d": [
+        {
+          "code": "5871",
+          "name": "中租-KY",
+          "close": 99.7,
+          "pct": -1.29,
+          "tot1Lots": -3803,
+          "tot1Yi": -3.79,
+          "tot5Lots": 9685,
+          "tot5Yi": 9.88
+        },
+        {
+          "code": "6199",
+          "name": "天品",
+          "close": 173,
+          "pct": 0,
+          "tot1Lots": -165,
+          "tot1Yi": -0.29,
+          "tot5Lots": 1772,
+          "tot5Yi": 3.06
+        },
+        {
+          "code": "9939",
+          "name": "宏全",
+          "close": 120,
+          "pct": 1.69,
+          "tot1Lots": 110,
+          "tot1Yi": 0.13,
+          "tot5Lots": 1278,
+          "tot5Yi": 1.5
+        },
+        {
+          "code": "9945",
+          "name": "潤泰新",
+          "close": 25.7,
+          "pct": -1.34,
+          "tot1Lots": 21,
+          "tot1Yi": 0.01,
+          "tot5Lots": 3858,
+          "tot5Yi": 1
+        },
+        {
+          "code": "4541",
+          "name": "晟田",
+          "close": 43,
+          "pct": 2.14,
+          "tot1Lots": 44,
+          "tot1Yi": 0.02,
+          "tot5Lots": 1626,
+          "tot5Yi": 0.67
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "6957",
+          "name": "裕慶-KY",
+          "close": 393,
+          "pct": -1.26,
+          "tot1Lots": -127,
+          "tot1Yi": -0.5,
+          "tot5Lots": -649,
+          "tot5Yi": -2.53
+        },
+        {
+          "code": "8033",
+          "name": "雷虎",
+          "close": 116,
+          "pct": 2.65,
+          "tot1Lots": -104,
+          "tot1Yi": -0.12,
+          "tot5Lots": -1068,
+          "tot5Yi": -1.27
+        },
+        {
+          "code": "9933",
+          "name": "中鼎",
+          "close": 54.1,
+          "pct": -1.46,
+          "tot1Lots": 372,
+          "tot1Yi": 0.2,
+          "tot5Lots": -2239,
+          "tot5Yi": -1.23
+        },
+        {
+          "code": "5314",
+          "name": "世紀*",
+          "close": 19.8,
+          "pct": -1.25,
+          "tot1Lots": 267,
+          "tot1Yi": 0.05,
+          "tot5Lots": -4252,
+          "tot5Yi": -0.9
+        },
+        {
+          "code": "6179",
+          "name": "亞通",
+          "close": 25.85,
+          "pct": -2.82,
+          "tot1Lots": -154,
+          "tot1Yi": -0.04,
+          "tot5Lots": -1473,
+          "tot5Yi": -0.39
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2221",
+          "name": "大甲",
+          "close": 113,
+          "pct": -4.24,
+          "tot1Lots": 195,
+          "tot1Yi": 0.22,
+          "tot5Lots": -265,
+          "tot5Yi": -0.32
+        },
+        {
+          "code": "9933",
+          "name": "中鼎",
+          "close": 54.1,
+          "pct": -1.46,
+          "tot1Lots": 372,
+          "tot1Yi": 0.2,
+          "tot5Lots": -2239,
+          "tot5Yi": -1.23
+        },
+        {
+          "code": "9939",
+          "name": "宏全",
+          "close": 120,
+          "pct": 1.69,
+          "tot1Lots": 110,
+          "tot1Yi": 0.13,
+          "tot5Lots": 1278,
+          "tot5Yi": 1.5
+        },
+        {
+          "code": "5284",
+          "name": "jpp-KY",
+          "close": 185,
+          "pct": -1.86,
+          "tot1Lots": 38,
+          "tot1Yi": 0.07,
+          "tot5Lots": 93,
+          "tot5Yi": 0.18
+        },
+        {
+          "code": "8936",
+          "name": "國統",
+          "close": 33.3,
+          "pct": 0.3,
+          "tot1Lots": 212,
+          "tot1Yi": 0.07,
+          "tot5Lots": 370,
+          "tot5Yi": 0.12
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "5871",
+          "name": "中租-KY",
+          "close": 99.7,
+          "pct": -1.29,
+          "tot1Lots": -3803,
+          "tot1Yi": -3.79,
+          "tot5Lots": 9685,
+          "tot5Yi": 9.88
+        },
+        {
+          "code": "6957",
+          "name": "裕慶-KY",
+          "close": 393,
+          "pct": -1.26,
+          "tot1Lots": -127,
+          "tot1Yi": -0.5,
+          "tot5Lots": -649,
+          "tot5Yi": -2.53
+        },
+        {
+          "code": "6199",
+          "name": "天品",
+          "close": 173,
+          "pct": 0,
+          "tot1Lots": -165,
+          "tot1Yi": -0.29,
+          "tot5Lots": 1772,
+          "tot5Yi": 3.06
+        },
+        {
+          "code": "8033",
+          "name": "雷虎",
+          "close": 116,
+          "pct": 2.65,
+          "tot1Lots": -104,
+          "tot1Yi": -0.12,
+          "tot5Lots": -1068,
+          "tot5Yi": -1.27
+        },
+        {
+          "code": "9938",
+          "name": "百和",
+          "close": 30.25,
+          "pct": -1.63,
+          "tot1Lots": -245,
+          "tot1Yi": -0.07,
+          "tot5Lots": 928,
+          "tot5Yi": 0.29
+        }
+      ]
+    },
+    {
+      "name": "資訊服務業",
+      "industryCode": "30",
+      "stockCount": 47,
+      "buyCount1d": 14,
+      "sellCount1d": 30,
+      "buyCount5d": 18,
+      "sellCount5d": 29,
+      "quadrant": "receding",
+      "net1dYi": -2.04,
+      "net5dYi": -7.91,
+      "net20dYi": 9.45,
+      "avg5dYi": -1.58,
+      "avg20dYi": 0.47,
+      "accelYiPerDay": -2.05,
+      "abs20dYi": 125.44,
+      "breakdown1d": {
+        "foreignYi": -2.24,
+        "trustYi": 0,
+        "dealerYi": 0.2,
+        "totalYi": -2.04
+      },
+      "breakdown5d": {
+        "foreignYi": -8.25,
+        "trustYi": 0.03,
+        "dealerYi": 0.31,
+        "totalYi": -7.91
+      },
+      "topBuyers5d": [
+        {
+          "code": "8099",
+          "name": "大世科",
+          "close": 146.5,
+          "pct": 9.74,
+          "tot1Lots": -158,
+          "tot1Yi": -0.23,
+          "tot5Lots": 525,
+          "tot5Yi": 0.73
+        },
+        {
+          "code": "6148",
+          "name": "驊宏資",
+          "close": 44.85,
+          "pct": -3.44,
+          "tot1Lots": 36,
+          "tot1Yi": 0.02,
+          "tot5Lots": 674,
+          "tot5Yi": 0.34
+        },
+        {
+          "code": "2453",
+          "name": "凌群",
+          "close": 56.5,
+          "pct": -1.74,
+          "tot1Lots": -93,
+          "tot1Yi": -0.05,
+          "tot5Lots": 368,
+          "tot5Yi": 0.22
+        },
+        {
+          "code": "6163",
+          "name": "華電網",
+          "close": 34.95,
+          "pct": 4.02,
+          "tot1Lots": 184,
+          "tot1Yi": 0.06,
+          "tot5Lots": 606,
+          "tot5Yi": 0.2
+        },
+        {
+          "code": "6221",
+          "name": "晉泰",
+          "close": 30.3,
+          "pct": -2.26,
+          "tot1Lots": 11,
+          "tot1Yi": 0,
+          "tot5Lots": 457,
+          "tot5Yi": 0.14
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2468",
+          "name": "華經",
+          "close": 61.9,
+          "pct": 0,
+          "tot1Lots": -34,
+          "tot1Yi": -0.02,
+          "tot5Lots": -6058,
+          "tot5Yi": -3.93
+        },
+        {
+          "code": "2471",
+          "name": "資通",
+          "close": 64,
+          "pct": -3.18,
+          "tot1Lots": -803,
+          "tot1Yi": -0.51,
+          "tot5Lots": -2335,
+          "tot5Yi": -1.47
+        },
+        {
+          "code": "3147",
+          "name": "大綜",
+          "close": 256.5,
+          "pct": -4.82,
+          "tot1Lots": -172,
+          "tot1Yi": -0.44,
+          "tot5Lots": -529,
+          "tot5Yi": -1.29
+        },
+        {
+          "code": "3029",
+          "name": "零壹",
+          "close": 112,
+          "pct": 0.9,
+          "tot1Lots": 14,
+          "tot1Yi": 0.02,
+          "tot5Lots": -1099,
+          "tot5Yi": -1.24
+        },
+        {
+          "code": "7767",
+          "name": "仁大資訊",
+          "close": 58,
+          "pct": 2.29,
+          "tot1Lots": -266,
+          "tot1Yi": -0.15,
+          "tot5Lots": -810,
+          "tot5Yi": -0.44
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "6751",
+          "name": "智聯服務",
+          "close": 72,
+          "pct": -1.37,
+          "tot1Lots": 124,
+          "tot1Yi": 0.09,
+          "tot5Lots": 40,
+          "tot5Yi": 0.03
+        },
+        {
+          "code": "6163",
+          "name": "華電網",
+          "close": 34.95,
+          "pct": 4.02,
+          "tot1Lots": 184,
+          "tot1Yi": 0.06,
+          "tot5Lots": 606,
+          "tot5Yi": 0.2
+        },
+        {
+          "code": "5410",
+          "name": "國眾",
+          "close": 30.8,
+          "pct": -0.48,
+          "tot1Lots": 94,
+          "tot1Yi": 0.03,
+          "tot5Lots": 416,
+          "tot5Yi": 0.13
+        },
+        {
+          "code": "6697",
+          "name": "東捷資訊",
+          "close": 49.9,
+          "pct": 4.61,
+          "tot1Lots": 59,
+          "tot1Yi": 0.03,
+          "tot5Lots": 207,
+          "tot5Yi": 0.11
+        },
+        {
+          "code": "3029",
+          "name": "零壹",
+          "close": 112,
+          "pct": 0.9,
+          "tot1Lots": 14,
+          "tot1Yi": 0.02,
+          "tot5Lots": -1099,
+          "tot5Yi": -1.24
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2471",
+          "name": "資通",
+          "close": 64,
+          "pct": -3.18,
+          "tot1Lots": -803,
+          "tot1Yi": -0.51,
+          "tot5Lots": -2335,
+          "tot5Yi": -1.47
+        },
+        {
+          "code": "3147",
+          "name": "大綜",
+          "close": 256.5,
+          "pct": -4.82,
+          "tot1Lots": -172,
+          "tot1Yi": -0.44,
+          "tot5Lots": -529,
+          "tot5Yi": -1.29
+        },
+        {
+          "code": "6140",
+          "name": "訊達",
+          "close": 30.15,
+          "pct": -10,
+          "tot1Lots": -1023,
+          "tot1Yi": -0.31,
+          "tot5Lots": -1025,
+          "tot5Yi": -0.31
+        },
+        {
+          "code": "8099",
+          "name": "大世科",
+          "close": 146.5,
+          "pct": 9.74,
+          "tot1Lots": -158,
+          "tot1Yi": -0.23,
+          "tot5Lots": 525,
+          "tot5Yi": 0.73
+        },
+        {
+          "code": "7767",
+          "name": "仁大資訊",
+          "close": 58,
+          "pct": 2.29,
+          "tot1Lots": -266,
+          "tot1Yi": -0.15,
+          "tot5Lots": -810,
+          "tot5Yi": -0.44
+        }
+      ]
+    },
+    {
+      "name": "紡織纖維",
+      "industryCode": "04",
+      "stockCount": 50,
+      "buyCount1d": 28,
+      "sellCount1d": 21,
+      "buyCount5d": 25,
+      "sellCount5d": 24,
+      "quadrant": "weaken",
+      "net1dYi": 1.04,
+      "net5dYi": 7.47,
+      "net20dYi": 41.92,
+      "avg5dYi": 1.49,
+      "avg20dYi": 2.1,
+      "accelYiPerDay": -0.6,
+      "abs20dYi": 75.94,
+      "breakdown1d": {
+        "foreignYi": 2.18,
+        "trustYi": -1.32,
+        "dealerYi": 0.17,
+        "totalYi": 1.04
+      },
+      "breakdown5d": {
+        "foreignYi": 1.45,
+        "trustYi": 5.92,
+        "dealerYi": 0.1,
+        "totalYi": 7.47
+      },
+      "topBuyers5d": [
+        {
+          "code": "1477",
+          "name": "聚陽",
+          "close": 235,
+          "pct": 0.86,
+          "tot1Lots": 465,
+          "tot1Yi": 1.09,
+          "tot5Lots": 2935,
+          "tot5Yi": 6.76
+        },
+        {
+          "code": "1476",
+          "name": "儒鴻",
+          "close": 369,
+          "pct": 0.14,
+          "tot1Lots": 56,
+          "tot1Yi": 0.21,
+          "tot5Lots": 556,
+          "tot5Yi": 2.02
+        },
+        {
+          "code": "1402",
+          "name": "遠東新",
+          "close": 26.35,
+          "pct": -0.38,
+          "tot1Lots": -560,
+          "tot1Yi": -0.15,
+          "tot5Lots": 1246,
+          "tot5Yi": 0.34
+        },
+        {
+          "code": "1414",
+          "name": "東和",
+          "close": 17.25,
+          "pct": 0.58,
+          "tot1Lots": 7,
+          "tot1Yi": 0,
+          "tot5Lots": 37,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "1445",
+          "name": "大宇",
+          "close": 9.57,
+          "pct": 2.68,
+          "tot1Lots": 10,
+          "tot1Yi": 0,
+          "tot5Lots": 62,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "1409",
+          "name": "新纖",
+          "close": 20.85,
+          "pct": 0.48,
+          "tot1Lots": -232,
+          "tot1Yi": -0.05,
+          "tot5Lots": -5388,
+          "tot5Yi": -1.06
+        },
+        {
+          "code": "1434",
+          "name": "福懋",
+          "close": 16.15,
+          "pct": -0.92,
+          "tot1Lots": -211,
+          "tot1Yi": -0.03,
+          "tot5Lots": -1780,
+          "tot5Yi": -0.29
+        },
+        {
+          "code": "1440",
+          "name": "南紡",
+          "close": 11.2,
+          "pct": 0.45,
+          "tot1Lots": 0,
+          "tot1Yi": 0,
+          "tot5Lots": -1500,
+          "tot5Yi": -0.16
+        },
+        {
+          "code": "1455",
+          "name": "集盛",
+          "close": 7.97,
+          "pct": 1.66,
+          "tot1Lots": -243,
+          "tot1Yi": -0.02,
+          "tot5Lots": -567,
+          "tot5Yi": -0.04
+        },
+        {
+          "code": "4441",
+          "name": "振大環球",
+          "close": 170,
+          "pct": -0.29,
+          "tot1Lots": -31,
+          "tot1Yi": -0.05,
+          "tot5Lots": -15,
+          "tot5Yi": -0.03
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "1477",
+          "name": "聚陽",
+          "close": 235,
+          "pct": 0.86,
+          "tot1Lots": 465,
+          "tot1Yi": 1.09,
+          "tot5Lots": 2935,
+          "tot5Yi": 6.76
+        },
+        {
+          "code": "1476",
+          "name": "儒鴻",
+          "close": 369,
+          "pct": 0.14,
+          "tot1Lots": 56,
+          "tot1Yi": 0.21,
+          "tot5Lots": 556,
+          "tot5Yi": 2.02
+        },
+        {
+          "code": "1447",
+          "name": "力鵬",
+          "close": 5.74,
+          "pct": 1.77,
+          "tot1Lots": 130,
+          "tot1Yi": 0.01,
+          "tot5Lots": 175,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "1451",
+          "name": "年興",
+          "close": 16.75,
+          "pct": 0.6,
+          "tot1Lots": 40,
+          "tot1Yi": 0.01,
+          "tot5Lots": 1,
+          "tot5Yi": 0
+        },
+        {
+          "code": "1460",
+          "name": "宏遠",
+          "close": 6.09,
+          "pct": 0.66,
+          "tot1Lots": 204,
+          "tot1Yi": 0.01,
+          "tot5Lots": 126,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "1402",
+          "name": "遠東新",
+          "close": 26.35,
+          "pct": -0.38,
+          "tot1Lots": -560,
+          "tot1Yi": -0.15,
+          "tot5Lots": 1246,
+          "tot5Yi": 0.34
+        },
+        {
+          "code": "4441",
+          "name": "振大環球",
+          "close": 170,
+          "pct": -0.29,
+          "tot1Lots": -31,
+          "tot1Yi": -0.05,
+          "tot5Lots": -15,
+          "tot5Yi": -0.03
+        },
+        {
+          "code": "1409",
+          "name": "新纖",
+          "close": 20.85,
+          "pct": 0.48,
+          "tot1Lots": -232,
+          "tot1Yi": -0.05,
+          "tot5Lots": -5388,
+          "tot5Yi": -1.06
+        },
+        {
+          "code": "1434",
+          "name": "福懋",
+          "close": 16.15,
+          "pct": -0.92,
+          "tot1Lots": -211,
+          "tot1Yi": -0.03,
+          "tot5Lots": -1780,
+          "tot5Yi": -0.29
+        },
+        {
+          "code": "1455",
+          "name": "集盛",
+          "close": 7.97,
+          "pct": 1.66,
+          "tot1Lots": -243,
+          "tot1Yi": -0.02,
+          "tot5Lots": -567,
+          "tot5Yi": -0.04
+        }
+      ]
+    },
+    {
+      "name": "貿易百貨",
+      "industryCode": "18",
+      "stockCount": 18,
+      "buyCount1d": 10,
+      "sellCount1d": 6,
+      "buyCount5d": 11,
+      "sellCount5d": 7,
+      "quadrant": "receding",
+      "net1dYi": -0.04,
+      "net5dYi": -6.22,
+      "net20dYi": -16.91,
+      "avg5dYi": -1.24,
+      "avg20dYi": -0.85,
+      "accelYiPerDay": -0.4,
+      "abs20dYi": 31.22,
+      "breakdown1d": {
+        "foreignYi": 2.16,
+        "trustYi": -2.27,
+        "dealerYi": 0.08,
+        "totalYi": -0.04
+      },
+      "breakdown5d": {
+        "foreignYi": 5.1,
+        "trustYi": -11.55,
+        "dealerYi": 0.23,
+        "totalYi": -6.22
+      },
+      "topBuyers5d": [
+        {
+          "code": "2903",
+          "name": "遠百",
+          "close": 20.15,
+          "pct": 0,
+          "tot1Lots": -102,
+          "tot1Yi": -0.02,
+          "tot5Lots": 665,
+          "tot5Yi": 0.14
+        },
+        {
+          "code": "2915",
+          "name": "潤泰全",
+          "close": 51.1,
+          "pct": -1.54,
+          "tot1Lots": -213,
+          "tot1Yi": -0.11,
+          "tot5Lots": 107,
+          "tot5Yi": 0.07
+        },
+        {
+          "code": "2913",
+          "name": "農林",
+          "close": 9.05,
+          "pct": -0.33,
+          "tot1Lots": -92,
+          "tot1Yi": -0.01,
+          "tot5Lots": 360,
+          "tot5Yi": 0.03
+        },
+        {
+          "code": "4807",
+          "name": "日成-KY",
+          "close": 32.8,
+          "pct": -0.61,
+          "tot1Lots": 13,
+          "tot1Yi": 0,
+          "tot5Lots": 80,
+          "tot5Yi": 0.03
+        },
+        {
+          "code": "2908",
+          "name": "特力",
+          "close": 21.95,
+          "pct": 0,
+          "tot1Lots": 44,
+          "tot1Yi": 0.01,
+          "tot5Lots": 32,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2912",
+          "name": "統一超",
+          "close": 207.5,
+          "pct": 0,
+          "tot1Lots": 47,
+          "tot1Yi": 0.1,
+          "tot5Lots": -3183,
+          "tot5Yi": -6.37
+        },
+        {
+          "code": "2905",
+          "name": "三商",
+          "close": 13.15,
+          "pct": -1.13,
+          "tot1Lots": -153,
+          "tot1Yi": -0.02,
+          "tot5Lots": -992,
+          "tot5Yi": -0.13
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2912",
+          "name": "統一超",
+          "close": 207.5,
+          "pct": 0,
+          "tot1Lots": 47,
+          "tot1Yi": 0.1,
+          "tot5Lots": -3183,
+          "tot5Yi": -6.37
+        },
+        {
+          "code": "2908",
+          "name": "特力",
+          "close": 21.95,
+          "pct": 0,
+          "tot1Lots": 44,
+          "tot1Yi": 0.01,
+          "tot5Lots": 32,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2915",
+          "name": "潤泰全",
+          "close": 51.1,
+          "pct": -1.54,
+          "tot1Lots": -213,
+          "tot1Yi": -0.11,
+          "tot5Lots": 107,
+          "tot5Yi": 0.07
+        },
+        {
+          "code": "2905",
+          "name": "三商",
+          "close": 13.15,
+          "pct": -1.13,
+          "tot1Lots": -153,
+          "tot1Yi": -0.02,
+          "tot5Lots": -992,
+          "tot5Yi": -0.13
+        },
+        {
+          "code": "2903",
+          "name": "遠百",
+          "close": 20.15,
+          "pct": 0,
+          "tot1Lots": -102,
+          "tot1Yi": -0.02,
+          "tot5Lots": 665,
+          "tot5Yi": 0.14
+        },
+        {
+          "code": "2913",
+          "name": "農林",
+          "close": 9.05,
+          "pct": -0.33,
+          "tot1Lots": -92,
+          "tot1Yi": -0.01,
+          "tot5Lots": 360,
+          "tot5Yi": 0.03
+        }
+      ]
+    },
+    {
+      "name": "生技醫療",
+      "industryCode": "22",
+      "stockCount": 152,
+      "buyCount1d": 59,
+      "sellCount1d": 75,
+      "buyCount5d": 77,
+      "sellCount5d": 67,
+      "quadrant": "receding",
+      "net1dYi": -1.69,
+      "net5dYi": -4.57,
+      "net20dYi": 108.96,
+      "avg5dYi": -0.91,
+      "avg20dYi": 5.45,
+      "accelYiPerDay": -6.36,
+      "abs20dYi": 277.39,
+      "breakdown1d": {
+        "foreignYi": -1.59,
+        "trustYi": 0,
+        "dealerYi": -0.09,
+        "totalYi": -1.69
+      },
+      "breakdown5d": {
+        "foreignYi": -1.85,
+        "trustYi": -3.53,
+        "dealerYi": 0.81,
+        "totalYi": -4.57
+      },
+      "topBuyers5d": [
+        {
+          "code": "6782",
+          "name": "視陽",
+          "close": 306.5,
+          "pct": -1.29,
+          "tot1Lots": 23,
+          "tot1Yi": 0.07,
+          "tot5Lots": 476,
+          "tot5Yi": 1.43
+        },
+        {
+          "code": "6919",
+          "name": "康霈*",
+          "close": 60.5,
+          "pct": 2.02,
+          "tot1Lots": 579,
+          "tot1Yi": 0.35,
+          "tot5Lots": 1748,
+          "tot5Yi": 1.06
+        },
+        {
+          "code": "7827",
+          "name": "漢康-KY創",
+          "close": 67.3,
+          "pct": -9.91,
+          "tot1Lots": 15,
+          "tot1Yi": 0.01,
+          "tot5Lots": 856,
+          "tot5Yi": 0.67
+        },
+        {
+          "code": "7799",
+          "name": "禾榮科",
+          "close": 416,
+          "pct": -3.7,
+          "tot1Lots": -17,
+          "tot1Yi": -0.07,
+          "tot5Lots": 141,
+          "tot5Yi": 0.62
+        },
+        {
+          "code": "4736",
+          "name": "泰博",
+          "close": 120,
+          "pct": -1.23,
+          "tot1Lots": -11,
+          "tot1Yi": -0.01,
+          "tot5Lots": 192,
+          "tot5Yi": 0.24
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "6446",
+          "name": "藥華藥",
+          "close": 1160,
+          "pct": -1.28,
+          "tot1Lots": 47,
+          "tot1Yi": 0.55,
+          "tot5Lots": -220,
+          "tot5Yi": -2.7
+        },
+        {
+          "code": "6949",
+          "name": "沛爾*-創",
+          "close": 32.4,
+          "pct": -10,
+          "tot1Lots": -1680,
+          "tot1Yi": -0.54,
+          "tot5Lots": -4181,
+          "tot5Yi": -1.47
+        },
+        {
+          "code": "1795",
+          "name": "美時",
+          "close": 103,
+          "pct": 3,
+          "tot1Lots": -322,
+          "tot1Yi": -0.33,
+          "tot5Lots": -1318,
+          "tot5Yi": -1.34
+        },
+        {
+          "code": "6467",
+          "name": "泰合",
+          "close": 188,
+          "pct": -1.83,
+          "tot1Lots": -87,
+          "tot1Yi": -0.16,
+          "tot5Lots": -629,
+          "tot5Yi": -1.19
+        },
+        {
+          "code": "6620",
+          "name": "漢達",
+          "close": 79.5,
+          "pct": -4.56,
+          "tot1Lots": -288,
+          "tot1Yi": -0.23,
+          "tot5Lots": -813,
+          "tot5Yi": -0.65
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "6446",
+          "name": "藥華藥",
+          "close": 1160,
+          "pct": -1.28,
+          "tot1Lots": 47,
+          "tot1Yi": 0.55,
+          "tot5Lots": -220,
+          "tot5Yi": -2.7
+        },
+        {
+          "code": "6919",
+          "name": "康霈*",
+          "close": 60.5,
+          "pct": 2.02,
+          "tot1Lots": 579,
+          "tot1Yi": 0.35,
+          "tot5Lots": 1748,
+          "tot5Yi": 1.06
+        },
+        {
+          "code": "4174",
+          "name": "浩鼎",
+          "close": 65.5,
+          "pct": 9.9,
+          "tot1Lots": 163,
+          "tot1Yi": 0.11,
+          "tot5Lots": -824,
+          "tot5Yi": -0.54
+        },
+        {
+          "code": "6469",
+          "name": "大樹",
+          "close": 50.6,
+          "pct": -0.78,
+          "tot1Lots": 174,
+          "tot1Yi": 0.09,
+          "tot5Lots": 462,
+          "tot5Yi": 0.24
+        },
+        {
+          "code": "1565",
+          "name": "精華",
+          "close": 82.5,
+          "pct": 2.23,
+          "tot1Lots": 86,
+          "tot1Yi": 0.07,
+          "tot5Lots": 266,
+          "tot5Yi": 0.21
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "6472",
+          "name": "保瑞",
+          "close": 270,
+          "pct": -3.74,
+          "tot1Lots": -227,
+          "tot1Yi": -0.61,
+          "tot5Lots": -165,
+          "tot5Yi": -0.49
+        },
+        {
+          "code": "6949",
+          "name": "沛爾*-創",
+          "close": 32.4,
+          "pct": -10,
+          "tot1Lots": -1680,
+          "tot1Yi": -0.54,
+          "tot5Lots": -4181,
+          "tot5Yi": -1.47
+        },
+        {
+          "code": "1795",
+          "name": "美時",
+          "close": 103,
+          "pct": 3,
+          "tot1Lots": -322,
+          "tot1Yi": -0.33,
+          "tot5Lots": -1318,
+          "tot5Yi": -1.34
+        },
+        {
+          "code": "6620",
+          "name": "漢達",
+          "close": 79.5,
+          "pct": -4.56,
+          "tot1Lots": -288,
+          "tot1Yi": -0.23,
+          "tot5Lots": -813,
+          "tot5Yi": -0.65
+        },
+        {
+          "code": "6467",
+          "name": "泰合",
+          "close": 188,
+          "pct": -1.83,
+          "tot1Lots": -87,
+          "tot1Yi": -0.16,
+          "tot5Lots": -629,
+          "tot5Yi": -1.19
+        }
+      ]
+    },
+    {
+      "name": "文化創意業",
+      "industryCode": "32",
+      "stockCount": 24,
+      "buyCount1d": 4,
+      "sellCount1d": 10,
+      "buyCount5d": 12,
+      "sellCount5d": 7,
+      "quadrant": "weaken",
+      "net1dYi": -1.65,
+      "net5dYi": 4,
+      "net20dYi": 24.3,
+      "avg5dYi": 0.8,
+      "avg20dYi": 1.21,
+      "accelYiPerDay": -0.42,
+      "abs20dYi": 36.43,
+      "breakdown1d": {
+        "foreignYi": 2.16,
+        "trustYi": -3.34,
+        "dealerYi": -0.48,
+        "totalYi": -1.65
+      },
+      "breakdown5d": {
+        "foreignYi": 3.02,
+        "trustYi": 1.31,
+        "dealerYi": -0.34,
+        "totalYi": 4
+      },
+      "topBuyers5d": [
+        {
+          "code": "3293",
+          "name": "鈊象",
+          "close": 781,
+          "pct": -0.38,
+          "tot1Lots": -211,
+          "tot1Yi": -1.65,
+          "tot5Lots": 483,
+          "tot5Yi": 3.71
+        },
+        {
+          "code": "6596",
+          "name": "寬宏藝術",
+          "close": 95.6,
+          "pct": 3.69,
+          "tot1Lots": 62,
+          "tot1Yi": 0.06,
+          "tot5Lots": 192,
+          "tot5Yi": 0.18
+        },
+        {
+          "code": "3546",
+          "name": "宇峻",
+          "close": 69.3,
+          "pct": -0.86,
+          "tot1Lots": -12,
+          "tot1Yi": -0.01,
+          "tot5Lots": 121,
+          "tot5Yi": 0.09
+        },
+        {
+          "code": "5478",
+          "name": "智冠",
+          "close": 96.5,
+          "pct": -0.72,
+          "tot1Lots": -40,
+          "tot1Yi": -0.04,
+          "tot5Lots": 58,
+          "tot5Yi": 0.06
+        },
+        {
+          "code": "8446",
+          "name": "華研",
+          "close": 83,
+          "pct": 1.34,
+          "tot1Lots": 24,
+          "tot1Yi": 0.02,
+          "tot5Lots": 65,
+          "tot5Yi": 0.05
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "5263",
+          "name": "智崴",
+          "close": 72,
+          "pct": -0.41,
+          "tot1Lots": -47,
+          "tot1Yi": -0.03,
+          "tot5Lots": -197,
+          "tot5Yi": -0.14
+        },
+        {
+          "code": "7584",
+          "name": "樂意",
+          "close": 39.65,
+          "pct": -5.71,
+          "tot1Lots": -1,
+          "tot1Yi": 0,
+          "tot5Lots": -14,
+          "tot5Yi": -0.01
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "6596",
+          "name": "寬宏藝術",
+          "close": 95.6,
+          "pct": 3.69,
+          "tot1Lots": 62,
+          "tot1Yi": 0.06,
+          "tot5Lots": 192,
+          "tot5Yi": 0.18
+        },
+        {
+          "code": "6111",
+          "name": "光聚晶電",
+          "close": 31,
+          "pct": 3.16,
+          "tot1Lots": 141,
+          "tot1Yi": 0.04,
+          "tot5Lots": 73,
+          "tot5Yi": 0.02
+        },
+        {
+          "code": "8446",
+          "name": "華研",
+          "close": 83,
+          "pct": 1.34,
+          "tot1Lots": 24,
+          "tot1Yi": 0.02,
+          "tot5Lots": 65,
+          "tot5Yi": 0.05
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "3293",
+          "name": "鈊象",
+          "close": 781,
+          "pct": -0.38,
+          "tot1Lots": -211,
+          "tot1Yi": -1.65,
+          "tot5Lots": 483,
+          "tot5Yi": 3.71
+        },
+        {
+          "code": "6180",
+          "name": "橘子",
+          "close": 38.55,
+          "pct": -1.41,
+          "tot1Lots": -116,
+          "tot1Yi": -0.04,
+          "tot5Lots": 50,
+          "tot5Yi": 0.02
+        },
+        {
+          "code": "5478",
+          "name": "智冠",
+          "close": 96.5,
+          "pct": -0.72,
+          "tot1Lots": -40,
+          "tot1Yi": -0.04,
+          "tot5Lots": 58,
+          "tot5Yi": 0.06
+        },
+        {
+          "code": "5263",
+          "name": "智崴",
+          "close": 72,
+          "pct": -0.41,
+          "tot1Lots": -47,
+          "tot1Yi": -0.03,
+          "tot5Lots": -197,
+          "tot5Yi": -0.14
+        },
+        {
+          "code": "3546",
+          "name": "宇峻",
+          "close": 69.3,
+          "pct": -0.86,
+          "tot1Lots": -12,
+          "tot1Yi": -0.01,
+          "tot5Lots": 121,
+          "tot5Yi": 0.09
+        }
+      ]
+    },
+    {
+      "name": "電器電纜",
+      "industryCode": "06",
+      "stockCount": 17,
+      "buyCount1d": 8,
+      "sellCount1d": 8,
+      "buyCount5d": 5,
+      "sellCount5d": 12,
+      "quadrant": "bottoming",
+      "net1dYi": -0.06,
+      "net5dYi": -3.49,
+      "net20dYi": -41.29,
+      "avg5dYi": -0.7,
+      "avg20dYi": -2.06,
+      "accelYiPerDay": 1.37,
+      "abs20dYi": 59.28,
+      "breakdown1d": {
+        "foreignYi": -0.12,
+        "trustYi": 0,
+        "dealerYi": 0.06,
+        "totalYi": -0.06
+      },
+      "breakdown5d": {
+        "foreignYi": -4.9,
+        "trustYi": 1.08,
+        "dealerYi": 0.33,
+        "totalYi": -3.49
+      },
+      "topBuyers5d": [
+        {
+          "code": "5283",
+          "name": "禾聯碩",
+          "close": 50.5,
+          "pct": 0.8,
+          "tot1Lots": 0,
+          "tot1Yi": 0,
+          "tot5Lots": 152,
+          "tot5Yi": 0.07
+        },
+        {
+          "code": "1615",
+          "name": "大山",
+          "close": 40.3,
+          "pct": 0.25,
+          "tot1Lots": 11,
+          "tot1Yi": 0,
+          "tot5Lots": 95,
+          "tot5Yi": 0.04
+        },
+        {
+          "code": "1616",
+          "name": "億泰",
+          "close": 14.05,
+          "pct": 0.72,
+          "tot1Lots": 46,
+          "tot1Yi": 0.01,
+          "tot5Lots": 226,
+          "tot5Yi": 0.03
+        },
+        {
+          "code": "1618",
+          "name": "合機",
+          "close": 30.1,
+          "pct": -1.15,
+          "tot1Lots": -40,
+          "tot1Yi": -0.01,
+          "tot5Lots": 63,
+          "tot5Yi": 0.02
+        },
+        {
+          "code": "1614",
+          "name": "三洋電",
+          "close": 32.2,
+          "pct": 1.1,
+          "tot1Lots": 21,
+          "tot1Yi": 0.01,
+          "tot5Lots": 25,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "1605",
+          "name": "華新",
+          "close": 28.95,
+          "pct": -0.86,
+          "tot1Lots": 3,
+          "tot1Yi": 0,
+          "tot5Lots": -9472,
+          "tot5Yi": -2.76
+        },
+        {
+          "code": "1608",
+          "name": "華榮",
+          "close": 26.85,
+          "pct": -0.56,
+          "tot1Lots": 60,
+          "tot1Yi": 0.02,
+          "tot5Lots": -932,
+          "tot5Yi": -0.25
+        },
+        {
+          "code": "1609",
+          "name": "大亞",
+          "close": 27,
+          "pct": 0,
+          "tot1Lots": -63,
+          "tot1Yi": -0.02,
+          "tot5Lots": -798,
+          "tot5Yi": -0.24
+        },
+        {
+          "code": "2061",
+          "name": "風青",
+          "close": 49.85,
+          "pct": -3.95,
+          "tot1Lots": -67,
+          "tot1Yi": -0.03,
+          "tot5Lots": -217,
+          "tot5Yi": -0.11
+        },
+        {
+          "code": "1612",
+          "name": "宏泰",
+          "close": 28.15,
+          "pct": -0.71,
+          "tot1Lots": -57,
+          "tot1Yi": -0.02,
+          "tot5Lots": -350,
+          "tot5Yi": -0.1
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "1608",
+          "name": "華榮",
+          "close": 26.85,
+          "pct": -0.56,
+          "tot1Lots": 60,
+          "tot1Yi": 0.02,
+          "tot5Lots": -932,
+          "tot5Yi": -0.25
+        },
+        {
+          "code": "1614",
+          "name": "三洋電",
+          "close": 32.2,
+          "pct": 1.1,
+          "tot1Lots": 21,
+          "tot1Yi": 0.01,
+          "tot5Lots": 25,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "1616",
+          "name": "億泰",
+          "close": 14.05,
+          "pct": 0.72,
+          "tot1Lots": 46,
+          "tot1Yi": 0.01,
+          "tot5Lots": 226,
+          "tot5Yi": 0.03
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2061",
+          "name": "風青",
+          "close": 49.85,
+          "pct": -3.95,
+          "tot1Lots": -67,
+          "tot1Yi": -0.03,
+          "tot5Lots": -217,
+          "tot5Yi": -0.11
+        },
+        {
+          "code": "1612",
+          "name": "宏泰",
+          "close": 28.15,
+          "pct": -0.71,
+          "tot1Lots": -57,
+          "tot1Yi": -0.02,
+          "tot5Lots": -350,
+          "tot5Yi": -0.1
+        },
+        {
+          "code": "1609",
+          "name": "大亞",
+          "close": 27,
+          "pct": 0,
+          "tot1Lots": -63,
+          "tot1Yi": -0.02,
+          "tot5Lots": -798,
+          "tot5Yi": -0.24
+        },
+        {
+          "code": "1623",
+          "name": "大東電",
+          "close": 126.5,
+          "pct": -1.94,
+          "tot1Lots": -5,
+          "tot1Yi": -0.01,
+          "tot5Lots": -11,
+          "tot5Yi": -0.02
+        },
+        {
+          "code": "1618",
+          "name": "合機",
+          "close": 30.1,
+          "pct": -1.15,
+          "tot1Lots": -40,
+          "tot1Yi": -0.01,
+          "tot5Lots": 63,
+          "tot5Yi": 0.02
+        }
+      ]
+    },
+    {
+      "name": "運動休閒",
+      "industryCode": "37",
+      "stockCount": 26,
+      "buyCount1d": 8,
+      "sellCount1d": 15,
+      "buyCount5d": 17,
+      "sellCount5d": 8,
+      "quadrant": "weaken",
+      "net1dYi": 0.07,
+      "net5dYi": 2.23,
+      "net20dYi": 28.93,
+      "avg5dYi": 0.45,
+      "avg20dYi": 1.45,
+      "accelYiPerDay": -1,
+      "abs20dYi": 54.67,
+      "breakdown1d": {
+        "foreignYi": 2.62,
+        "trustYi": -2.64,
+        "dealerYi": 0.09,
+        "totalYi": 0.07
+      },
+      "breakdown5d": {
+        "foreignYi": 7.6,
+        "trustYi": -5.69,
+        "dealerYi": 0.32,
+        "totalYi": 2.23
+      },
+      "topBuyers5d": [
+        {
+          "code": "6670",
+          "name": "復盛應用",
+          "close": 267,
+          "pct": -0.37,
+          "tot1Lots": 41,
+          "tot1Yi": 0.11,
+          "tot5Lots": 254,
+          "tot5Yi": 0.68
+        },
+        {
+          "code": "9910",
+          "name": "豐泰",
+          "close": 55.4,
+          "pct": 0.73,
+          "tot1Lots": -3,
+          "tot1Yi": 0,
+          "tot5Lots": 1038,
+          "tot5Yi": 0.61
+        },
+        {
+          "code": "9914",
+          "name": "美利達",
+          "close": 56.9,
+          "pct": -2.07,
+          "tot1Lots": -36,
+          "tot1Yi": -0.02,
+          "tot5Lots": 797,
+          "tot5Yi": 0.46
+        },
+        {
+          "code": "9921",
+          "name": "巨大",
+          "close": 77.1,
+          "pct": -1.28,
+          "tot1Lots": -62,
+          "tot1Yi": -0.05,
+          "tot5Lots": 440,
+          "tot5Yi": 0.35
+        },
+        {
+          "code": "4536",
+          "name": "拓凱",
+          "close": 131.5,
+          "pct": 0.38,
+          "tot1Lots": -12,
+          "tot1Yi": -0.02,
+          "tot5Lots": 110,
+          "tot5Yi": 0.14
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "9904",
+          "name": "寶成",
+          "close": 25.1,
+          "pct": 1.01,
+          "tot1Lots": 1006,
+          "tot1Yi": 0.25,
+          "tot5Lots": -1418,
+          "tot5Yi": -0.22
+        },
+        {
+          "code": "8478",
+          "name": "東哥遊艇",
+          "close": 99,
+          "pct": -1,
+          "tot1Lots": -8,
+          "tot1Yi": -0.01,
+          "tot5Lots": -33,
+          "tot5Yi": -0.03
+        },
+        {
+          "code": "6965",
+          "name": "中傑-KY",
+          "close": 63.3,
+          "pct": -0.31,
+          "tot1Lots": -9,
+          "tot1Yi": -0.01,
+          "tot5Lots": -47,
+          "tot5Yi": -0.03
+        },
+        {
+          "code": "5306",
+          "name": "桂盟",
+          "close": 82,
+          "pct": -0.61,
+          "tot1Lots": -18,
+          "tot1Yi": -0.01,
+          "tot5Lots": -36,
+          "tot5Yi": -0.03
+        },
+        {
+          "code": "9802",
+          "name": "鈺齊-KY",
+          "close": 52.8,
+          "pct": -1.86,
+          "tot1Lots": -50,
+          "tot1Yi": -0.03,
+          "tot5Lots": -50,
+          "tot5Yi": -0.02
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "9904",
+          "name": "寶成",
+          "close": 25.1,
+          "pct": 1.01,
+          "tot1Lots": 1006,
+          "tot1Yi": 0.25,
+          "tot5Lots": -1418,
+          "tot5Yi": -0.22
+        },
+        {
+          "code": "6670",
+          "name": "復盛應用",
+          "close": 267,
+          "pct": -0.37,
+          "tot1Lots": 41,
+          "tot1Yi": 0.11,
+          "tot5Lots": 254,
+          "tot5Yi": 0.68
+        },
+        {
+          "code": "1598",
+          "name": "岱宇",
+          "close": 19.7,
+          "pct": 2.87,
+          "tot1Lots": 37,
+          "tot1Yi": 0.01,
+          "tot5Lots": 12,
+          "tot5Yi": 0
+        },
+        {
+          "code": "1736",
+          "name": "喬山",
+          "close": 104.5,
+          "pct": -0.95,
+          "tot1Lots": 7,
+          "tot1Yi": 0.01,
+          "tot5Lots": 78,
+          "tot5Yi": 0.09
+        },
+        {
+          "code": "8924",
+          "name": "大田",
+          "close": 35.45,
+          "pct": 1.72,
+          "tot1Lots": 14,
+          "tot1Yi": 0.01,
+          "tot5Lots": 113,
+          "tot5Yi": 0.04
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "6890",
+          "name": "來億-KY",
+          "close": 141,
+          "pct": -3.09,
+          "tot1Lots": -56,
+          "tot1Yi": -0.08,
+          "tot5Lots": 43,
+          "tot5Yi": 0.07
+        },
+        {
+          "code": "9921",
+          "name": "巨大",
+          "close": 77.1,
+          "pct": -1.28,
+          "tot1Lots": -62,
+          "tot1Yi": -0.05,
+          "tot5Lots": 440,
+          "tot5Yi": 0.35
+        },
+        {
+          "code": "2762",
+          "name": "世界健身-KY",
+          "close": 74.9,
+          "pct": -1.32,
+          "tot1Lots": -60,
+          "tot1Yi": -0.05,
+          "tot5Lots": 4,
+          "tot5Yi": 0
+        },
+        {
+          "code": "9802",
+          "name": "鈺齊-KY",
+          "close": 52.8,
+          "pct": -1.86,
+          "tot1Lots": -50,
+          "tot1Yi": -0.03,
+          "tot5Lots": -50,
+          "tot5Yi": -0.02
+        },
+        {
+          "code": "8938",
+          "name": "明安",
+          "close": 40.75,
+          "pct": -5.34,
+          "tot1Lots": -73,
+          "tot1Yi": -0.03,
+          "tot5Lots": 151,
+          "tot5Yi": 0.06
+        }
+      ]
+    },
+    {
+      "name": "數位雲端",
+      "industryCode": "36",
+      "stockCount": 37,
+      "buyCount1d": 12,
+      "sellCount1d": 21,
+      "buyCount5d": 13,
+      "sellCount5d": 23,
+      "quadrant": "receding",
+      "net1dYi": -1.37,
+      "net5dYi": -2.05,
+      "net20dYi": 11.43,
+      "avg5dYi": -0.41,
+      "avg20dYi": 0.57,
+      "accelYiPerDay": -0.98,
+      "abs20dYi": 58.03,
+      "breakdown1d": {
+        "foreignYi": -1.48,
+        "trustYi": 0.21,
+        "dealerYi": -0.1,
+        "totalYi": -1.37
+      },
+      "breakdown5d": {
+        "foreignYi": -2.68,
+        "trustYi": 1,
+        "dealerYi": -0.37,
+        "totalYi": -2.05
+      },
+      "topBuyers5d": [
+        {
+          "code": "6690",
+          "name": "安碁資訊",
+          "close": 192,
+          "pct": -2.04,
+          "tot1Lots": 37,
+          "tot1Yi": 0.07,
+          "tot5Lots": 382,
+          "tot5Yi": 0.74
+        },
+        {
+          "code": "8932",
+          "name": "智通*",
+          "close": 48.3,
+          "pct": -7.12,
+          "tot1Lots": -923,
+          "tot1Yi": -0.45,
+          "tot5Lots": 1210,
+          "tot5Yi": 0.61
+        },
+        {
+          "code": "7722",
+          "name": "LINEPAY",
+          "close": 231.5,
+          "pct": -1.28,
+          "tot1Lots": 3,
+          "tot1Yi": 0.01,
+          "tot5Lots": 131,
+          "tot5Yi": 0.32
+        },
+        {
+          "code": "8454",
+          "name": "富邦媒",
+          "close": 205,
+          "pct": 0.74,
+          "tot1Lots": 118,
+          "tot1Yi": 0.24,
+          "tot5Lots": 42,
+          "tot5Yi": 0.1
+        },
+        {
+          "code": "7805",
+          "name": "威聯通",
+          "close": 339,
+          "pct": -1.02,
+          "tot1Lots": 10,
+          "tot1Yi": 0.03,
+          "tot5Lots": 17,
+          "tot5Yi": 0.06
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "7765",
+          "name": "中華資安",
+          "close": 291.5,
+          "pct": -1.85,
+          "tot1Lots": -281,
+          "tot1Yi": -0.82,
+          "tot5Lots": -425,
+          "tot5Yi": -1.12
+        },
+        {
+          "code": "6925",
+          "name": "意藍",
+          "close": 110.5,
+          "pct": -2.64,
+          "tot1Lots": -14,
+          "tot1Yi": -0.02,
+          "tot5Lots": -854,
+          "tot5Yi": -0.98
+        },
+        {
+          "code": "6870",
+          "name": "騰雲",
+          "close": 486.5,
+          "pct": 8.96,
+          "tot1Lots": -5,
+          "tot1Yi": -0.02,
+          "tot5Lots": -112,
+          "tot5Yi": -0.43
+        },
+        {
+          "code": "6811",
+          "name": "宏碁資訊",
+          "close": 216,
+          "pct": -2.26,
+          "tot1Lots": -20,
+          "tot1Yi": -0.04,
+          "tot5Lots": -152,
+          "tot5Yi": -0.31
+        },
+        {
+          "code": "6165",
+          "name": "浪凡",
+          "close": 34.8,
+          "pct": 0.43,
+          "tot1Lots": -274,
+          "tot1Yi": -0.1,
+          "tot5Lots": -725,
+          "tot5Yi": -0.25
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "8454",
+          "name": "富邦媒",
+          "close": 205,
+          "pct": 0.74,
+          "tot1Lots": 118,
+          "tot1Yi": 0.24,
+          "tot5Lots": 42,
+          "tot5Yi": 0.1
+        },
+        {
+          "code": "6690",
+          "name": "安碁資訊",
+          "close": 192,
+          "pct": -2.04,
+          "tot1Lots": 37,
+          "tot1Yi": 0.07,
+          "tot5Lots": 382,
+          "tot5Yi": 0.74
+        },
+        {
+          "code": "7805",
+          "name": "威聯通",
+          "close": 339,
+          "pct": -1.02,
+          "tot1Lots": 10,
+          "tot1Yi": 0.03,
+          "tot5Lots": 17,
+          "tot5Yi": 0.06
+        },
+        {
+          "code": "5321",
+          "name": "美而快",
+          "close": 41.2,
+          "pct": 0,
+          "tot1Lots": 25,
+          "tot1Yi": 0.01,
+          "tot5Lots": 87,
+          "tot5Yi": 0.03
+        },
+        {
+          "code": "6614",
+          "name": "資拓宏宇",
+          "close": 44.2,
+          "pct": -5.56,
+          "tot1Lots": 15,
+          "tot1Yi": 0.01,
+          "tot5Lots": -270,
+          "tot5Yi": -0.12
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "7765",
+          "name": "中華資安",
+          "close": 291.5,
+          "pct": -1.85,
+          "tot1Lots": -281,
+          "tot1Yi": -0.82,
+          "tot5Lots": -425,
+          "tot5Yi": -1.12
+        },
+        {
+          "code": "8932",
+          "name": "智通*",
+          "close": 48.3,
+          "pct": -7.12,
+          "tot1Lots": -923,
+          "tot1Yi": -0.45,
+          "tot5Lots": 1210,
+          "tot5Yi": 0.61
+        },
+        {
+          "code": "6165",
+          "name": "浪凡",
+          "close": 34.8,
+          "pct": 0.43,
+          "tot1Lots": -274,
+          "tot1Yi": -0.1,
+          "tot5Lots": -725,
+          "tot5Yi": -0.25
+        },
+        {
+          "code": "6902",
+          "name": "GOGOLOOK",
+          "close": 114,
+          "pct": 9.62,
+          "tot1Lots": -79,
+          "tot1Yi": -0.09,
+          "tot5Lots": -225,
+          "tot5Yi": -0.23
+        },
+        {
+          "code": "6689",
+          "name": "伊雲谷",
+          "close": 57.8,
+          "pct": -2.53,
+          "tot1Lots": -162,
+          "tot1Yi": -0.09,
+          "tot5Lots": -157,
+          "tot5Yi": -0.08
+        }
+      ]
+    },
+    {
+      "name": "綠能環保",
+      "industryCode": "35",
+      "stockCount": 46,
+      "buyCount1d": 16,
+      "sellCount1d": 23,
+      "buyCount5d": 23,
+      "sellCount5d": 20,
+      "quadrant": "receding",
+      "net1dYi": -1.15,
+      "net5dYi": -1.91,
+      "net20dYi": 7.75,
+      "avg5dYi": -0.38,
+      "avg20dYi": 0.39,
+      "accelYiPerDay": -0.77,
+      "abs20dYi": 49.59,
+      "breakdown1d": {
+        "foreignYi": -1.15,
+        "trustYi": -0.03,
+        "dealerYi": 0.03,
+        "totalYi": -1.15
+      },
+      "breakdown5d": {
+        "foreignYi": -2.02,
+        "trustYi": 0.03,
+        "dealerYi": 0.08,
+        "totalYi": -1.91
+      },
+      "topBuyers5d": [
+        {
+          "code": "7786",
+          "name": "東方風能",
+          "close": 100,
+          "pct": 0.2,
+          "tot1Lots": 16,
+          "tot1Yi": 0.02,
+          "tot5Lots": 235,
+          "tot5Yi": 0.24
+        },
+        {
+          "code": "3708",
+          "name": "上緯投控",
+          "close": 84,
+          "pct": 0,
+          "tot1Lots": -89,
+          "tot1Yi": -0.07,
+          "tot5Lots": 196,
+          "tot5Yi": 0.16
+        },
+        {
+          "code": "6869",
+          "name": "雲豹能源",
+          "close": 55.9,
+          "pct": -0.89,
+          "tot1Lots": -7,
+          "tot1Yi": 0,
+          "tot5Lots": 236,
+          "tot5Yi": 0.13
+        },
+        {
+          "code": "7740",
+          "name": "熙特爾-創",
+          "close": 66.9,
+          "pct": 5.19,
+          "tot1Lots": 14,
+          "tot1Yi": 0.01,
+          "tot5Lots": 156,
+          "tot5Yi": 0.09
+        },
+        {
+          "code": "6994",
+          "name": "富威電力",
+          "close": 16.15,
+          "pct": 9.86,
+          "tot1Lots": 227,
+          "tot1Yi": 0.04,
+          "tot5Lots": 458,
+          "tot5Yi": 0.07
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "7610",
+          "name": "聯友金屬-創",
+          "close": 775,
+          "pct": -9.88,
+          "tot1Lots": -106,
+          "tot1Yi": -0.82,
+          "tot5Lots": -175,
+          "tot5Yi": -1.37
+        },
+        {
+          "code": "6944",
+          "name": "兆聯實業",
+          "close": 521,
+          "pct": 4.41,
+          "tot1Lots": -37,
+          "tot1Yi": -0.19,
+          "tot5Lots": -174,
+          "tot5Yi": -0.81
+        },
+        {
+          "code": "3551",
+          "name": "世禾",
+          "close": 162,
+          "pct": -0.61,
+          "tot1Lots": 4,
+          "tot1Yi": 0.01,
+          "tot5Lots": -149,
+          "tot5Yi": -0.24
+        },
+        {
+          "code": "8390",
+          "name": "金益鼎",
+          "close": 68.5,
+          "pct": 0.29,
+          "tot1Lots": -31,
+          "tot1Yi": -0.02,
+          "tot5Lots": -278,
+          "tot5Yi": -0.2
+        },
+        {
+          "code": "6894",
+          "name": "衛司特",
+          "close": 289,
+          "pct": -1.7,
+          "tot1Lots": -4,
+          "tot1Yi": -0.01,
+          "tot5Lots": -60,
+          "tot5Yi": -0.18
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "8422",
+          "name": "可寧衛*",
+          "close": 21.4,
+          "pct": 0,
+          "tot1Lots": 330,
+          "tot1Yi": 0.07,
+          "tot5Lots": 388,
+          "tot5Yi": 0.07
+        },
+        {
+          "code": "6994",
+          "name": "富威電力",
+          "close": 16.15,
+          "pct": 9.86,
+          "tot1Lots": 227,
+          "tot1Yi": 0.04,
+          "tot5Lots": 458,
+          "tot5Yi": 0.07
+        },
+        {
+          "code": "6873",
+          "name": "泓德能源",
+          "close": 39.7,
+          "pct": 0.63,
+          "tot1Lots": 83,
+          "tot1Yi": 0.03,
+          "tot5Lots": 24,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "7786",
+          "name": "東方風能",
+          "close": 100,
+          "pct": 0.2,
+          "tot1Lots": 16,
+          "tot1Yi": 0.02,
+          "tot5Lots": 235,
+          "tot5Yi": 0.24
+        },
+        {
+          "code": "3551",
+          "name": "世禾",
+          "close": 162,
+          "pct": -0.61,
+          "tot1Lots": 4,
+          "tot1Yi": 0.01,
+          "tot5Lots": -149,
+          "tot5Yi": -0.24
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "7610",
+          "name": "聯友金屬-創",
+          "close": 775,
+          "pct": -9.88,
+          "tot1Lots": -106,
+          "tot1Yi": -0.82,
+          "tot5Lots": -175,
+          "tot5Yi": -1.37
+        },
+        {
+          "code": "6944",
+          "name": "兆聯實業",
+          "close": 521,
+          "pct": 4.41,
+          "tot1Lots": -37,
+          "tot1Yi": -0.19,
+          "tot5Lots": -174,
+          "tot5Yi": -0.81
+        },
+        {
+          "code": "3708",
+          "name": "上緯投控",
+          "close": 84,
+          "pct": 0,
+          "tot1Lots": -89,
+          "tot1Yi": -0.07,
+          "tot5Lots": 196,
+          "tot5Yi": 0.16
+        },
+        {
+          "code": "6803",
+          "name": "崑鼎",
+          "close": 253,
+          "pct": -0.78,
+          "tot1Lots": -25,
+          "tot1Yi": -0.06,
+          "tot5Lots": 16,
+          "tot5Yi": 0.04
+        },
+        {
+          "code": "2072",
+          "name": "世紀能源",
+          "close": 72.6,
+          "pct": -0.55,
+          "tot1Lots": -73,
+          "tot1Yi": -0.05,
+          "tot5Lots": -34,
+          "tot5Yi": -0.04
+        }
+      ]
+    },
+    {
+      "name": "航運業",
+      "industryCode": "15",
+      "stockCount": 34,
+      "buyCount1d": 10,
+      "sellCount1d": 21,
+      "buyCount5d": 14,
+      "sellCount5d": 19,
+      "quadrant": "weaken",
+      "net1dYi": -9.22,
+      "net5dYi": 1.36,
+      "net20dYi": 165.2,
+      "avg5dYi": 0.27,
+      "avg20dYi": 8.26,
+      "accelYiPerDay": -7.99,
+      "abs20dYi": 371.09,
+      "breakdown1d": {
+        "foreignYi": 24.56,
+        "trustYi": -34.35,
+        "dealerYi": 0.57,
+        "totalYi": -9.22
+      },
+      "breakdown5d": {
+        "foreignYi": 109.7,
+        "trustYi": -113.4,
+        "dealerYi": 5.06,
+        "totalYi": 1.36
+      },
+      "topBuyers5d": [
+        {
+          "code": "2610",
+          "name": "華航",
+          "close": 21.6,
+          "pct": -0.92,
+          "tot1Lots": 1939,
+          "tot1Yi": 0.42,
+          "tot5Lots": 34813,
+          "tot5Yi": 7.8
+        },
+        {
+          "code": "2618",
+          "name": "長榮航",
+          "close": 45.45,
+          "pct": -1.3,
+          "tot1Lots": -2039,
+          "tot1Yi": -0.93,
+          "tot5Lots": 8129,
+          "tot5Yi": 4.06
+        },
+        {
+          "code": "2646",
+          "name": "星宇航空",
+          "close": 18.7,
+          "pct": -0.53,
+          "tot1Lots": -126,
+          "tot1Yi": -0.02,
+          "tot5Lots": 1428,
+          "tot5Yi": 0.28
+        },
+        {
+          "code": "2607",
+          "name": "榮運",
+          "close": 54.7,
+          "pct": -0.55,
+          "tot1Lots": 68,
+          "tot1Yi": 0.04,
+          "tot5Lots": 235,
+          "tot5Yi": 0.13
+        },
+        {
+          "code": "2641",
+          "name": "正德",
+          "close": 14.8,
+          "pct": -1,
+          "tot1Lots": -132,
+          "tot1Yi": -0.02,
+          "tot5Lots": 554,
+          "tot5Yi": 0.08
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2609",
+          "name": "陽明",
+          "close": 55.4,
+          "pct": -1.6,
+          "tot1Lots": -1615,
+          "tot1Yi": -0.89,
+          "tot5Lots": -5735,
+          "tot5Yi": -3.25
+        },
+        {
+          "code": "2615",
+          "name": "萬海",
+          "close": 99,
+          "pct": -1,
+          "tot1Lots": 180,
+          "tot1Yi": 0.18,
+          "tot5Lots": -2226,
+          "tot5Yi": -1.91
+        },
+        {
+          "code": "2603",
+          "name": "長榮",
+          "close": 249,
+          "pct": -1.97,
+          "tot1Lots": -2423,
+          "tot1Yi": -6.03,
+          "tot5Lots": -603,
+          "tot5Yi": -1.22
+        },
+        {
+          "code": "2634",
+          "name": "漢翔",
+          "close": 48.45,
+          "pct": 1.89,
+          "tot1Lots": 143,
+          "tot1Yi": 0.07,
+          "tot5Lots": -2176,
+          "tot5Yi": -1.09
+        },
+        {
+          "code": "2606",
+          "name": "裕民",
+          "close": 66.5,
+          "pct": -2.49,
+          "tot1Lots": -162,
+          "tot1Yi": -0.11,
+          "tot5Lots": -1519,
+          "tot5Yi": -1.02
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2610",
+          "name": "華航",
+          "close": 21.6,
+          "pct": -0.92,
+          "tot1Lots": 1939,
+          "tot1Yi": 0.42,
+          "tot5Lots": 34813,
+          "tot5Yi": 7.8
+        },
+        {
+          "code": "2615",
+          "name": "萬海",
+          "close": 99,
+          "pct": -1,
+          "tot1Lots": 180,
+          "tot1Yi": 0.18,
+          "tot5Lots": -2226,
+          "tot5Yi": -1.91
+        },
+        {
+          "code": "2634",
+          "name": "漢翔",
+          "close": 48.45,
+          "pct": 1.89,
+          "tot1Lots": 143,
+          "tot1Yi": 0.07,
+          "tot5Lots": -2176,
+          "tot5Yi": -1.09
+        },
+        {
+          "code": "6753",
+          "name": "龍德造船",
+          "close": 104.5,
+          "pct": 1.95,
+          "tot1Lots": 50,
+          "tot1Yi": 0.05,
+          "tot5Lots": 38,
+          "tot5Yi": 0.04
+        },
+        {
+          "code": "2607",
+          "name": "榮運",
+          "close": 54.7,
+          "pct": -0.55,
+          "tot1Lots": 68,
+          "tot1Yi": 0.04,
+          "tot5Lots": 235,
+          "tot5Yi": 0.13
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2603",
+          "name": "長榮",
+          "close": 249,
+          "pct": -1.97,
+          "tot1Lots": -2423,
+          "tot1Yi": -6.03,
+          "tot5Lots": -603,
+          "tot5Yi": -1.22
+        },
+        {
+          "code": "2618",
+          "name": "長榮航",
+          "close": 45.45,
+          "pct": -1.3,
+          "tot1Lots": -2039,
+          "tot1Yi": -0.93,
+          "tot5Lots": 8129,
+          "tot5Yi": 4.06
+        },
+        {
+          "code": "2633",
+          "name": "台灣高鐵",
+          "close": 25.95,
+          "pct": 1.96,
+          "tot1Lots": -3548,
+          "tot1Yi": -0.92,
+          "tot5Lots": -2823,
+          "tot5Yi": -0.72
+        },
+        {
+          "code": "2609",
+          "name": "陽明",
+          "close": 55.4,
+          "pct": -1.6,
+          "tot1Lots": -1615,
+          "tot1Yi": -0.89,
+          "tot5Lots": -5735,
+          "tot5Yi": -3.25
+        },
+        {
+          "code": "2637",
+          "name": "慧洋-KY",
+          "close": 88,
+          "pct": -1.68,
+          "tot1Lots": -401,
+          "tot1Yi": -0.35,
+          "tot5Lots": -505,
+          "tot5Yi": -0.45
+        }
+      ]
+    },
+    {
+      "name": "觀光餐旅",
+      "industryCode": "16",
+      "stockCount": 47,
+      "buyCount1d": 18,
+      "sellCount1d": 17,
+      "buyCount5d": 24,
+      "sellCount5d": 18,
+      "quadrant": "accelerate",
+      "net1dYi": -0.11,
+      "net5dYi": 1.28,
+      "net20dYi": -0.28,
+      "avg5dYi": 0.26,
+      "avg20dYi": -0.01,
+      "accelYiPerDay": 0.27,
+      "abs20dYi": 16.18,
+      "breakdown1d": {
+        "foreignYi": -0.14,
+        "trustYi": 0,
+        "dealerYi": 0.03,
+        "totalYi": -0.11
+      },
+      "breakdown5d": {
+        "foreignYi": 1.33,
+        "trustYi": 0.01,
+        "dealerYi": -0.05,
+        "totalYi": 1.28
+      },
+      "topBuyers5d": [
+        {
+          "code": "2727",
+          "name": "王品",
+          "close": 229.5,
+          "pct": -1.08,
+          "tot1Lots": -23,
+          "tot1Yi": -0.05,
+          "tot5Lots": 369,
+          "tot5Yi": 0.85
+        },
+        {
+          "code": "2753",
+          "name": "八方雲集",
+          "close": 174,
+          "pct": 0,
+          "tot1Lots": -3,
+          "tot1Yi": -0.01,
+          "tot5Lots": 208,
+          "tot5Yi": 0.36
+        },
+        {
+          "code": "2707",
+          "name": "晶華",
+          "close": 167.5,
+          "pct": -0.59,
+          "tot1Lots": -15,
+          "tot1Yi": -0.02,
+          "tot5Lots": 120,
+          "tot5Yi": 0.21
+        },
+        {
+          "code": "2745",
+          "name": "五福",
+          "close": 75,
+          "pct": 0.4,
+          "tot1Lots": -3,
+          "tot1Yi": 0,
+          "tot5Lots": 45,
+          "tot5Yi": 0.03
+        },
+        {
+          "code": "9943",
+          "name": "好樂迪",
+          "close": 47.8,
+          "pct": 0.31,
+          "tot1Lots": 16,
+          "tot1Yi": 0.01,
+          "tot5Lots": 59,
+          "tot5Yi": 0.03
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2723",
+          "name": "美食-KY",
+          "close": 63.9,
+          "pct": -0.47,
+          "tot1Lots": -31,
+          "tot1Yi": -0.02,
+          "tot5Lots": -136,
+          "tot5Yi": -0.09
+        },
+        {
+          "code": "2704",
+          "name": "國賓",
+          "close": 40.85,
+          "pct": -0.12,
+          "tot1Lots": -12,
+          "tot1Yi": 0,
+          "tot5Lots": -186,
+          "tot5Yi": -0.08
+        },
+        {
+          "code": "2731",
+          "name": "雄獅",
+          "close": 128,
+          "pct": -1.54,
+          "tot1Lots": 7,
+          "tot1Yi": 0.01,
+          "tot5Lots": -22,
+          "tot5Yi": -0.03
+        },
+        {
+          "code": "2706",
+          "name": "第一店",
+          "close": 11.75,
+          "pct": 0,
+          "tot1Lots": -18,
+          "tot1Yi": 0,
+          "tot5Lots": -225,
+          "tot5Yi": -0.03
+        },
+        {
+          "code": "1268",
+          "name": "漢來美食",
+          "close": 167,
+          "pct": -1.18,
+          "tot1Lots": -16,
+          "tot1Yi": -0.03,
+          "tot5Lots": -15,
+          "tot5Yi": -0.03
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "1259",
+          "name": "安心",
+          "close": 69.8,
+          "pct": -0.99,
+          "tot1Lots": 11,
+          "tot1Yi": 0.01,
+          "tot5Lots": -7,
+          "tot5Yi": 0
+        },
+        {
+          "code": "2701",
+          "name": "萬企",
+          "close": 10.05,
+          "pct": 0.5,
+          "tot1Lots": 51,
+          "tot1Yi": 0.01,
+          "tot5Lots": -89,
+          "tot5Yi": -0.01
+        },
+        {
+          "code": "2722",
+          "name": "夏都",
+          "close": 18.3,
+          "pct": 0,
+          "tot1Lots": 47,
+          "tot1Yi": 0.01,
+          "tot5Lots": 80,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "2731",
+          "name": "雄獅",
+          "close": 128,
+          "pct": -1.54,
+          "tot1Lots": 7,
+          "tot1Yi": 0.01,
+          "tot5Lots": -22,
+          "tot5Yi": -0.03
+        },
+        {
+          "code": "2756",
+          "name": "聯發國際",
+          "close": 68.9,
+          "pct": 2.38,
+          "tot1Lots": 9,
+          "tot1Yi": 0.01,
+          "tot5Lots": 5,
+          "tot5Yi": 0
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2727",
+          "name": "王品",
+          "close": 229.5,
+          "pct": -1.08,
+          "tot1Lots": -23,
+          "tot1Yi": -0.05,
+          "tot5Lots": 369,
+          "tot5Yi": 0.85
+        },
+        {
+          "code": "1268",
+          "name": "漢來美食",
+          "close": 167,
+          "pct": -1.18,
+          "tot1Lots": -16,
+          "tot1Yi": -0.03,
+          "tot5Lots": -15,
+          "tot5Yi": -0.03
+        },
+        {
+          "code": "2723",
+          "name": "美食-KY",
+          "close": 63.9,
+          "pct": -0.47,
+          "tot1Lots": -31,
+          "tot1Yi": -0.02,
+          "tot5Lots": -136,
+          "tot5Yi": -0.09
+        },
+        {
+          "code": "2707",
+          "name": "晶華",
+          "close": 167.5,
+          "pct": -0.59,
+          "tot1Lots": -15,
+          "tot1Yi": -0.02,
+          "tot5Lots": 120,
+          "tot5Yi": 0.21
+        },
+        {
+          "code": "5706",
+          "name": "鳳凰",
+          "close": 39.35,
+          "pct": -0.38,
+          "tot1Lots": -24,
+          "tot1Yi": -0.01,
+          "tot5Lots": 16,
+          "tot5Yi": 0.01
+        }
+      ]
+    },
+    {
+      "name": "鋼鐵工業",
+      "industryCode": "10",
+      "stockCount": 47,
+      "buyCount1d": 22,
+      "sellCount1d": 19,
+      "buyCount5d": 19,
+      "sellCount5d": 25,
+      "quadrant": "bottoming",
+      "net1dYi": 0.9,
+      "net5dYi": -1.06,
+      "net20dYi": -37.55,
+      "avg5dYi": -0.21,
+      "avg20dYi": -1.88,
+      "accelYiPerDay": 1.67,
+      "abs20dYi": 136.22,
+      "breakdown1d": {
+        "foreignYi": 0.35,
+        "trustYi": 0.25,
+        "dealerYi": 0.3,
+        "totalYi": 0.9
+      },
+      "breakdown5d": {
+        "foreignYi": -16.77,
+        "trustYi": 15.18,
+        "dealerYi": 0.53,
+        "totalYi": -1.06
+      },
+      "topBuyers5d": [
+        {
+          "code": "2027",
+          "name": "大成鋼",
+          "close": 43.95,
+          "pct": -0.11,
+          "tot1Lots": 1501,
+          "tot1Yi": 0.66,
+          "tot5Lots": 1199,
+          "tot5Yi": 0.9
+        },
+        {
+          "code": "2211",
+          "name": "長榮鋼",
+          "close": 79.5,
+          "pct": 1.4,
+          "tot1Lots": 328,
+          "tot1Yi": 0.26,
+          "tot5Lots": 1034,
+          "tot5Yi": 0.81
+        },
+        {
+          "code": "9958",
+          "name": "世紀鋼",
+          "close": 53.2,
+          "pct": -2.21,
+          "tot1Lots": -342,
+          "tot1Yi": -0.18,
+          "tot5Lots": 1518,
+          "tot5Yi": 0.78
+        },
+        {
+          "code": "8415",
+          "name": "大國鋼",
+          "close": 42.5,
+          "pct": -0.23,
+          "tot1Lots": 217,
+          "tot1Yi": 0.09,
+          "tot5Lots": 1302,
+          "tot5Yi": 0.53
+        },
+        {
+          "code": "5009",
+          "name": "榮剛",
+          "close": 28.65,
+          "pct": -0.69,
+          "tot1Lots": -76,
+          "tot1Yi": -0.02,
+          "tot5Lots": 1079,
+          "tot5Yi": 0.31
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2006",
+          "name": "東和鋼鐵",
+          "close": 82,
+          "pct": -0.61,
+          "tot1Lots": -974,
+          "tot1Yi": -0.8,
+          "tot5Lots": -2360,
+          "tot5Yi": -1.93
+        },
+        {
+          "code": "2002",
+          "name": "中鋼",
+          "close": 17.25,
+          "pct": -0.58,
+          "tot1Lots": 5842,
+          "tot1Yi": 1.01,
+          "tot5Lots": -10485,
+          "tot5Yi": -1.77
+        },
+        {
+          "code": "2033",
+          "name": "佳大",
+          "close": 66.2,
+          "pct": -5.16,
+          "tot1Lots": -379,
+          "tot1Yi": -0.25,
+          "tot5Lots": -899,
+          "tot5Yi": -0.6
+        },
+        {
+          "code": "2023",
+          "name": "燁輝",
+          "close": 14,
+          "pct": 1.08,
+          "tot1Lots": 137,
+          "tot1Yi": 0.02,
+          "tot5Lots": -1108,
+          "tot5Yi": -0.15
+        },
+        {
+          "code": "2030",
+          "name": "彰源",
+          "close": 20.95,
+          "pct": -0.95,
+          "tot1Lots": -135,
+          "tot1Yi": -0.03,
+          "tot5Lots": -581,
+          "tot5Yi": -0.13
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2002",
+          "name": "中鋼",
+          "close": 17.25,
+          "pct": -0.58,
+          "tot1Lots": 5842,
+          "tot1Yi": 1.01,
+          "tot5Lots": -10485,
+          "tot5Yi": -1.77
+        },
+        {
+          "code": "2027",
+          "name": "大成鋼",
+          "close": 43.95,
+          "pct": -0.11,
+          "tot1Lots": 1501,
+          "tot1Yi": 0.66,
+          "tot5Lots": 1199,
+          "tot5Yi": 0.9
+        },
+        {
+          "code": "2211",
+          "name": "長榮鋼",
+          "close": 79.5,
+          "pct": 1.4,
+          "tot1Lots": 328,
+          "tot1Yi": 0.26,
+          "tot5Lots": 1034,
+          "tot5Yi": 0.81
+        },
+        {
+          "code": "3004",
+          "name": "豐達科",
+          "close": 124.5,
+          "pct": 1.22,
+          "tot1Lots": 70,
+          "tot1Yi": 0.09,
+          "tot5Lots": 155,
+          "tot5Yi": 0.2
+        },
+        {
+          "code": "8415",
+          "name": "大國鋼",
+          "close": 42.5,
+          "pct": -0.23,
+          "tot1Lots": 217,
+          "tot1Yi": 0.09,
+          "tot5Lots": 1302,
+          "tot5Yi": 0.53
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2006",
+          "name": "東和鋼鐵",
+          "close": 82,
+          "pct": -0.61,
+          "tot1Lots": -974,
+          "tot1Yi": -0.8,
+          "tot5Lots": -2360,
+          "tot5Yi": -1.93
+        },
+        {
+          "code": "2033",
+          "name": "佳大",
+          "close": 66.2,
+          "pct": -5.16,
+          "tot1Lots": -379,
+          "tot1Yi": -0.25,
+          "tot5Lots": -899,
+          "tot5Yi": -0.6
+        },
+        {
+          "code": "9958",
+          "name": "世紀鋼",
+          "close": 53.2,
+          "pct": -2.21,
+          "tot1Lots": -342,
+          "tot1Yi": -0.18,
+          "tot5Lots": 1518,
+          "tot5Yi": 0.78
+        },
+        {
+          "code": "2069",
+          "name": "運錩",
+          "close": 21.5,
+          "pct": -2.05,
+          "tot1Lots": -213,
+          "tot1Yi": -0.05,
+          "tot5Lots": -427,
+          "tot5Yi": -0.09
+        },
+        {
+          "code": "2030",
+          "name": "彰源",
+          "close": 20.95,
+          "pct": -0.95,
+          "tot1Lots": -135,
+          "tot1Yi": -0.03,
+          "tot5Lots": -581,
+          "tot5Yi": -0.13
+        }
+      ]
+    },
+    {
+      "name": "汽車工業",
+      "industryCode": "12",
+      "stockCount": 44,
+      "buyCount1d": 32,
+      "sellCount1d": 10,
+      "buyCount5d": 24,
+      "sellCount5d": 19,
+      "quadrant": "accelerate",
+      "net1dYi": 0.71,
+      "net5dYi": 0.97,
+      "net20dYi": 3.2,
+      "avg5dYi": 0.19,
+      "avg20dYi": 0.16,
+      "accelYiPerDay": 0.03,
+      "abs20dYi": 55.34,
+      "breakdown1d": {
+        "foreignYi": -0.12,
+        "trustYi": 0.68,
+        "dealerYi": 0.15,
+        "totalYi": 0.71
+      },
+      "breakdown5d": {
+        "foreignYi": 0.07,
+        "trustYi": 0.69,
+        "dealerYi": 0.22,
+        "totalYi": 0.97
+      },
+      "topBuyers5d": [
+        {
+          "code": "2206",
+          "name": "三陽工業",
+          "close": 62.9,
+          "pct": 0.16,
+          "tot1Lots": 220,
+          "tot1Yi": 0.14,
+          "tot5Lots": 982,
+          "tot5Yi": 0.62
+        },
+        {
+          "code": "2254",
+          "name": "巨鎧精密-創",
+          "close": 111,
+          "pct": 0.45,
+          "tot1Lots": 217,
+          "tot1Yi": 0.24,
+          "tot5Lots": 478,
+          "tot5Yi": 0.54
+        },
+        {
+          "code": "2201",
+          "name": "裕隆",
+          "close": 24.25,
+          "pct": -0.21,
+          "tot1Lots": 101,
+          "tot1Yi": 0.02,
+          "tot5Lots": 1603,
+          "tot5Yi": 0.39
+        },
+        {
+          "code": "1536",
+          "name": "和大",
+          "close": 31.8,
+          "pct": 1.44,
+          "tot1Lots": 102,
+          "tot1Yi": 0.03,
+          "tot5Lots": 735,
+          "tot5Yi": 0.22
+        },
+        {
+          "code": "6605",
+          "name": "帝寶",
+          "close": 125,
+          "pct": 1.21,
+          "tot1Lots": -21,
+          "tot1Yi": -0.03,
+          "tot5Lots": 165,
+          "tot5Yi": 0.21
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "1319",
+          "name": "東陽",
+          "close": 67.2,
+          "pct": -0.44,
+          "tot1Lots": -159,
+          "tot1Yi": -0.11,
+          "tot5Lots": -1778,
+          "tot5Yi": -1.2
+        },
+        {
+          "code": "2241",
+          "name": "艾姆勒",
+          "close": 26.35,
+          "pct": -0.38,
+          "tot1Lots": -153,
+          "tot1Yi": -0.04,
+          "tot5Lots": -373,
+          "tot5Yi": -0.1
+        },
+        {
+          "code": "1563",
+          "name": "巧新",
+          "close": 48.9,
+          "pct": -2.78,
+          "tot1Lots": -107,
+          "tot1Yi": -0.05,
+          "tot5Lots": -136,
+          "tot5Yi": -0.06
+        },
+        {
+          "code": "7736",
+          "name": "虎山",
+          "close": 69,
+          "pct": -0.72,
+          "tot1Lots": -5,
+          "tot1Yi": 0,
+          "tot5Lots": -59,
+          "tot5Yi": -0.04
+        },
+        {
+          "code": "3717",
+          "name": "聯嘉投控",
+          "close": 18.85,
+          "pct": 1.62,
+          "tot1Lots": -184,
+          "tot1Yi": -0.03,
+          "tot5Lots": -201,
+          "tot5Yi": -0.04
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2207",
+          "name": "和泰車",
+          "close": 533,
+          "pct": 0.38,
+          "tot1Lots": 61,
+          "tot1Yi": 0.33,
+          "tot5Lots": 2,
+          "tot5Yi": 0.09
+        },
+        {
+          "code": "2254",
+          "name": "巨鎧精密-創",
+          "close": 111,
+          "pct": 0.45,
+          "tot1Lots": 217,
+          "tot1Yi": 0.24,
+          "tot5Lots": 478,
+          "tot5Yi": 0.54
+        },
+        {
+          "code": "2206",
+          "name": "三陽工業",
+          "close": 62.9,
+          "pct": 0.16,
+          "tot1Lots": 220,
+          "tot1Yi": 0.14,
+          "tot5Lots": 982,
+          "tot5Yi": 0.62
+        },
+        {
+          "code": "2204",
+          "name": "中華",
+          "close": 49.45,
+          "pct": -0.4,
+          "tot1Lots": 116,
+          "tot1Yi": 0.06,
+          "tot5Lots": 8,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "4551",
+          "name": "智伸科",
+          "close": 122,
+          "pct": 0.41,
+          "tot1Lots": 47,
+          "tot1Yi": 0.06,
+          "tot5Lots": 3,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "1319",
+          "name": "東陽",
+          "close": 67.2,
+          "pct": -0.44,
+          "tot1Lots": -159,
+          "tot1Yi": -0.11,
+          "tot5Lots": -1778,
+          "tot5Yi": -1.2
+        },
+        {
+          "code": "1563",
+          "name": "巧新",
+          "close": 48.9,
+          "pct": -2.78,
+          "tot1Lots": -107,
+          "tot1Yi": -0.05,
+          "tot5Lots": -136,
+          "tot5Yi": -0.06
+        },
+        {
+          "code": "1524",
+          "name": "耿鼎",
+          "close": 24.55,
+          "pct": 4.47,
+          "tot1Lots": -192,
+          "tot1Yi": -0.05,
+          "tot5Lots": 41,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "2241",
+          "name": "艾姆勒",
+          "close": 26.35,
+          "pct": -0.38,
+          "tot1Lots": -153,
+          "tot1Yi": -0.04,
+          "tot5Lots": -373,
+          "tot5Yi": -0.1
+        },
+        {
+          "code": "6605",
+          "name": "帝寶",
+          "close": 125,
+          "pct": 1.21,
+          "tot1Lots": -21,
+          "tot1Yi": -0.03,
+          "tot5Lots": 165,
+          "tot5Yi": 0.21
+        }
+      ]
+    },
+    {
+      "name": "油電燃氣",
+      "industryCode": "23",
+      "stockCount": 11,
+      "buyCount1d": 9,
+      "sellCount1d": 1,
+      "buyCount5d": 5,
+      "sellCount5d": 6,
+      "quadrant": "receding",
+      "net1dYi": 2.1,
+      "net5dYi": -0.9,
+      "net20dYi": 9.15,
+      "avg5dYi": -0.18,
+      "avg20dYi": 0.46,
+      "accelYiPerDay": -0.64,
+      "abs20dYi": 65.45,
+      "breakdown1d": {
+        "foreignYi": 1.89,
+        "trustYi": 0.31,
+        "dealerYi": -0.11,
+        "totalYi": 2.1
+      },
+      "breakdown5d": {
+        "foreignYi": -4.51,
+        "trustYi": 3.25,
+        "dealerYi": 0.35,
+        "totalYi": -0.9
+      },
+      "topBuyers5d": [
+        {
+          "code": "9926",
+          "name": "新海",
+          "close": 49.65,
+          "pct": 0.71,
+          "tot1Lots": 18,
+          "tot1Yi": 0.01,
+          "tot5Lots": 22,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "9937",
+          "name": "全國",
+          "close": 54.4,
+          "pct": 0.93,
+          "tot1Lots": 63,
+          "tot1Yi": 0.03,
+          "tot5Lots": 13,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "6505",
+          "name": "台塑化",
+          "close": 86.3,
+          "pct": 0.47,
+          "tot1Lots": 2327,
+          "tot1Yi": 2.01,
+          "tot5Lots": -1657,
+          "tot5Yi": -0.82
+        },
+        {
+          "code": "8926",
+          "name": "台汽電",
+          "close": 44.9,
+          "pct": 0.9,
+          "tot1Lots": 43,
+          "tot1Yi": 0.02,
+          "tot5Lots": -233,
+          "tot5Yi": -0.1
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "6505",
+          "name": "台塑化",
+          "close": 86.3,
+          "pct": 0.47,
+          "tot1Lots": 2327,
+          "tot1Yi": 2.01,
+          "tot5Lots": -1657,
+          "tot5Yi": -0.82
+        },
+        {
+          "code": "9937",
+          "name": "全國",
+          "close": 54.4,
+          "pct": 0.93,
+          "tot1Lots": 63,
+          "tot1Yi": 0.03,
+          "tot5Lots": 13,
+          "tot5Yi": 0.01
+        },
+        {
+          "code": "8926",
+          "name": "台汽電",
+          "close": 44.9,
+          "pct": 0.9,
+          "tot1Lots": 43,
+          "tot1Yi": 0.02,
+          "tot5Lots": -233,
+          "tot5Yi": -0.1
+        },
+        {
+          "code": "8908",
+          "name": "欣雄",
+          "close": 39.1,
+          "pct": 0.39,
+          "tot1Lots": 25,
+          "tot1Yi": 0.01,
+          "tot5Lots": -4,
+          "tot5Yi": 0
+        },
+        {
+          "code": "9926",
+          "name": "新海",
+          "close": 49.65,
+          "pct": 0.71,
+          "tot1Lots": 18,
+          "tot1Yi": 0.01,
+          "tot5Lots": 22,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers1d": []
+    },
+    {
+      "name": "橡膠工業",
+      "industryCode": "11",
+      "stockCount": 11,
+      "buyCount1d": 4,
+      "sellCount1d": 7,
+      "buyCount5d": 2,
+      "sellCount5d": 9,
+      "quadrant": "bottoming",
+      "net1dYi": 0.84,
+      "net5dYi": -0.7,
+      "net20dYi": -10.4,
+      "avg5dYi": -0.14,
+      "avg20dYi": -0.52,
+      "accelYiPerDay": 0.38,
+      "abs20dYi": 25.77,
+      "breakdown1d": {
+        "foreignYi": -1.38,
+        "trustYi": 2.15,
+        "dealerYi": 0.07,
+        "totalYi": 0.84
+      },
+      "breakdown5d": {
+        "foreignYi": -3.66,
+        "trustYi": 2.65,
+        "dealerYi": 0.32,
+        "totalYi": -0.7
+      },
+      "topBuyers5d": [
+        {
+          "code": "2114",
+          "name": "鑫永銓",
+          "close": 88,
+          "pct": -0.11,
+          "tot1Lots": 7,
+          "tot1Yi": 0.01,
+          "tot5Lots": 22,
+          "tot5Yi": 0.02
+        },
+        {
+          "code": "2102",
+          "name": "泰豐",
+          "close": 14.15,
+          "pct": -0.35,
+          "tot1Lots": 10,
+          "tot1Yi": 0,
+          "tot5Lots": 33,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "2103",
+          "name": "台橡",
+          "close": 19.85,
+          "pct": -1.49,
+          "tot1Lots": -476,
+          "tot1Yi": -0.09,
+          "tot5Lots": -1716,
+          "tot5Yi": -0.36
+        },
+        {
+          "code": "2104",
+          "name": "國際中橡",
+          "close": 8.96,
+          "pct": -0.55,
+          "tot1Lots": -407,
+          "tot1Yi": -0.04,
+          "tot5Lots": -1443,
+          "tot5Yi": -0.13
+        },
+        {
+          "code": "2106",
+          "name": "建大",
+          "close": 13.65,
+          "pct": 0,
+          "tot1Lots": -181,
+          "tot1Yi": -0.02,
+          "tot5Lots": -570,
+          "tot5Yi": -0.08
+        },
+        {
+          "code": "2107",
+          "name": "厚生",
+          "close": 26.55,
+          "pct": -0.75,
+          "tot1Lots": -37,
+          "tot1Yi": -0.01,
+          "tot5Lots": -178,
+          "tot5Yi": -0.05
+        },
+        {
+          "code": "2108",
+          "name": "南帝",
+          "close": 24.3,
+          "pct": -0.41,
+          "tot1Lots": -55,
+          "tot1Yi": -0.01,
+          "tot5Lots": -165,
+          "tot5Yi": -0.04
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "2105",
+          "name": "正新",
+          "close": 29.35,
+          "pct": 2.98,
+          "tot1Lots": 3671,
+          "tot1Yi": 1.08,
+          "tot5Lots": -368,
+          "tot5Yi": -0.04
+        },
+        {
+          "code": "2114",
+          "name": "鑫永銓",
+          "close": 88,
+          "pct": -0.11,
+          "tot1Lots": 7,
+          "tot1Yi": 0.01,
+          "tot5Lots": 22,
+          "tot5Yi": 0.02
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "2103",
+          "name": "台橡",
+          "close": 19.85,
+          "pct": -1.49,
+          "tot1Lots": -476,
+          "tot1Yi": -0.09,
+          "tot5Lots": -1716,
+          "tot5Yi": -0.36
+        },
+        {
+          "code": "2101",
+          "name": "南港",
+          "close": 26.3,
+          "pct": -0.57,
+          "tot1Lots": -247,
+          "tot1Yi": -0.06,
+          "tot5Lots": -122,
+          "tot5Yi": -0.02
+        },
+        {
+          "code": "2104",
+          "name": "國際中橡",
+          "close": 8.96,
+          "pct": -0.55,
+          "tot1Lots": -407,
+          "tot1Yi": -0.04,
+          "tot5Lots": -1443,
+          "tot5Yi": -0.13
+        },
+        {
+          "code": "2106",
+          "name": "建大",
+          "close": 13.65,
+          "pct": 0,
+          "tot1Lots": -181,
+          "tot1Yi": -0.02,
+          "tot5Lots": -570,
+          "tot5Yi": -0.08
+        },
+        {
+          "code": "2108",
+          "name": "南帝",
+          "close": 24.3,
+          "pct": -0.41,
+          "tot1Lots": -55,
+          "tot1Yi": -0.01,
+          "tot5Lots": -165,
+          "tot5Yi": -0.04
+        }
+      ]
+    },
+    {
+      "name": "造紙工業",
+      "industryCode": "09",
+      "stockCount": 7,
+      "buyCount1d": 5,
+      "sellCount1d": 2,
+      "buyCount5d": 1,
+      "sellCount5d": 6,
+      "quadrant": "receding",
+      "net1dYi": 0.04,
+      "net5dYi": -0.65,
+      "net20dYi": -2.53,
+      "avg5dYi": -0.13,
+      "avg20dYi": -0.13,
+      "accelYiPerDay": 0,
+      "abs20dYi": 5.76,
+      "breakdown1d": {
+        "foreignYi": 0.01,
+        "trustYi": 0,
+        "dealerYi": 0.03,
+        "totalYi": 0.04
+      },
+      "breakdown5d": {
+        "foreignYi": -0.71,
+        "trustYi": 0.02,
+        "dealerYi": 0.04,
+        "totalYi": -0.65
+      },
+      "topBuyers5d": [
+        {
+          "code": "1903",
+          "name": "士紙",
+          "close": 41.6,
+          "pct": 3.61,
+          "tot1Lots": 72,
+          "tot1Yi": 0.03,
+          "tot5Lots": 44,
+          "tot5Yi": 0.02
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "1909",
+          "name": "榮成",
+          "close": 8.22,
+          "pct": 0.12,
+          "tot1Lots": -413,
+          "tot1Yi": -0.03,
+          "tot5Lots": -3297,
+          "tot5Yi": -0.27
+        },
+        {
+          "code": "1904",
+          "name": "正隆",
+          "close": 19.95,
+          "pct": 0,
+          "tot1Lots": 55,
+          "tot1Yi": 0.01,
+          "tot5Lots": -1041,
+          "tot5Yi": -0.2
+        },
+        {
+          "code": "1907",
+          "name": "永豐餘",
+          "close": 25.6,
+          "pct": 0.79,
+          "tot1Lots": 113,
+          "tot1Yi": 0.03,
+          "tot5Lots": -677,
+          "tot5Yi": -0.17
+        },
+        {
+          "code": "6790",
+          "name": "永豐實",
+          "close": 35.9,
+          "pct": 0.42,
+          "tot1Lots": -7,
+          "tot1Yi": 0,
+          "tot5Lots": -43,
+          "tot5Yi": -0.01
+        },
+        {
+          "code": "1905",
+          "name": "華紙",
+          "close": 10.1,
+          "pct": 0,
+          "tot1Lots": 44,
+          "tot1Yi": 0,
+          "tot5Lots": -176,
+          "tot5Yi": -0.01
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "1903",
+          "name": "士紙",
+          "close": 41.6,
+          "pct": 3.61,
+          "tot1Lots": 72,
+          "tot1Yi": 0.03,
+          "tot5Lots": 44,
+          "tot5Yi": 0.02
+        },
+        {
+          "code": "1907",
+          "name": "永豐餘",
+          "close": 25.6,
+          "pct": 0.79,
+          "tot1Lots": 113,
+          "tot1Yi": 0.03,
+          "tot5Lots": -677,
+          "tot5Yi": -0.17
+        },
+        {
+          "code": "1904",
+          "name": "正隆",
+          "close": 19.95,
+          "pct": 0,
+          "tot1Lots": 55,
+          "tot1Yi": 0.01,
+          "tot5Lots": -1041,
+          "tot5Yi": -0.2
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "1909",
+          "name": "榮成",
+          "close": 8.22,
+          "pct": 0.12,
+          "tot1Lots": -413,
+          "tot1Yi": -0.03,
+          "tot5Lots": -3297,
+          "tot5Yi": -0.27
+        }
+      ]
+    },
+    {
+      "name": "化學工業",
+      "industryCode": "21",
+      "stockCount": 42,
+      "buyCount1d": 20,
+      "sellCount1d": 21,
+      "buyCount5d": 17,
+      "sellCount5d": 25,
+      "quadrant": "weaken",
+      "net1dYi": -0.39,
+      "net5dYi": 0.42,
+      "net20dYi": 7.4,
+      "avg5dYi": 0.08,
+      "avg20dYi": 0.37,
+      "accelYiPerDay": -0.29,
+      "abs20dYi": 108.58,
+      "breakdown1d": {
+        "foreignYi": -0.52,
+        "trustYi": 0.03,
+        "dealerYi": 0.1,
+        "totalYi": -0.39
+      },
+      "breakdown5d": {
+        "foreignYi": -0.04,
+        "trustYi": 0.41,
+        "dealerYi": 0.05,
+        "totalYi": 0.42
+      },
+      "topBuyers5d": [
+        {
+          "code": "4722",
+          "name": "國精化",
+          "close": 94.6,
+          "pct": -1.77,
+          "tot1Lots": -3,
+          "tot1Yi": 0,
+          "tot5Lots": 1907,
+          "tot5Yi": 1.71
+        },
+        {
+          "code": "1717",
+          "name": "長興",
+          "close": 53.1,
+          "pct": -0.19,
+          "tot1Lots": 228,
+          "tot1Yi": 0.12,
+          "tot5Lots": 1247,
+          "tot5Yi": 0.64
+        },
+        {
+          "code": "4764",
+          "name": "雙鍵",
+          "close": 87.8,
+          "pct": 0.23,
+          "tot1Lots": 34,
+          "tot1Yi": 0.03,
+          "tot5Lots": 592,
+          "tot5Yi": 0.51
+        },
+        {
+          "code": "4768",
+          "name": "晶呈科技",
+          "close": 238,
+          "pct": -0.83,
+          "tot1Lots": 24,
+          "tot1Yi": 0.06,
+          "tot5Lots": 184,
+          "tot5Yi": 0.41
+        },
+        {
+          "code": "4770",
+          "name": "上品",
+          "close": 243.5,
+          "pct": -0.81,
+          "tot1Lots": 26,
+          "tot1Yi": 0.06,
+          "tot5Lots": 172,
+          "tot5Yi": 0.4
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "1718",
+          "name": "中纖",
+          "close": 7.81,
+          "pct": -2.5,
+          "tot1Lots": -1580,
+          "tot1Yi": -0.12,
+          "tot5Lots": -9574,
+          "tot5Yi": -0.77
+        },
+        {
+          "code": "4766",
+          "name": "南寶",
+          "close": 289.5,
+          "pct": 0.35,
+          "tot1Lots": 1,
+          "tot1Yi": 0,
+          "tot5Lots": -251,
+          "tot5Yi": -0.74
+        },
+        {
+          "code": "1708",
+          "name": "東鹼",
+          "close": 45,
+          "pct": -2.7,
+          "tot1Lots": -371,
+          "tot1Yi": -0.17,
+          "tot5Lots": -1659,
+          "tot5Yi": -0.73
+        },
+        {
+          "code": "1714",
+          "name": "和桐",
+          "close": 12.85,
+          "pct": -0.39,
+          "tot1Lots": 8,
+          "tot1Yi": 0,
+          "tot5Lots": -5639,
+          "tot5Yi": -0.68
+        },
+        {
+          "code": "4739",
+          "name": "康普",
+          "close": 63.5,
+          "pct": -2.46,
+          "tot1Lots": -75,
+          "tot1Yi": -0.05,
+          "tot5Lots": -487,
+          "tot5Yi": -0.32
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "1717",
+          "name": "長興",
+          "close": 53.1,
+          "pct": -0.19,
+          "tot1Lots": 228,
+          "tot1Yi": 0.12,
+          "tot5Lots": 1247,
+          "tot5Yi": 0.64
+        },
+        {
+          "code": "1722",
+          "name": "台肥",
+          "close": 38,
+          "pct": 0.13,
+          "tot1Lots": 185,
+          "tot1Yi": 0.07,
+          "tot5Lots": 1005,
+          "tot5Yi": 0.39
+        },
+        {
+          "code": "1723",
+          "name": "中碳",
+          "close": 67.8,
+          "pct": 1.65,
+          "tot1Lots": 94,
+          "tot1Yi": 0.06,
+          "tot5Lots": -194,
+          "tot5Yi": -0.12
+        },
+        {
+          "code": "4768",
+          "name": "晶呈科技",
+          "close": 238,
+          "pct": -0.83,
+          "tot1Lots": 24,
+          "tot1Yi": 0.06,
+          "tot5Lots": 184,
+          "tot5Yi": 0.41
+        },
+        {
+          "code": "4770",
+          "name": "上品",
+          "close": 243.5,
+          "pct": -0.81,
+          "tot1Lots": 26,
+          "tot1Yi": 0.06,
+          "tot5Lots": 172,
+          "tot5Yi": 0.4
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "1711",
+          "name": "永光",
+          "close": 28.65,
+          "pct": -0.52,
+          "tot1Lots": -648,
+          "tot1Yi": -0.19,
+          "tot5Lots": -772,
+          "tot5Yi": -0.21
+        },
+        {
+          "code": "1708",
+          "name": "東鹼",
+          "close": 45,
+          "pct": -2.7,
+          "tot1Lots": -371,
+          "tot1Yi": -0.17,
+          "tot5Lots": -1659,
+          "tot5Yi": -0.73
+        },
+        {
+          "code": "1718",
+          "name": "中纖",
+          "close": 7.81,
+          "pct": -2.5,
+          "tot1Lots": -1580,
+          "tot1Yi": -0.12,
+          "tot5Lots": -9574,
+          "tot5Yi": -0.77
+        },
+        {
+          "code": "1709",
+          "name": "和益",
+          "close": 37.7,
+          "pct": -4.8,
+          "tot1Lots": -317,
+          "tot1Yi": -0.12,
+          "tot5Lots": -170,
+          "tot5Yi": -0.05
+        },
+        {
+          "code": "1727",
+          "name": "中華化",
+          "close": 67.5,
+          "pct": 1.96,
+          "tot1Lots": -107,
+          "tot1Yi": -0.07,
+          "tot5Lots": -43,
+          "tot5Yi": -0.03
+        }
+      ]
+    },
+    {
+      "name": "91",
+      "industryCode": "20",
+      "stockCount": 4,
+      "buyCount1d": 1,
+      "sellCount1d": 2,
+      "buyCount5d": 3,
+      "sellCount5d": 0,
+      "quadrant": "accelerate",
+      "net1dYi": 0.04,
+      "net5dYi": 0.25,
+      "net20dYi": -0.13,
+      "avg5dYi": 0.05,
+      "avg20dYi": -0.01,
+      "accelYiPerDay": 0.06,
+      "abs20dYi": 2.65,
+      "breakdown1d": {
+        "foreignYi": 0.04,
+        "trustYi": 0,
+        "dealerYi": 0,
+        "totalYi": 0.04
+      },
+      "breakdown5d": {
+        "foreignYi": 0.25,
+        "trustYi": 0,
+        "dealerYi": 0,
+        "totalYi": 0.25
+      },
+      "topBuyers5d": [
+        {
+          "code": "9105",
+          "name": "泰金寶-DR",
+          "close": 6.21,
+          "pct": 0.16,
+          "tot1Lots": 709,
+          "tot1Yi": 0.04,
+          "tot5Lots": 3840,
+          "tot5Yi": 0.24
+        },
+        {
+          "code": "9136",
+          "name": "巨騰-DR",
+          "close": 8.96,
+          "pct": 2.05,
+          "tot1Lots": -9,
+          "tot1Yi": 0,
+          "tot5Lots": 77,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers5d": [],
+      "topBuyers1d": [
+        {
+          "code": "9105",
+          "name": "泰金寶-DR",
+          "close": 6.21,
+          "pct": 0.16,
+          "tot1Lots": 709,
+          "tot1Yi": 0.04,
+          "tot5Lots": 3840,
+          "tot5Yi": 0.24
+        }
+      ],
+      "topSellers1d": []
+    },
+    {
+      "name": "水泥工業",
+      "industryCode": "01",
+      "stockCount": 7,
+      "buyCount1d": 4,
+      "sellCount1d": 3,
+      "buyCount5d": 2,
+      "sellCount5d": 5,
+      "quadrant": "weaken",
+      "net1dYi": 1.57,
+      "net5dYi": 0.1,
+      "net20dYi": 7.02,
+      "avg5dYi": 0.02,
+      "avg20dYi": 0.35,
+      "accelYiPerDay": -0.33,
+      "abs20dYi": 38.21,
+      "breakdown1d": {
+        "foreignYi": -0.4,
+        "trustYi": 1.89,
+        "dealerYi": 0.09,
+        "totalYi": 1.57
+      },
+      "breakdown5d": {
+        "foreignYi": -2.14,
+        "trustYi": 1.92,
+        "dealerYi": 0.32,
+        "totalYi": 0.1
+      },
+      "topBuyers5d": [
+        {
+          "code": "1101",
+          "name": "台泥",
+          "close": 25.05,
+          "pct": 0.4,
+          "tot1Lots": 3937,
+          "tot1Yi": 0.99,
+          "tot5Lots": 6867,
+          "tot5Yi": 1.71
+        },
+        {
+          "code": "1108",
+          "name": "幸福",
+          "close": 10.2,
+          "pct": 2.51,
+          "tot1Lots": -71,
+          "tot1Yi": -0.01,
+          "tot5Lots": 449,
+          "tot5Yi": 0.04
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "1102",
+          "name": "亞泥",
+          "close": 33.2,
+          "pct": 0.45,
+          "tot1Lots": 1800,
+          "tot1Yi": 0.6,
+          "tot5Lots": -4649,
+          "tot5Yi": -1.51
+        },
+        {
+          "code": "1104",
+          "name": "環泥",
+          "close": 25.25,
+          "pct": -0.59,
+          "tot1Lots": 54,
+          "tot1Yi": 0.01,
+          "tot5Lots": -285,
+          "tot5Yi": -0.07
+        },
+        {
+          "code": "1103",
+          "name": "嘉泥",
+          "close": 12.4,
+          "pct": 0,
+          "tot1Lots": -140,
+          "tot1Yi": -0.02,
+          "tot5Lots": -466,
+          "tot5Yi": -0.06
+        },
+        {
+          "code": "1109",
+          "name": "信大",
+          "close": 12.4,
+          "pct": 2.48,
+          "tot1Lots": -40,
+          "tot1Yi": 0,
+          "tot5Lots": -173,
+          "tot5Yi": -0.02
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "1101",
+          "name": "台泥",
+          "close": 25.05,
+          "pct": 0.4,
+          "tot1Lots": 3937,
+          "tot1Yi": 0.99,
+          "tot5Lots": 6867,
+          "tot5Yi": 1.71
+        },
+        {
+          "code": "1102",
+          "name": "亞泥",
+          "close": 33.2,
+          "pct": 0.45,
+          "tot1Lots": 1800,
+          "tot1Yi": 0.6,
+          "tot5Lots": -4649,
+          "tot5Yi": -1.51
+        },
+        {
+          "code": "1104",
+          "name": "環泥",
+          "close": 25.25,
+          "pct": -0.59,
+          "tot1Lots": 54,
+          "tot1Yi": 0.01,
+          "tot5Lots": -285,
+          "tot5Yi": -0.07
+        },
+        {
+          "code": "1110",
+          "name": "東泥",
+          "close": 13.95,
+          "pct": 1.45,
+          "tot1Lots": 46,
+          "tot1Yi": 0.01,
+          "tot5Lots": -34,
+          "tot5Yi": 0
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "1103",
+          "name": "嘉泥",
+          "close": 12.4,
+          "pct": 0,
+          "tot1Lots": -140,
+          "tot1Yi": -0.02,
+          "tot5Lots": -466,
+          "tot5Yi": -0.06
+        },
+        {
+          "code": "1108",
+          "name": "幸福",
+          "close": 10.2,
+          "pct": 2.51,
+          "tot1Lots": -71,
+          "tot1Yi": -0.01,
+          "tot5Lots": 449,
+          "tot5Yi": 0.04
+        }
+      ]
+    },
+    {
+      "name": "居家生活",
+      "industryCode": "38",
+      "stockCount": 36,
+      "buyCount1d": 13,
+      "sellCount1d": 9,
+      "buyCount5d": 18,
+      "sellCount5d": 10,
+      "quadrant": "receding",
+      "net1dYi": -0.42,
+      "net5dYi": -0.08,
+      "net20dYi": 11.99,
+      "avg5dYi": -0.02,
+      "avg20dYi": 0.6,
+      "accelYiPerDay": -0.62,
+      "abs20dYi": 25.08,
+      "breakdown1d": {
+        "foreignYi": -0.53,
+        "trustYi": 0.08,
+        "dealerYi": 0.02,
+        "totalYi": -0.42
+      },
+      "breakdown5d": {
+        "foreignYi": -0.47,
+        "trustYi": 0.42,
+        "dealerYi": -0.03,
+        "totalYi": -0.08
+      },
+      "topBuyers5d": [
+        {
+          "code": "5904",
+          "name": "寶雅*",
+          "close": 68.7,
+          "pct": -1.29,
+          "tot1Lots": -376,
+          "tot1Yi": -0.26,
+          "tot5Lots": 470,
+          "tot5Yi": 0.31
+        },
+        {
+          "code": "9911",
+          "name": "櫻花",
+          "close": 75.4,
+          "pct": -0.53,
+          "tot1Lots": 6,
+          "tot1Yi": 0,
+          "tot5Lots": 399,
+          "tot5Yi": 0.31
+        },
+        {
+          "code": "5903",
+          "name": "全家",
+          "close": 189.5,
+          "pct": 0.53,
+          "tot1Lots": 11,
+          "tot1Yi": 0.02,
+          "tot5Lots": 80,
+          "tot5Yi": 0.15
+        },
+        {
+          "code": "6629",
+          "name": "泰金-KY",
+          "close": 100.5,
+          "pct": 3.5,
+          "tot1Lots": 30,
+          "tot1Yi": 0.03,
+          "tot5Lots": 28,
+          "tot5Yi": 0.03
+        },
+        {
+          "code": "6968",
+          "name": "萬達寵物",
+          "close": 35.5,
+          "pct": -2.34,
+          "tot1Lots": -18,
+          "tot1Yi": -0.01,
+          "tot5Lots": 15,
+          "tot5Yi": 0.01
+        }
+      ],
+      "topSellers5d": [
+        {
+          "code": "8464",
+          "name": "億豐",
+          "close": 353,
+          "pct": -0.28,
+          "tot1Lots": -55,
+          "tot1Yi": -0.19,
+          "tot5Lots": -248,
+          "tot5Yi": -0.86
+        },
+        {
+          "code": "9935",
+          "name": "慶豐富",
+          "close": 20.35,
+          "pct": 4.36,
+          "tot1Lots": -61,
+          "tot1Yi": -0.01,
+          "tot5Lots": -105,
+          "tot5Yi": -0.02
+        },
+        {
+          "code": "7867",
+          "name": "特力屋",
+          "close": 42.6,
+          "pct": -0.47,
+          "tot1Lots": 3,
+          "tot1Yi": 0,
+          "tot5Lots": -44,
+          "tot5Yi": -0.02
+        }
+      ],
+      "topBuyers1d": [
+        {
+          "code": "6629",
+          "name": "泰金-KY",
+          "close": 100.5,
+          "pct": 3.5,
+          "tot1Lots": 30,
+          "tot1Yi": 0.03,
+          "tot5Lots": 28,
+          "tot5Yi": 0.03
+        },
+        {
+          "code": "5903",
+          "name": "全家",
+          "close": 189.5,
+          "pct": 0.53,
+          "tot1Lots": 11,
+          "tot1Yi": 0.02,
+          "tot5Lots": 80,
+          "tot5Yi": 0.15
+        }
+      ],
+      "topSellers1d": [
+        {
+          "code": "5904",
+          "name": "寶雅*",
+          "close": 68.7,
+          "pct": -1.29,
+          "tot1Lots": -376,
+          "tot1Yi": -0.26,
+          "tot5Lots": 470,
+          "tot5Yi": 0.31
+        },
+        {
+          "code": "8464",
+          "name": "億豐",
+          "close": 353,
+          "pct": -0.28,
+          "tot1Lots": -55,
+          "tot1Yi": -0.19,
+          "tot5Lots": -248,
+          "tot5Yi": -0.86
+        },
+        {
+          "code": "9924",
+          "name": "福興",
+          "close": 37,
+          "pct": -1.07,
+          "tot1Lots": -46,
+          "tot1Yi": -0.02,
+          "tot5Lots": 6,
+          "tot5Yi": 0
+        },
+        {
+          "code": "9935",
+          "name": "慶豐富",
+          "close": 20.35,
+          "pct": 4.36,
+          "tot1Lots": -61,
+          "tot1Yi": -0.01,
+          "tot5Lots": -105,
+          "tot5Yi": -0.02
+        },
+        {
+          "code": "6968",
+          "name": "萬達寵物",
+          "close": 35.5,
+          "pct": -2.34,
+          "tot1Lots": -18,
+          "tot1Yi": -0.01,
+          "tot5Lots": 15,
+          "tot5Yi": 0.01
+        }
+      ]
+    },
+    {
+      "name": "農業科技業",
+      "industryCode": "33",
+      "stockCount": 4,
+      "buyCount1d": 2,
+      "sellCount1d": 0,
+      "buyCount5d": 4,
+      "sellCount5d": 0,
+      "quadrant": "accelerate",
+      "net1dYi": 0,
+      "net5dYi": 0.01,
+      "net20dYi": 0.01,
+      "avg5dYi": 0,
+      "avg20dYi": 0,
+      "accelYiPerDay": 0,
+      "abs20dYi": 0.08,
+      "breakdown1d": {
+        "foreignYi": 0,
+        "trustYi": 0,
+        "dealerYi": 0,
+        "totalYi": 0
+      },
+      "breakdown5d": {
+        "foreignYi": 0.01,
+        "trustYi": 0,
+        "dealerYi": 0,
+        "totalYi": 0.01
+      },
+      "topBuyers5d": [],
+      "topSellers5d": [],
+      "topBuyers1d": [],
+      "topSellers1d": []
+    }
+  ],
+  "topStocks": {
+    "buy1d": [
+      {
+        "code": "2317",
+        "name": "鴻海",
+        "close": 219,
+        "pct": 1.15,
+        "tot1Lots": 8915,
+        "tot1Yi": 19.52,
+        "tot5Lots": -25213,
+        "tot5Yi": -48.99,
+        "industry": "其他電子業"
+      },
+      {
+        "code": "2408",
+        "name": "南亞科",
+        "close": 308,
+        "pct": 0.65,
+        "tot1Lots": 5648,
+        "tot1Yi": 17.4,
+        "tot5Lots": 10504,
+        "tot5Yi": 32.95,
+        "industry": "半導體業"
+      },
+      {
+        "code": "3189",
+        "name": "景碩",
+        "close": 528,
+        "pct": -0.38,
+        "tot1Lots": 2451,
+        "tot1Yi": 12.94,
+        "tot5Lots": -6921,
+        "tot5Yi": -34.17,
+        "industry": "半導體業"
+      },
+      {
+        "code": "2301",
+        "name": "光寶科",
+        "close": 195.5,
+        "pct": -1.51,
+        "tot1Lots": 4685,
+        "tot1Yi": 9.16,
+        "tot5Lots": 3604,
+        "tot5Yi": 7.02,
+        "industry": "電腦及週邊設備業"
+      },
+      {
+        "code": "2313",
+        "name": "華通",
+        "close": 184.5,
+        "pct": 9.82,
+        "tot1Lots": 4702,
+        "tot1Yi": 8.67,
+        "tot5Lots": 7552,
+        "tot5Yi": 13.67,
+        "industry": "電子零組件業"
+      },
+      {
+        "code": "8299",
+        "name": "群聯",
+        "close": 1580,
+        "pct": -3.07,
+        "tot1Lots": 507,
+        "tot1Yi": 8.01,
+        "tot5Lots": 2036,
+        "tot5Yi": 30.9,
+        "industry": "半導體業"
+      },
+      {
+        "code": "6274",
+        "name": "台燿",
+        "close": 759,
+        "pct": -4.41,
+        "tot1Lots": 1035,
+        "tot1Yi": 7.85,
+        "tot5Lots": -4966,
+        "tot5Yi": -36.09,
+        "industry": "電子零組件業"
+      },
+      {
+        "code": "3105",
+        "name": "穩懋",
+        "close": 444.5,
+        "pct": 0,
+        "tot1Lots": 1633,
+        "tot1Yi": 7.26,
+        "tot5Lots": -4682,
+        "tot5Yi": -19.08,
+        "industry": "半導體業"
+      },
+      {
+        "code": "2344",
+        "name": "華邦電",
+        "close": 104,
+        "pct": 0.48,
+        "tot1Lots": 6787,
+        "tot1Yi": 7.06,
+        "tot5Lots": 9524,
+        "tot5Yi": 10.62,
+        "industry": "半導體業"
+      },
+      {
+        "code": "3653",
+        "name": "健策",
+        "close": 4885,
+        "pct": 6.54,
+        "tot1Lots": 124,
+        "tot1Yi": 6.04,
+        "tot5Lots": 184,
+        "tot5Yi": 8.73,
+        "industry": "電子零組件業"
+      }
+    ],
+    "sell1d": [
+      {
+        "code": "2330",
+        "name": "台積電",
+        "close": 2180,
+        "pct": 1.63,
+        "tot1Lots": -7206,
+        "tot1Yi": -157.09,
+        "tot5Lots": -55194,
+        "tot5Yi": -1181.79,
+        "industry": "半導體業"
+      },
+      {
+        "code": "2308",
+        "name": "台達電",
+        "close": 1125,
+        "pct": 0.45,
+        "tot1Lots": -2083,
+        "tot1Yi": -23.43,
+        "tot5Lots": -4967,
+        "tot5Yi": -56.34,
+        "industry": "電子零組件業"
+      },
+      {
+        "code": "2327",
+        "name": "國巨*",
+        "close": 344,
+        "pct": 1.33,
+        "tot1Lots": -4237,
+        "tot1Yi": -14.57,
+        "tot5Lots": 1896,
+        "tot5Yi": 6.7,
+        "industry": "電子零組件業"
+      },
+      {
+        "code": "2454",
+        "name": "聯發科",
+        "close": 3680,
+        "pct": -0.67,
+        "tot1Lots": -353,
+        "tot1Yi": -12.97,
+        "tot5Lots": -3742,
+        "tot5Yi": -136.67,
+        "industry": "半導體業"
+      },
+      {
+        "code": "3037",
+        "name": "欣興",
+        "close": 646,
+        "pct": 0.47,
+        "tot1Lots": -1778,
+        "tot1Yi": -11.49,
+        "tot5Lots": -4259,
+        "tot5Yi": -25.36,
+        "industry": "電子零組件業"
+      },
+      {
+        "code": "2059",
+        "name": "川湖",
+        "close": 7025,
+        "pct": -1.82,
+        "tot1Lots": -140,
+        "tot1Yi": -9.87,
+        "tot5Lots": -469,
+        "tot5Yi": -31.96,
+        "industry": "電子零組件業"
+      },
+      {
+        "code": "8046",
+        "name": "南電",
+        "close": 713,
+        "pct": -2.46,
+        "tot1Lots": -1367,
+        "tot1Yi": -9.74,
+        "tot5Lots": -1492,
+        "tot5Yi": -10.38,
+        "industry": "電子零組件業"
+      },
+      {
+        "code": "3661",
+        "name": "世芯-KY",
+        "close": 3595,
+        "pct": -3.75,
+        "tot1Lots": -255,
+        "tot1Yi": -9.16,
+        "tot5Lots": -245,
+        "tot5Yi": -10.03,
+        "industry": "半導體業"
+      },
+      {
+        "code": "6285",
+        "name": "啟碁",
+        "close": 201,
+        "pct": 4.15,
+        "tot1Lots": -3950,
+        "tot1Yi": -7.94,
+        "tot5Lots": -4318,
+        "tot5Yi": -7.84,
+        "industry": "通信網路業"
+      },
+      {
+        "code": "6213",
+        "name": "聯茂",
+        "close": 416,
+        "pct": -3.03,
+        "tot1Lots": -1603,
+        "tot1Yi": -6.67,
+        "tot5Lots": -3146,
+        "tot5Yi": -12.55,
+        "industry": "電子零組件業"
+      }
+    ],
+    "buy5d": [
+      {
+        "code": "2412",
+        "name": "中華電",
+        "close": 165.5,
+        "pct": -0.6,
+        "tot1Lots": -609,
+        "tot1Yi": -1.01,
+        "tot5Lots": 25761,
+        "tot5Yi": 42.47,
+        "industry": "通信網路業"
+      },
+      {
+        "code": "2408",
+        "name": "南亞科",
+        "close": 308,
+        "pct": 0.65,
+        "tot1Lots": 5648,
+        "tot1Yi": 17.4,
+        "tot5Lots": 10504,
+        "tot5Yi": 32.95,
+        "industry": "半導體業"
+      },
+      {
+        "code": "8299",
+        "name": "群聯",
+        "close": 1580,
+        "pct": -3.07,
+        "tot1Lots": 507,
+        "tot1Yi": 8.01,
+        "tot5Lots": 2036,
+        "tot5Yi": 30.9,
+        "industry": "半導體業"
+      },
+      {
+        "code": "2313",
+        "name": "華通",
+        "close": 184.5,
+        "pct": 9.82,
+        "tot1Lots": 4702,
+        "tot1Yi": 8.67,
+        "tot5Lots": 7552,
+        "tot5Yi": 13.67,
+        "industry": "電子零組件業"
+      },
+      {
+        "code": "3665",
+        "name": "貿聯-KY",
+        "close": 1680,
+        "pct": -6.15,
+        "tot1Lots": 135,
+        "tot1Yi": 2.27,
+        "tot5Lots": 688,
+        "tot5Yi": 10.9,
+        "industry": "其他電子業"
+      },
+      {
+        "code": "2344",
+        "name": "華邦電",
+        "close": 104,
+        "pct": 0.48,
+        "tot1Lots": 6787,
+        "tot1Yi": 7.06,
+        "tot5Lots": 9524,
+        "tot5Yi": 10.62,
+        "industry": "半導體業"
+      },
+      {
+        "code": "5871",
+        "name": "中租-KY",
+        "close": 99.7,
+        "pct": -1.29,
+        "tot1Lots": -3803,
+        "tot1Yi": -3.79,
+        "tot5Lots": 9685,
+        "tot5Yi": 9.88,
+        "industry": "其他"
+      },
+      {
+        "code": "3443",
+        "name": "創意",
+        "close": 5090,
+        "pct": -5.57,
+        "tot1Lots": -44,
+        "tot1Yi": -2.25,
+        "tot5Lots": 189,
+        "tot5Yi": 9.39,
+        "industry": "半導體業"
+      },
+      {
+        "code": "2379",
+        "name": "瑞昱",
+        "close": 755,
+        "pct": 3.42,
+        "tot1Lots": 641,
+        "tot1Yi": 4.84,
+        "tot5Lots": 1275,
+        "tot5Yi": 9.35,
+        "industry": "半導體業"
+      },
+      {
+        "code": "3653",
+        "name": "健策",
+        "close": 4885,
+        "pct": 6.54,
+        "tot1Lots": 124,
+        "tot1Yi": 6.04,
+        "tot5Lots": 184,
+        "tot5Yi": 8.73,
+        "industry": "電子零組件業"
+      }
+    ],
+    "sell5d": [
+      {
+        "code": "2330",
+        "name": "台積電",
+        "close": 2180,
+        "pct": 1.63,
+        "tot1Lots": -7206,
+        "tot1Yi": -157.09,
+        "tot5Lots": -55194,
+        "tot5Yi": -1181.79,
+        "industry": "半導體業"
+      },
+      {
+        "code": "2454",
+        "name": "聯發科",
+        "close": 3680,
+        "pct": -0.67,
+        "tot1Lots": -353,
+        "tot1Yi": -12.97,
+        "tot5Lots": -3742,
+        "tot5Yi": -136.67,
+        "industry": "半導體業"
+      },
+      {
+        "code": "2383",
+        "name": "台光電",
+        "close": 3605,
+        "pct": -1.5,
+        "tot1Lots": -33,
+        "tot1Yi": -1.18,
+        "tot5Lots": -2444,
+        "tot5Yi": -85.76,
+        "industry": "電子零組件業"
+      },
+      {
+        "code": "1802",
+        "name": "台玻",
+        "close": 56.4,
+        "pct": -5.53,
+        "tot1Lots": -5035,
+        "tot1Yi": -2.84,
+        "tot5Lots": -105817,
+        "tot5Yi": -62.45,
+        "industry": "玻璃陶瓷"
+      },
+      {
+        "code": "2303",
+        "name": "聯電",
+        "close": 87.5,
+        "pct": -1.46,
+        "tot1Lots": 141,
+        "tot1Yi": 0.12,
+        "tot5Lots": -67653,
+        "tot5Yi": -61.05,
+        "industry": "半導體業"
+      },
+      {
+        "code": "2308",
+        "name": "台達電",
+        "close": 1125,
+        "pct": 0.45,
+        "tot1Lots": -2083,
+        "tot1Yi": -23.43,
+        "tot5Lots": -4967,
+        "tot5Yi": -56.34,
+        "industry": "電子零組件業"
+      },
+      {
+        "code": "2317",
+        "name": "鴻海",
+        "close": 219,
+        "pct": 1.15,
+        "tot1Lots": 8915,
+        "tot1Yi": 19.52,
+        "tot5Lots": -25213,
+        "tot5Yi": -48.99,
+        "industry": "其他電子業"
+      },
+      {
+        "code": "3711",
+        "name": "日月光投控",
+        "close": 514,
+        "pct": 0.59,
+        "tot1Lots": 321,
+        "tot1Yi": 1.65,
+        "tot5Lots": -8894,
+        "tot5Yi": -45.74,
+        "industry": "半導體業"
+      },
+      {
+        "code": "6274",
+        "name": "台燿",
+        "close": 759,
+        "pct": -4.41,
+        "tot1Lots": 1035,
+        "tot1Yi": 7.85,
+        "tot5Lots": -4966,
+        "tot5Yi": -36.09,
+        "industry": "電子零組件業"
+      },
+      {
+        "code": "3189",
+        "name": "景碩",
+        "close": 528,
+        "pct": -0.38,
+        "tot1Lots": 2451,
+        "tot1Yi": 12.94,
+        "tot5Lots": -6921,
+        "tot5Yi": -34.17,
+        "industry": "半導體業"
+      }
+    ]
+  }
+}

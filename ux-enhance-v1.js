@@ -36,6 +36,7 @@
     shell.className = 'ux-shell ux-kpi-shell';
     shell.setAttribute('aria-label', '大盤位階總覽');
     shell.innerHTML = `
+      <div class="kachi-section-bar"><span>數據指標</span><i></i></div>
       <div class="ux-kpi-grid" id="uxRegimeBar">
         <div class="ux-kpi-card ux-kpi-regime neutral" id="uxKpiRegimeCard">
           <div class="ux-kpi-label">大盤位階</div>

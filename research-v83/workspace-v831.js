@@ -4,6 +4,7 @@
 const doc=root.document;if(!doc)return;
 const $=id=>doc.getElementById(id),el=(tag,cls,txt)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
 const filters=[
+ {key:'chips',label:'籌碼板塊'},
  {key:'momentum',label:'① 主升段'},
  {key:'daytrade',label:'② 明日當沖'},
  {key:'strong',label:'③ 強勢飆股'},
@@ -47,17 +48,13 @@ function positionStockActions(report=completeStock()){
  const context=$('workspaceStockActionsIdentity');if(context&&report){const value=(report.name||'股票')+'（'+String(report.code||report.stock)+'）｜行情 '+report.closeDate;if(context.textContent!==value)context.textContent=value;}
 }
 function renderSummary(){
- const card=$('workspaceStockSummary');if(!card)return;
- const report=completeStock(),a=researchStock();
+ const card=$('workspaceStockSummary');
+ const report=completeStock();
  positionStockActions(report);
- if(!report||currentTab!=='stock'){setHidden(card,true);if(!report)observedCode='';return;}
- setHidden(card,false);
+ // Inline stock full analysis replaces #workspaceStockSummary card directly on Tab 2.
+ if(card)setHidden(card,true);
+ if(!report||currentTab!=='stock'){if(!report)observedCode='';return;}
  const code=String(report.code||report.stock);
- const name=String(report.name||'股票'+code);
- $('workspaceStockName').textContent=name+'（'+code+'）';
- $('workspaceStockDate').textContent='行情基準：'+String(report.closeDate)+'｜收盤 '+(Number.isFinite(Number(report.close))?Number(report.close)+' 元':'待核對');
- $('workspaceStockRisk').textContent=riskDescription(a,report);
- $('workspaceStockHelp').textContent='已保留完整個股技術明細。點擊按鈕直接檢視既有分析內容，不會重新查詢或計算。';
  const nextCode=code+'|'+report.closeDate,newResult=observedCode!==nextCode;observedCode=nextCode;
  if(newResult&&currentTab==='stock'&&!openMode)$('stockReportActionsPanel')?.scrollIntoView({block:'start',behavior:root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth'});
 }
