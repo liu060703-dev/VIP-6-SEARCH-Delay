@@ -1,4 +1,4 @@
-/* 孫悟空STOCK 9.1LX｜籌碼板塊泡泡圖（證交所／櫃買中心盤後籌碼）＋ 個股三大法人籌碼卡 */
+/* 孫悟空STOCK 9.2LX｜籌碼板塊泡泡圖（證交所／櫃買中心盤後籌碼）＋ 個股三大法人籌碼卡 */
 (function (root) {
   'use strict';
   const doc = root.document;
@@ -16,7 +16,9 @@
     moverTab: 'buy', // 'buy' | 'sell'
     selectedSector: null,
     stockChartSeries: 'total', // 'total' | 'foreign' | 'trust' | 'dealer'
+    klineWindow: 60, // 30 | 60 | 120
     lastStockCode: '',
+    lastKlineKey: '',
   };
 
   const BUBBLE_LABEL_MAP = {
@@ -769,6 +771,357 @@
     `;
   }
 
+  function fmtUnsignedLots(v) {
+    if (!Number.isFinite(v)) return '—';
+    const r = Math.round(v);
+    return `${r.toLocaleString('zh-TW')} 張`;
+  }
+
+  function fmtSignedLots(v) {
+    if (!Number.isFinite(v)) return '—';
+    const r = Math.round(v);
+    return `${r > 0 ? '+' : ''}${r.toLocaleString('zh-TW')} 張`;
+  }
+
+  function fmtPriceNum(v) {
+    if (!Number.isFinite(v)) return '—';
+    return v >= 1000
+      ? v.toLocaleString('zh-TW', { minimumFractionDigits: 0, maximumFractionDigits: 1 })
+      : v.toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function parseStockBarsForKline(report) {
+    const raw = Array.isArray(report?.dailySeries)
+      ? report.dailySeries
+      : Array.isArray(report?.canonicalBars)
+        ? report.canonicalBars
+        : [];
+    const explicitUnit = String(report?.dailySeriesMeta?.volumeUnit ?? report?.volumeUnit ?? '').trim().toLowerCase();
+    const isLots = ['lot', 'lots', '張'].includes(explicitUnit);
+    const bars = [];
+    for (const row of raw) {
+      const o = Number(row?.open);
+      const h = Number(row?.high);
+      const l = Number(row?.low);
+      const c = Number(row?.close);
+      const rawV = Number(row?.volume);
+      if (!row?.date || ![o, h, l, c].every((n) => Number.isFinite(n) && n > 0)) continue;
+      const lots = Number.isFinite(rawV) && rawV >= 0 ? (isLots ? rawV : rawV / 1000) : 0;
+      bars.push({ date: String(row.date), open: o, high: h, low: l, close: c, lots });
+    }
+    bars.sort((a, b) => a.date.localeCompare(b.date));
+    return bars;
+  }
+
+  function computeMaSeries(bars, key, period) {
+    const out = new Array(bars.length).fill(null);
+    let sum = 0;
+    for (let i = 0; i < bars.length; i++) {
+      sum += bars[i][key];
+      if (i >= period) sum -= bars[i - period][key];
+      if (i >= period - 1) out[i] = sum / period;
+    }
+    return out;
+  }
+
+  function buildStockKlineSvg(allBars, windowSize) {
+    const count = Math.min(allBars.length, Math.max(15, Number(windowSize) || 60));
+    const startIdx = Math.max(0, allBars.length - count);
+    const bars = allBars.slice(startIdx);
+    if (bars.length < 2) {
+      return '<div class="chips-empty-row">完成日K資料不足，暫無法繪製 K 線與量能圖。</div>';
+    }
+
+    const ma5Full = computeMaSeries(allBars, 'close', 5);
+    const ma20Full = computeMaSeries(allBars, 'close', 20);
+    const ma60Full = computeMaSeries(allBars, 'close', 60);
+    const mv5Full = computeMaSeries(allBars, 'lots', 5);
+    const ma5 = ma5Full.slice(startIdx);
+    const ma20 = ma20Full.slice(startIdx);
+    const ma60 = ma60Full.slice(startIdx);
+    const mv5 = mv5Full.slice(startIdx);
+
+    const W = 960;
+    const H = 358;
+    const padL = 14;
+    const padR = 72;
+    const plotW = W - padL - padR;
+    const kTop = 14;
+    const kH = 212;
+    const kBot = kTop + kH;
+    const vTop = 246;
+    const vH = 86;
+    const vBot = vTop + vH;
+
+    const priceVals = [];
+    for (let i = 0; i < bars.length; i++) {
+      priceVals.push(bars[i].high, bars[i].low);
+      if (Number.isFinite(ma5[i])) priceVals.push(ma5[i]);
+      if (Number.isFinite(ma20[i])) priceVals.push(ma20[i]);
+      if (Number.isFinite(ma60[i])) priceVals.push(ma60[i]);
+    }
+    const rawMin = Math.min(...priceVals);
+    const rawMax = Math.max(...priceVals);
+    const span = Math.max(rawMax - rawMin, rawMax * 0.015, 0.1);
+    const pMin = rawMin - span * 0.06;
+    const pMax = rawMax + span * 0.06;
+    const maxLots = Math.max(1, ...bars.map((b) => b.lots), ...mv5.filter(Number.isFinite));
+
+    const step = plotW / bars.length;
+    const candleW = Math.max(2.2, Math.min(12, step * 0.62));
+    const cx = (i) => padL + (i + 0.5) * step;
+    const py = (p) => kTop + ((pMax - p) / (pMax - pMin)) * kH;
+    const vy = (v) => vBot - (v / maxLots) * vH;
+
+    // Horizontal price grid
+    let gridSvg = '';
+    for (let g = 0; g <= 4; g++) {
+      const y = kTop + (kH * g) / 4;
+      const val = pMax - ((pMax - pMin) * g) / 4;
+      gridSvg += `
+        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(201,162,63,0.14)" stroke-width="1" />
+        <text x="${W - padR + 8}" y="${(y + 4).toFixed(1)}" fill="#9ba4bf" font-size="11" font-weight="600">${fmtPriceNum(val)}</text>
+      `;
+    }
+
+    // Volume pane grid
+    const vMidY = vTop + vH / 2;
+    const volGridSvg = `
+      <line x1="${padL}" y1="${vTop}" x2="${W - padR}" y2="${vTop}" stroke="rgba(201,162,63,0.18)" stroke-width="1" />
+      <line x1="${padL}" y1="${vMidY.toFixed(1)}" x2="${W - padR}" y2="${vMidY.toFixed(1)}" stroke="rgba(201,162,63,0.10)" stroke-dasharray="3 4" stroke-width="1" />
+      <line x1="${padL}" y1="${vBot}" x2="${W - padR}" y2="${vBot}" stroke="rgba(201,162,63,0.22)" stroke-width="1" />
+      <text x="${W - padR + 8}" y="${vTop + 10}" fill="#9ba4bf" font-size="10.5" font-weight="600">${Math.round(maxLots).toLocaleString('zh-TW')}張</text>
+      <text x="${W - padR + 8}" y="${(vMidY + 4).toFixed(1)}" fill="#7f89a6" font-size="10">${Math.round(maxLots / 2).toLocaleString('zh-TW')}</text>
+      <text x="${padL + 2}" y="${vTop - 6}" fill="#9ba4bf" font-size="10.5" font-weight="700">成交量（張｜黃虛線 5日均量）</text>
+    `;
+
+    // Candles + volume bars
+    let candlesSvg = '';
+    let volBarsSvg = '';
+    for (let i = 0; i < bars.length; i++) {
+      const b = bars[i];
+      const prevClose = i > 0 ? bars[i - 1].close : b.open;
+      const chgPct = prevClose > 0 ? ((b.close - prevClose) / prevClose) * 100 : 0;
+      const isUp = b.close >= b.open;
+      const color = isUp ? '#e86174' : '#3ec794';
+      const x = cx(i);
+      const yH = py(b.high);
+      const yL = py(b.low);
+      const yO = py(b.open);
+      const yC = py(b.close);
+      const bodyTop = Math.min(yO, yC);
+      const bodyH = Math.max(1.6, Math.abs(yC - yO));
+      const tip = `${b.date}｜開 ${fmtPriceNum(b.open)} 高 ${fmtPriceNum(b.high)} 低 ${fmtPriceNum(b.low)} 收 ${fmtPriceNum(b.close)} (${chgPct >= 0 ? '+' : ''}${chgPct.toFixed(2)}%)｜量 ${Math.round(b.lots).toLocaleString('zh-TW')} 張`;
+
+      candlesSvg += `
+        <g>
+          <title>${esc(tip)}</title>
+          <line x1="${x.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${x.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${color}" stroke-width="1.35" />
+          <rect x="${(x - candleW / 2).toFixed(1)}" y="${bodyTop.toFixed(1)}" width="${candleW.toFixed(1)}" height="${bodyH.toFixed(1)}" rx="1" fill="${color}" />
+        </g>
+      `;
+
+      const vh = Math.max(1.5, vBot - vy(b.lots));
+      volBarsSvg += `
+        <rect x="${(x - candleW / 2).toFixed(1)}" y="${(vBot - vh).toFixed(1)}" width="${candleW.toFixed(1)}" height="${vh.toFixed(1)}" rx="1" fill="${color}" fill-opacity="0.82">
+          <title>${esc(b.date)} 成交量：${Math.round(b.lots).toLocaleString('zh-TW')} 張</title>
+        </rect>
+      `;
+    }
+
+    const buildPolyline = (series, yFn, stroke, width, dash = '') => {
+      const segments = [];
+      let pts = [];
+      for (let i = 0; i < series.length; i++) {
+        const val = series[i];
+        if (Number.isFinite(val)) {
+          pts.push(`${cx(i).toFixed(1)},${yFn(val).toFixed(1)}`);
+        } else if (pts.length) {
+          if (pts.length > 1) segments.push(pts.join(' '));
+          pts = [];
+        }
+      }
+      if (pts.length > 1) segments.push(pts.join(' '));
+      return segments
+        .map(
+          (p) =>
+            `<polyline fill="none" stroke="${stroke}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ''} stroke-linejoin="round" stroke-linecap="round" points="${p}" />`
+        )
+        .join('');
+    };
+
+    const maSvg =
+      buildPolyline(ma60, py, '#b48bff', 1.55) +
+      buildPolyline(ma20, py, '#5ba9ff', 1.65) +
+      buildPolyline(ma5, py, '#f0c762', 1.75);
+    const mv5Svg = buildPolyline(mv5, vy, '#f0c762', 1.5, '4 3');
+
+    // X-axis date ticks (up to 6 evenly spaced labels)
+    const tickCount = Math.min(6, bars.length);
+    const tickIndices = new Set([0, bars.length - 1]);
+    for (let t = 1; t < tickCount - 1; t++) {
+      tickIndices.add(Math.round((t * (bars.length - 1)) / (tickCount - 1)));
+    }
+    const ticksSvg = [...tickIndices]
+      .sort((a, b) => a - b)
+      .map((idx) => {
+        const anchor = idx === 0 ? 'start' : idx === bars.length - 1 ? 'end' : 'middle';
+        const tx = idx === 0 ? padL : idx === bars.length - 1 ? W - padR : cx(idx);
+        return `<text x="${tx.toFixed(1)}" y="${H - 6}" text-anchor="${anchor}" fill="#9ba4bf" font-size="11">${esc(bars[idx].date.slice(5))}</text>`;
+      })
+      .join('');
+
+    return `
+      <svg class="stock-kline-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="個股日K線與成交量能圖">
+        ${gridSvg}
+        ${candlesSvg}
+        ${maSvg}
+        ${volGridSvg}
+        ${volBarsSvg}
+        ${mv5Svg}
+        ${ticksSvg}
+      </svg>
+    `;
+  }
+
+  function renderStockKlineCard(report) {
+    const result = $('result');
+    const cmdCenter = $('beginnerCommandCenterV46');
+    if (!result || !cmdCenter) return;
+    const code = String(report?.code || report?.stock || '').trim();
+    if (!code) return;
+
+    const bars = parseStockBarsForKline(report);
+    const key = `${code}|${report?.closeDate || ''}|${bars.length}|${state.klineWindow}`;
+
+    let card = $('stockKlineCardV92');
+    if (!card) {
+      card = doc.createElement('section');
+      card.id = 'stockKlineCardV92';
+      card.className = 'panel stock-kline-card';
+      card.setAttribute('aria-label', '個股日K線與成交量能');
+    }
+
+    // Ensure #stockKlineCardV92 sits directly ABOVE #stockChipsCardV90 (or #stockReportActionsPanel / #beginnerCommandCenterV46)
+    const chipsCard = $('stockChipsCardV90');
+    const actionsPanel = $('stockReportActionsPanel');
+    const anchor =
+      chipsCard && chipsCard.parentElement === result
+        ? chipsCard
+        : actionsPanel && actionsPanel.parentElement === result
+          ? actionsPanel
+          : cmdCenter;
+    if (card.nextElementSibling !== anchor) {
+      anchor.before(card);
+    }
+
+    if (state.lastKlineKey === key && card.dataset.rendered === '1') return;
+    state.lastKlineKey = key;
+
+    const rawName = String(report?.name || '').trim();
+    const titleLabel = rawName && rawName !== code ? `${rawName}(${code})` : code;
+
+    if (bars.length < 2) {
+      card.innerHTML = `
+        <div class="stock-kline-head">
+          <div class="section-title">📈 日K線與成交量能｜${esc(titleLabel)}</div>
+        </div>
+        <div class="chips-empty-row">此標的暫無足夠的完成日 K 與成交量資料。</div>
+      `;
+      card.dataset.rendered = '1';
+      return;
+    }
+
+    const latest = bars[bars.length - 1];
+    const prev = bars[bars.length - 2];
+    const currLots = latest.lots;
+    const prevLots = prev.lots;
+    const dodDiffLots = currLots - prevLots;
+    const dodPct = prevLots > 0 ? (dodDiffLots / prevLots) * 100 : null;
+    const dodRatio = prevLots > 0 ? currLots / prevLots : null;
+
+    const prev5 = bars.slice(Math.max(0, bars.length - 6), bars.length - 1);
+    const avg5Lots = prev5.length ? prev5.reduce((s, b) => s + b.lots, 0) / prev5.length : prevLots;
+    const ratio5 = avg5Lots > 0 ? currLots / avg5Lots : null;
+
+    const prev20 = bars.slice(Math.max(0, bars.length - 21), bars.length - 1);
+    const avg20Lots = prev20.length ? prev20.reduce((s, b) => s + b.lots, 0) / prev20.length : avg5Lots;
+    const ratio20 = avg20Lots > 0 ? currLots / avg20Lots : null;
+
+    let volLabel = '量能持平';
+    let volTone = 'flat';
+    if (Number.isFinite(dodPct)) {
+      if (dodPct >= 20 || (dodPct >= 10 && Number.isFinite(ratio5) && ratio5 >= 1.2)) {
+        volLabel = '量能放大';
+        volTone = 'expand';
+      } else if (dodPct >= 5) {
+        volLabel = '量能增加';
+        volTone = 'expand';
+      } else if (dodPct <= -20 || (dodPct <= -10 && Number.isFinite(ratio5) && ratio5 <= 0.8)) {
+        volLabel = '量能縮減';
+        volTone = 'shrink';
+      } else if (dodPct <= -5) {
+        volLabel = '量能減少';
+        volTone = 'shrink';
+      }
+    }
+
+    const dodPctStr = Number.isFinite(dodPct) ? `${dodPct > 0 ? '+' : ''}${dodPct.toFixed(1)}%` : '—';
+    const dodRatioStr = Number.isFinite(dodRatio) ? `（昨日 ${dodRatio.toFixed(2)} 倍）` : '';
+
+    const drawKline = () => {
+      card.innerHTML = `
+        <div class="stock-kline-head">
+          <div>
+            <div class="section-title">📈 日K線與成交量能｜${esc(titleLabel)}</div>
+            <div class="stock-kline-meta">基準日 ${esc(latest.date)}｜紅漲綠跌｜<span class="kl-ma5">MA5</span>・<span class="kl-ma20">MA20</span>・<span class="kl-ma60">MA60</span>｜單位：元／張</div>
+          </div>
+          <div class="chips-seg" aria-label="K線顯示區間">
+            <button type="button" class="${state.klineWindow === 30 ? 'is-active' : ''}" data-kl-win="30">30日</button>
+            <button type="button" class="${state.klineWindow === 60 ? 'is-active' : ''}" data-kl-win="60">60日</button>
+            <button type="button" class="${state.klineWindow === 120 ? 'is-active' : ''}" data-kl-win="120">120日</button>
+          </div>
+        </div>
+        <div class="stock-kline-kpi-grid">
+          <div class="stock-kline-kpi is-dod ${volTone}">
+            <div class="k">與昨日相比量能</div>
+            <div class="v">${esc(volLabel)} <span class="kl-pct">${esc(dodPctStr)}</span></div>
+            <div class="s">較昨日 ${esc(fmtSignedLots(dodDiffLots))}${esc(dodRatioStr)}</div>
+          </div>
+          <div class="stock-kline-kpi">
+            <div class="k">今日成交量</div>
+            <div class="v">${esc(fmtUnsignedLots(currLots))}</div>
+            <div class="s">收盤 ${esc(fmtPriceNum(latest.close))} 元（${esc(latest.date)}）</div>
+          </div>
+          <div class="stock-kline-kpi">
+            <div class="k">昨日成交量</div>
+            <div class="v">${esc(fmtUnsignedLots(prevLots))}</div>
+            <div class="s">收盤 ${esc(fmtPriceNum(prev.close))} 元（${esc(prev.date)}）</div>
+          </div>
+          <div class="stock-kline-kpi">
+            <div class="k">近 5 日均量比</div>
+            <div class="v">${Number.isFinite(ratio5) ? `${ratio5.toFixed(2)}×` : '—'}</div>
+            <div class="s">5日均 ${esc(fmtUnsignedLots(avg5Lots))}${Number.isFinite(ratio20) ? `｜20日比 ${ratio20.toFixed(2)}×` : ''}</div>
+          </div>
+        </div>
+        <div class="stock-kline-chart-wrap">
+          ${buildStockKlineSvg(bars, state.klineWindow)}
+        </div>
+      `;
+      card.dataset.rendered = '1';
+      card.querySelectorAll('[data-kl-win]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextWin = Number(btn.dataset.klWin) || 60;
+          if (state.klineWindow === nextWin) return;
+          state.klineWindow = nextWin;
+          state.lastKlineKey = `${code}|${report?.closeDate || ''}|${bars.length}|${state.klineWindow}`;
+          drawKline();
+        });
+      });
+    };
+    drawKline();
+  }
+
   async function renderStockChipsCard(report) {
     const result = $('result');
     const cmdCenter = $('beginnerCommandCenterV46');
@@ -778,11 +1131,13 @@
 
     // Immediately render identity badge if cached or from report metadata
     renderStockIdentityBadge(report, state.stocksDoc?.stocks?.[code] || null);
+    renderStockKlineCard(report);
 
     if (!/^[1-9]\d{3}$/.test(code)) {
       state.lastStockCode = code;
       const existingCard = $('stockChipsCardV90');
       if (existingCard) existingCard.remove();
+      renderStockKlineCard(report);
       return;
     }
 
@@ -792,8 +1147,15 @@
       card.id = 'stockChipsCardV90';
       card.className = 'panel stock-chips-card';
       card.setAttribute('aria-label', '個股三大法人盤後籌碼');
-      cmdCenter.before(card);
+      const actionsPanel = $('stockReportActionsPanel');
+      if (actionsPanel && actionsPanel.parentElement === result) {
+        actionsPanel.before(card);
+      } else {
+        cmdCenter.before(card);
+      }
     }
+    renderStockKlineCard(report);
+    root.ShitouWorkspaceV831?.renderSummary?.();
 
     state.lastStockCode = code;
     card.innerHTML = '<div class="chips-loading">⏳ 正在讀取證交所／櫃買中心三大法人籌碼資料…</div>';
@@ -896,7 +1258,7 @@
       if (!result || result.style.display !== 'block') return;
       const report = root.shitouGetLastReportV82?.();
       const code = String(report?.code || report?.stock || '').trim();
-      if (code && (code !== state.lastStockCode || !$('stockChipsCardV90'))) {
+      if (code && (code !== state.lastStockCode || !$('stockChipsCardV90') || !$('stockKlineCardV92'))) {
         renderStockChipsCard(report);
       }
     };
@@ -929,6 +1291,7 @@
   root.ShitouChipsUiV1 = Object.freeze({
     ensureSectorBoardLoaded,
     renderStockChipsCard,
+    renderStockKlineCard,
     renderStockIdentityBadge,
     getState: () => ({ ...state }),
   });

@@ -1,5 +1,5 @@
 /* ============================================================================
- * 孫悟空STOCK 9.1LX — KACHI × GOLD (勝色金箔風格介面)
+ * 孫悟空STOCK 9.2LX — KACHI × GOLD (勝色金箔風格介面)
  * 16:9 寬螢幕桌面版 ＋ 自動偵測行動裝置專用版
  * Palette:
  *   勝色主底色 (Kachi Indigo ~75%): #12162E / #181D3B / #0D1024
@@ -255,7 +255,7 @@ html body.ui-polish-v1 .ui-release-short {
 }
 
 /* ============================================================================
- * Sticky 7-Tab Navigation Bar (.up-nav)
+ * Sticky 8-Tab Navigation Bar (.up-nav)
  * ============================================================================ */
 html body.ui-polish-v1 .up-nav {
   background: rgba(16, 20, 42, 0.90) !important;
@@ -268,8 +268,8 @@ html body.ui-polish-v1 .up-nav {
 html body.ui-polish-v1 .up-nav-links {
   padding: 10px 6px !important;
   display: grid !important;
-  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
-  gap: 10px !important;
+  grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  gap: 8px !important;
 }
 html body.ui-polish-v1 .up-nav-links a {
   display: inline-flex !important;
@@ -339,8 +339,8 @@ html body.ui-polish-v1 main.container {
 }
 .ux-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
 }
 .ux-kpi-card {
   position: relative;
@@ -348,7 +348,7 @@ html body.ui-polish-v1 main.container {
   flex-direction: column;
   justify-content: space-between;
   gap: 6px;
-  padding: 15px 18px;
+  padding: 14px 16px;
   border-radius: 13px;
   border: 1px solid rgba(201, 162, 63, 0.30);
   background: linear-gradient(165deg, rgba(28, 34, 68, 0.94), rgba(18, 22, 46, 0.96));
@@ -377,6 +377,18 @@ html body.ui-polish-v1 main.container {
   background: linear-gradient(160deg, rgba(201, 162, 63, 0.16), rgba(18, 22, 46, 0.96));
   box-shadow: 0 0 22px rgba(201, 162, 63, 0.14), inset 0 1px 0 rgba(246, 226, 161, 0.22);
 }
+.ux-kpi-card.ux-kpi-volume.expand {
+  border-color: rgba(232, 106, 122, 0.46);
+  background: linear-gradient(160deg, rgba(124, 34, 52, 0.24), rgba(18, 22, 46, 0.96));
+}
+.ux-kpi-card.ux-kpi-volume.shrink {
+  border-color: rgba(69, 196, 150, 0.44);
+  background: linear-gradient(160deg, rgba(16, 86, 66, 0.24), rgba(18, 22, 46, 0.96));
+}
+.ux-kpi-card.ux-kpi-volume.flat {
+  border-color: rgba(201, 162, 63, 0.42);
+  background: linear-gradient(160deg, rgba(96, 74, 24, 0.18), rgba(18, 22, 46, 0.96));
+}
 .ux-kpi-card.ux-kpi-guide {
   border-color: rgba(244, 241, 234, 0.36);
   background: linear-gradient(160deg, rgba(44, 52, 92, 0.65), rgba(18, 22, 46, 0.96));
@@ -388,7 +400,7 @@ html body.ui-polish-v1 main.container {
   letter-spacing: 0.05em;
 }
 .ux-kpi-value {
-  font-size: clamp(20px, 1.9vw, 26px);
+  font-size: clamp(18px, 1.65vw, 24px);
   font-weight: 800;
   line-height: 1.2;
   color: var(--washi-ink);
@@ -398,6 +410,14 @@ html body.ui-polish-v1 main.container {
 .ux-kpi-card.ux-kpi-regime.bull .ux-kpi-value { color: var(--tw-bear); }
 .ux-kpi-card.ux-kpi-regime.neutral .ux-kpi-value { color: var(--gold-light); }
 .ux-kpi-card.ux-kpi-index .ux-kpi-value { color: var(--gold-bright); }
+.ux-kpi-card.ux-kpi-volume.expand .ux-kpi-value { color: #f28492; }
+.ux-kpi-card.ux-kpi-volume.shrink .ux-kpi-value { color: #54d6a8; }
+.ux-kpi-card.ux-kpi-volume.flat .ux-kpi-value { color: var(--gold-light); }
+.ux-kpi-card.ux-kpi-volume .ux-vol-pct {
+  font-size: 0.8em;
+  font-weight: 800;
+  white-space: nowrap;
+}
 .ux-kpi-sub {
   font-size: 12.5px;
   color: var(--washi-muted);
@@ -509,8 +529,87 @@ html body.ui-polish-v1 #macdPlusScanButton:hover:not(:disabled) {
   box-shadow: 0 6px 26px rgba(232, 204, 125, 0.46) !important;
 }
 
-/* Tab 2 (個股) Search Bar & Quick Actions */
+/* Unified 4-Strategy Action Row (主升段 / 當沖標的 / 強勢飆股 / MACD+) */
+html body.ui-polish-v1 .momentum-action-row,
+html body.ui-polish-v1 .daytrade-action-row,
+html body.ui-polish-v1 .strong-stock-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  margin: 12px 0 !important;
+}
+html body.ui-polish-v1 .momentum-action-row > *,
+html body.ui-polish-v1 .daytrade-action-row > *,
+html body.ui-polish-v1 .strong-stock-actions > * {
+  flex: 0 0 auto !important;
+  width: auto !important;
+}
+html body.ui-polish-v1 #momentumScanButton,
+html body.ui-polish-v1 #dayTradeScanButton,
+html body.ui-polish-v1 #strongStockScanButton,
+html body.ui-polish-v1 #macdPlusScanButton {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-width: 122px !important;
+  min-height: 46px !important;
+  padding: 10px 26px !important;
+  font-size: 15px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+html body.ui-polish-v1 #momentumStopButton,
+html body.ui-polish-v1 #dayTradeStopButton,
+html body.ui-polish-v1 #strongStockStopButton,
+html body.ui-polish-v1 #macdPlusStopButton {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-width: 88px !important;
+  min-height: 46px !important;
+  padding: 10px 18px !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(201, 162, 63, 0.24) !important;
+  background: rgba(16, 20, 42, 0.90) !important;
+  color: var(--washi-muted) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+html body.ui-polish-v1 #momentumStopButton:disabled,
+html body.ui-polish-v1 #dayTradeStopButton:disabled,
+html body.ui-polish-v1 #strongStockStopButton:disabled,
+html body.ui-polish-v1 #macdPlusStopButton:disabled {
+  opacity: 0.56 !important;
+  cursor: not-allowed !important;
+}
+html body.ui-polish-v1 #momentumStopButton:not(:disabled),
+html body.ui-polish-v1 #dayTradeStopButton:not(:disabled),
+html body.ui-polish-v1 #strongStockStopButton:not(:disabled),
+html body.ui-polish-v1 #macdPlusStopButton:not(:disabled) {
+  border-color: rgba(232, 106, 122, 0.56) !important;
+  background: rgba(232, 106, 122, 0.16) !important;
+  color: #ffc2ca !important;
+}
+
+/* Tab 2 (個股) Search Bar & Inline Actions */
+html body.ui-polish-v1 .search-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
 html body.ui-polish-v1 #stockInput {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
   min-height: 48px !important;
   padding: 10px 18px !important;
   background: #0d1024 !important;
@@ -528,29 +627,45 @@ html body.ui-polish-v1 #stockInput:focus {
   box-shadow: 0 0 0 3px rgba(201, 162, 63, 0.22) !important;
   outline: none !important;
 }
+html body.ui-polish-v1 .search-row-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex-shrink: 0 !important;
+}
 html body.ui-polish-v1 #searchButton {
   min-height: 48px !important;
-  padding: 10px 28px !important;
+  padding: 10px 26px !important;
+  white-space: nowrap !important;
+}
+html body.ui-polish-v1 #clearInputButton,
+html body.ui-polish-v1 .quick-actions .mini-btn {
+  min-height: 48px !important;
+  padding: 10px 20px !important;
+  background: rgba(18, 22, 46, 0.82) !important;
+  border: 1px solid rgba(201, 162, 63, 0.34) !important;
+  color: var(--washi-ink) !important;
+  border-radius: 999px !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  cursor: pointer !important;
+}
+html body.ui-polish-v1 #clearInputButton:hover,
+html body.ui-polish-v1 .quick-actions .mini-btn:hover {
+  border-color: var(--gold-light) !important;
+  color: var(--gold-bright) !important;
+  background: rgba(201, 162, 63, 0.14) !important;
 }
 html body.ui-polish-v1 .quick-actions {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 10px !important;
   margin-top: 12px !important;
-}
-html body.ui-polish-v1 .quick-actions .mini-btn {
-  min-height: 40px !important;
-  background: rgba(18, 22, 46, 0.78) !important;
-  border: 1px solid rgba(201, 162, 63, 0.30) !important;
-  color: var(--washi-ink) !important;
-  border-radius: 999px !important;
-  font-size: 13.5px !important;
-  font-weight: 600 !important;
-}
-html body.ui-polish-v1 .quick-actions .mini-btn:hover {
-  border-color: var(--gold-light) !important;
-  color: var(--gold-bright) !important;
-  background: rgba(201, 162, 63, 0.12) !important;
 }
 
 /* Tab 2 Report Actions Panel */
@@ -1060,6 +1175,19 @@ html body.ui-polish-v1 :is(.help-fold, details.rule, .workspace-export-notes) {
   min-height: 16px;
   color: var(--washi-muted);
 }
+#marketOutlookNative .mo-elliott-toggle-slot {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+#marketOutlookNative .mo-elliott-toggle-slot:empty {
+  display: none;
+}
+#marketOutlookNative .mo-elliott-toggle-slot > label[data-elliott-toggle-wrap="true"] {
+  margin-top: 0 !important;
+  width: 100% !important;
+  box-shadow: inset 0 1px 0 rgba(246, 226, 161, 0.06), 0 6px 18px rgba(6, 8, 22, 0.36);
+}
 #marketOutlookNative section.controls > label[data-elliott-toggle-wrap="true"] {
   order: 99 !important;
   grid-column: 1 / -1 !important;
@@ -1076,6 +1204,7 @@ html body.ui-polish-v1 :is(.help-fold, details.rule, .workspace-export-notes) {
   font-weight: 600;
   color: var(--tw-bull);
 }
+#marketOutlookNative #simpleMarketReportStatus:empty,
 #marketOutlookNative #market-error:empty { display: none; }
 #marketOutlookNative .mo-notice {
   margin: 0;
@@ -1242,6 +1371,11 @@ body.workspace-v831:not([data-workspace-v831="stock"]) #result {
   display: none !important;
 }
 #beginnerCommandCenterV46 > details.v46-technical,
+#beginnerCommandCenterV46 > #stockStageCardV53245,
+#beginnerCommandCenterV46 > .v46-snapshot,
+#beginnerCommandCenterV46 > .v46-risk-card,
+#beginnerCommandCenterV46 .v46-level-card[data-role="current"],
+#v50StockDecision,
 #stockIndicatorShadow,
 #result > #shitoAssistantV47,
 #result > #shitoAssistantV47 ~ :not(#stockReportActionsPanel),
@@ -1255,6 +1389,121 @@ body.workspace-v831:not([data-workspace-v831="stock"]) #result {
 #stockReportActionsPanel label[data-elliott-toggle-wrap="true"],
 body.workspace-v831[data-workspace-v831="stock"] label[data-elliott-toggle-wrap="true"] {
   display: none !important;
+}
+
+/* V9.2 Consolidated Stock Command Center (Compact Key Levels, SNR & Collapsible Advanced Checks) */
+html body.ui-polish-v1 .v46-suitability-pill-v92 {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 63, 0.44);
+  background: rgba(14, 18, 38, 0.86);
+  color: var(--gold-bright);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+html body.ui-polish-v1 .v46-command-center .v46-levels {
+  padding: 16px 18px !important;
+}
+html body.ui-polish-v1 .v46-command-center .v46-level-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+html body.ui-polish-v1 .v46-command-center .v46-level-card {
+  padding: 12px 14px !important;
+  border-radius: 12px !important;
+}
+html body.ui-polish-v1 .v46-command-center .v46-level-card::before {
+  display: none !important;
+  content: none !important;
+}
+html body.ui-polish-v1 .v46-command-center .v46-level-card .k {
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+html body.ui-polish-v1 .v46-command-center .v46-level-card .v46-price {
+  font-size: 20px !important;
+  margin-top: 6px !important;
+  line-height: 1.25 !important;
+  text-align: left !important;
+}
+html body.ui-polish-v1 .v46-command-center .v46-level-card .v46-note {
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+  margin-top: 4px !important;
+  color: var(--washi-muted) !important;
+}
+html body.ui-polish-v1 #snrConfluencePanelV532 {
+  padding: 15px 18px !important;
+}
+html body.ui-polish-v1 #snrConfluencePanelV532 .snr-head-v532 .v46-note,
+html body.ui-polish-v1 #snrConfluencePanelV532 .snr-foot-v532 {
+  display: none !important;
+}
+html body.ui-polish-v1 #snrConfluencePanelV532 .snr-plain-v532 {
+  margin-top: 10px !important;
+  padding: 10px 13px !important;
+  font-size: 13px !important;
+}
+html body.ui-polish-v1 .v46-advanced-drawer-v92 {
+  margin-top: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(201, 162, 63, 0.30);
+  background: rgba(14, 18, 38, 0.88);
+  overflow: hidden;
+}
+html body.ui-polish-v1 .v46-advanced-drawer-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--washi-ink);
+  font-weight: 700;
+  font-size: 14.5px;
+}
+html body.ui-polish-v1 .v46-advanced-drawer-summary::-webkit-details-marker { display: none; }
+html body.ui-polish-v1 .v46-advanced-drawer-summary:hover {
+  background: rgba(201, 162, 63, 0.08);
+}
+html body.ui-polish-v1 .v46-adv-title {
+  color: var(--gold-bright);
+  letter-spacing: 0.02em;
+}
+html body.ui-polish-v1 .v46-adv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 63, 0.36);
+  background: rgba(201, 162, 63, 0.12);
+  color: var(--gold-bright);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+html body.ui-polish-v1 .v46-advanced-drawer-v92[open] .v46-advanced-drawer-summary {
+  border-bottom: 1px solid rgba(201, 162, 63, 0.22);
+}
+html body.ui-polish-v1 .v46-advanced-drawer-body {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+html body.ui-polish-v1 .v46-advanced-drawer-body > #waveStockCardV49,
+html body.ui-polish-v1 .v46-advanced-drawer-body > #selectionRiskCardV53247,
+html body.ui-polish-v1 .v46-advanced-drawer-body > .v46-checklist {
+  margin: 0 !important;
+}
+html body.ui-polish-v1.viewport-mobile .v46-command-center .v46-level-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
 }
 
 /* Harmonize inline #result legacy cards with Kachi × Gold */
@@ -1832,6 +2081,78 @@ html body.ui-polish-v1.viewport-mobile .stock-mkt-ind-badge {
   border-color: rgba(232, 204, 125, 0.44) !important;
 }
 
+/* Individual Stock K-Line & Volume Comparison Card (#stockKlineCardV92) */
+.stock-kline-card {
+  background: linear-gradient(175deg, rgba(26, 32, 64, 0.96), rgba(16, 20, 42, 0.98)) !important;
+  border: 1px solid rgba(201, 162, 63, 0.34) !important;
+  border-radius: 15px !important;
+  padding: 16px 18px !important;
+  margin-bottom: 14px !important;
+  color: var(--washi-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(246, 226, 161, 0.10), 0 12px 30px rgba(6, 8, 22, 0.44) !important;
+}
+.stock-kline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.stock-kline-head .section-title {
+  margin: 0 !important;
+  font-size: 16.5px !important;
+  font-weight: 700 !important;
+  color: var(--gold-bright) !important;
+}
+.stock-kline-meta {
+  font-size: 12px;
+  color: var(--washi-muted);
+  margin-top: 3px;
+}
+.stock-kline-meta .kl-ma5 { color: #f0c762; font-weight: 700; }
+.stock-kline-meta .kl-ma20 { color: #5ba9ff; font-weight: 700; }
+.stock-kline-meta .kl-ma60 { color: #b48bff; font-weight: 700; }
+.stock-kline-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.stock-kline-kpi {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: rgba(12, 15, 34, 0.88);
+  border: 1px solid rgba(201, 162, 63, 0.20);
+  font-variant-numeric: tabular-nums;
+}
+.stock-kline-kpi.is-dod.expand {
+  border-color: rgba(232, 106, 122, 0.50);
+  background: linear-gradient(155deg, rgba(132, 36, 54, 0.26), rgba(12, 15, 34, 0.94));
+}
+.stock-kline-kpi.is-dod.shrink {
+  border-color: rgba(69, 196, 150, 0.48);
+  background: linear-gradient(155deg, rgba(18, 92, 70, 0.26), rgba(12, 15, 34, 0.94));
+}
+.stock-kline-kpi.is-dod.flat {
+  border-color: rgba(232, 204, 125, 0.46);
+  background: linear-gradient(155deg, rgba(128, 96, 26, 0.20), rgba(12, 15, 34, 0.94));
+}
+.stock-kline-kpi .k { font-size: 12px; color: var(--washi-muted); font-weight: 700; }
+.stock-kline-kpi .v { font-size: 20px; font-weight: 900; margin: 4px 0 3px; line-height: 1.2; color: var(--washi-ink); }
+.stock-kline-kpi.is-dod.expand .v { color: #f68c9a; }
+.stock-kline-kpi.is-dod.shrink .v { color: #54d6a8; }
+.stock-kline-kpi.is-dod.flat .v { color: var(--gold-bright); }
+.stock-kline-kpi .kl-pct { font-size: 0.82em; font-weight: 800; white-space: nowrap; }
+.stock-kline-kpi .s { font-size: 11.5px; color: var(--washi-muted); line-height: 1.4; }
+.stock-kline-chart-wrap {
+  padding: 10px 12px 6px;
+  border-radius: 12px;
+  background: rgba(10, 13, 30, 0.94);
+  border: 1px solid rgba(201, 162, 63, 0.24);
+}
+.stock-kline-svg { display: block; width: 100%; height: auto; }
+
 /* Individual Stock Three-Institutions Card (#stockChipsCardV90) */
 .stock-chips-card {
   background: linear-gradient(175deg, rgba(26, 32, 64, 0.96), rgba(16, 20, 42, 0.98)) !important;
@@ -1919,6 +2240,346 @@ html body.ui-polish-v1.viewport-mobile .stock-mkt-ind-badge {
 .stock-chips-svg { display: block; width: 100%; height: auto; }
 
 /* ============================================================================
+ * 3B. ETF Daily Holdings & Changes Board (#etfHoldingsShortcut — Kachi x Gold)
+ * ============================================================================ */
+.etf-shortcut { margin-top: 2px; }
+.etf-board-shell { display: flex; flex-direction: column; gap: 12px; }
+
+.etf-top-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(201, 162, 63, 0.30);
+  background: linear-gradient(170deg, rgba(25, 31, 62, 0.96), rgba(15, 19, 40, 0.98));
+}
+.etf-main-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  letter-spacing: 0.03em;
+}
+.etf-main-sub {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--washi-muted);
+  line-height: 1.5;
+}
+.etf-main-sub strong { color: var(--washi-ink); }
+.etf-search-wrap { flex: 0 1 300px; min-width: 220px; }
+.etf-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 63, 0.36);
+  background: rgba(11, 14, 30, 0.90);
+  color: #ffffff;
+  font-size: 13px;
+  outline: none;
+}
+.etf-search-input:focus {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 2px rgba(201, 162, 63, 0.22);
+}
+
+.etf-kpi-rail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.etf-kpi-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 13px 10px;
+  border-radius: 13px;
+  border: 1px solid rgba(201, 162, 63, 0.24);
+  background: linear-gradient(165deg, rgba(24, 30, 60, 0.94), rgba(14, 18, 38, 0.98));
+  color: var(--washi-ink);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.etf-kpi-card:hover { transform: translateY(-1px); border-color: rgba(232, 204, 125, 0.56); }
+.etf-kpi-card.is-active {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 1px rgba(246, 226, 161, 0.35), 0 8px 22px rgba(6, 8, 22, 0.55);
+}
+.etf-kc-label { font-size: 13px; font-weight: 800; }
+.etf-kpi-card.is-new .etf-kc-label { color: #F7B277; }
+.etf-kpi-card.is-add .etf-kc-label { color: var(--tw-bull); }
+.etf-kpi-card.is-reduce .etf-kc-label { color: var(--tw-bear); }
+.etf-kpi-card.is-exit .etf-kc-label { color: #B4BEE8; }
+.etf-kc-num {
+  font-size: 26px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.etf-kc-sub { font-size: 11.5px; color: var(--washi-muted); }
+
+.etf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(201, 162, 63, 0.24);
+  background: rgba(13, 17, 36, 0.88);
+}
+.etf-tb-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.etf-select-group { flex: 1 1 auto; }
+.etf-select-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--gold-light);
+  white-space: nowrap;
+}
+.etf-select-dropdown {
+  min-width: 260px;
+  max-width: 100%;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(232, 204, 125, 0.48) !important;
+  background-color: rgba(20, 26, 54, 0.96) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 34px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  cursor: pointer;
+  outline: none;
+  box-shadow: inset 0 1px 0 rgba(246, 226, 161, 0.10) !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.etf-select-dropdown:hover,
+.etf-select-dropdown:focus {
+  border-color: var(--gold-bright) !important;
+  box-shadow: 0 0 0 2px rgba(201, 162, 63, 0.24) !important;
+}
+.etf-select-dropdown optgroup {
+  background: #10142c;
+  color: #F6E2A1;
+  font-weight: 800;
+}
+.etf-select-dropdown option {
+  background: #161c3a;
+  color: #ffffff;
+  font-weight: 600;
+}
+html body.ui-polish-v1.viewport-mobile .etf-tb-group,
+html body.ui-polish-v1.viewport-mobile .etf-select-group {
+  width: 100%;
+  min-width: 0;
+}
+html body.ui-polish-v1.viewport-mobile .etf-select-dropdown {
+  width: 100% !important;
+  min-width: 0 !important;
+  font-size: 12.5px !important;
+}
+html body.ui-polish-v1.viewport-mobile .etf-toolbar .chips-seg {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  border-radius: 12px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  box-sizing: border-box !important;
+}
+html body.ui-polish-v1.viewport-mobile .etf-toolbar .chips-seg button {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  padding: 5px 8px !important;
+  font-size: 11.5px !important;
+}
+
+.etf-detail-banner {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(232, 204, 125, 0.40);
+  background: linear-gradient(160deg, rgba(28, 35, 70, 0.96), rgba(15, 19, 40, 0.98));
+}
+.etf-db-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.etf-db-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.etf-db-title strong { font-size: 17px; color: #ffffff; }
+.etf-db-title small { font-size: 12px; color: var(--washi-muted); }
+.etf-cat-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.etf-cat-pill.is-active {
+  background: rgba(240, 154, 106, 0.20);
+  border: 1px solid rgba(240, 154, 106, 0.55);
+  color: #FDE2C8;
+}
+.etf-cat-pill.is-passive {
+  background: rgba(201, 162, 63, 0.16);
+  border: 1px solid rgba(232, 204, 125, 0.46);
+  color: #FFF2C9;
+}
+.etf-db-kpis { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--washi-muted); }
+.etf-db-kpis strong { color: var(--gold-bright); font-size: 14px; font-variant-numeric: tabular-nums; }
+.etf-inst-bar {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(201, 162, 63, 0.25);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 12.5px;
+  color: var(--washi-muted);
+}
+.etf-inst-label { color: #ffffff; font-weight: 700; }
+
+.etf-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.etf-card-panel {
+  padding: 14px 15px;
+  border-radius: 14px;
+  border: 1px solid rgba(201, 162, 63, 0.26);
+  background: linear-gradient(175deg, rgba(22, 27, 54, 0.96), rgba(14, 18, 38, 0.98));
+}
+.etf-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.etf-panel-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gold-bright);
+}
+.etf-panel-count { font-size: 12px; color: var(--washi-muted); }
+
+.etf-stock-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.3fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 9px 11px;
+  margin-bottom: 6px;
+  border-radius: 11px;
+  border: 1px solid rgba(201, 162, 63, 0.14);
+  background: rgba(11, 15, 32, 0.86);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.etf-stock-row:last-child { margin-bottom: 0; }
+.etf-stock-row:hover {
+  border-color: rgba(232, 204, 125, 0.48);
+  background: rgba(28, 35, 68, 0.92);
+}
+.etf-sr-main {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.etf-sr-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.etf-sr-title strong { font-size: 13.5px; font-weight: 800; color: #ffffff; }
+.etf-sr-tag {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(201, 162, 63, 0.30);
+  background: rgba(201, 162, 63, 0.10);
+  color: #EBD89D;
+}
+.etf-sr-sub { font-size: 11.5px; color: var(--washi-muted); }
+.etf-sr-sub em { font-style: normal; font-weight: 700; }
+
+.etf-sr-etfs { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.etf-mini-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.etf-mini-chip.is-new { background: rgba(240, 154, 106, 0.22); color: #FDE1C6; border: 1px solid rgba(240, 154, 106, 0.45); }
+.etf-mini-chip.is-add { background: rgba(232, 106, 122, 0.18); color: #F9B8C1; border: 1px solid rgba(232, 106, 122, 0.40); }
+.etf-mini-chip.is-reduce { background: rgba(69, 196, 150, 0.18); color: #9DEFD2; border: 1px solid rgba(69, 196, 150, 0.40); }
+.etf-mini-chip.is-exit { background: rgba(155, 165, 207, 0.22); color: #E2E7FB; border: 1px solid rgba(155, 165, 207, 0.45); }
+.etf-mini-more { font-size: 11px; color: var(--washi-muted); }
+
+.etf-act-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.etf-act-pill.is-new { background: rgba(240, 154, 106, 0.24); color: #FFE1C2; border: 1px solid rgba(240, 154, 106, 0.55); }
+.etf-act-pill.is-add { background: rgba(232, 106, 122, 0.20); color: #FFBDC6; border: 1px solid rgba(232, 106, 122, 0.48); }
+.etf-act-pill.is-reduce { background: rgba(69, 196, 150, 0.20); color: #A6F2D6; border: 1px solid rgba(69, 196, 150, 0.48); }
+.etf-act-pill.is-exit { background: rgba(155, 165, 207, 0.24); color: #E4E9FF; border: 1px solid rgba(155, 165, 207, 0.52); }
+.etf-act-pill.is-hold { background: rgba(148, 163, 184, 0.14); color: var(--washi-muted); border: 1px solid rgba(148, 163, 184, 0.26); }
+
+.etf-sr-nums {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.etf-sr-nums strong { font-size: 13.5px; font-weight: 800; }
+.etf-sr-nums small { font-size: 11px; opacity: 0.88; }
+.etf-empty-row { font-size: 12.5px; color: var(--washi-muted); padding: 10px 4px; }
+
+html body.ui-polish-v1.viewport-mobile .etf-overview-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+html body.ui-polish-v1.viewport-mobile .etf-kpi-rail {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+html body.ui-polish-v1.viewport-mobile .etf-stock-row {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+}
+html body.ui-polish-v1.viewport-mobile .etf-sr-etfs {
+  grid-column: 1 / -1;
+}
+
+/* ============================================================================
  * 4. Dedicated Mobile App Edition (body.viewport-mobile — Auto-Detected)
  * ============================================================================ */
 .mobile-bottom-dock,
@@ -1992,6 +2653,9 @@ html body.ui-polish-v1.viewport-mobile .ux-kpi-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 9px !important;
 }
+html body.ui-polish-v1.viewport-mobile .ux-kpi-card.ux-kpi-guide {
+  grid-column: 1 / -1 !important;
+}
 html body.ui-polish-v1.viewport-mobile .ux-kpi-card {
   padding: 12px 12px !important;
 }
@@ -2008,6 +2672,7 @@ html body.ui-polish-v1.viewport-mobile .chips-detail-cols {
   grid-template-columns: minmax(0, 1fr) !important;
 }
 html body.ui-polish-v1.viewport-mobile #marketOutlookNative .mo-price-grid,
+html body.ui-polish-v1.viewport-mobile .stock-kline-kpi-grid,
 html body.ui-polish-v1.viewport-mobile .stock-chips-grid,
 html body.ui-polish-v1.viewport-mobile .macdplus-metrics-grid,
 html body.ui-polish-v1.viewport-mobile .macdplus-summary-grid {
@@ -2026,10 +2691,20 @@ html body.ui-polish-v1.viewport-mobile .chips-qc-sub { font-size: 10px !importan
 html body.ui-polish-v1.viewport-mobile .search-row {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) !important;
-  gap: 8px !important;
+  gap: 10px !important;
 }
-html body.ui-polish-v1.viewport-mobile #searchButton { width: 100% !important; }
-html body.ui-polish-v1.viewport-mobile .quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+html body.ui-polish-v1.viewport-mobile .search-row-actions {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+html body.ui-polish-v1.viewport-mobile #searchButton,
+html body.ui-polish-v1.viewport-mobile #clearInputButton {
+  width: 100% !important;
+  min-height: 46px !important;
+  padding: 10px 14px !important;
+}
 
 /* Mobile Fixed Bottom Navigation Dock (4 items: 大盤 / 個股 / 籌碼 / 策略) */
 html body.ui-polish-v1.viewport-mobile .mobile-bottom-dock {
@@ -2111,14 +2786,30 @@ body.viewport-mobile .mobile-strategy-sheet:not([hidden]) {
   font-weight: 700;
   color: var(--gold-bright);
 }
-.mobile-sheet-close {
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  border: 1px solid rgba(201, 162, 63, 0.42);
-  background: rgba(14, 18, 38, 0.85);
-  color: var(--washi-ink);
+html body.ui-polish-v1 .mobile-sheet-close {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(232, 204, 125, 0.52) !important;
+  background: rgba(14, 18, 38, 0.92) !important;
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  flex-shrink: 0 !important;
+  box-shadow: none !important;
   cursor: pointer;
+}
+html body.ui-polish-v1 .mobile-sheet-close:hover {
+  border-color: var(--gold-bright) !important;
+  background: rgba(201, 162, 63, 0.22) !important;
 }
 .mobile-sheet-grid {
   display: grid;
@@ -2126,23 +2817,157 @@ body.viewport-mobile .mobile-strategy-sheet:not([hidden]) {
   gap: 9px;
 }
 .mobile-sheet-grid button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  padding: 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(201, 162, 63, 0.28);
-  background: rgba(14, 18, 38, 0.86);
-  color: var(--washi-ink);
-  text-align: left;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  width: 100% !important;
+  min-height: 62px !important;
+  padding: 12px !important;
+  margin: 0 !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(201, 162, 63, 0.28) !important;
+  background: rgba(14, 18, 38, 0.88) !important;
+  color: var(--washi-ink) !important;
+  text-align: left !important;
+  box-shadow: none !important;
   cursor: pointer;
 }
-.mobile-sheet-grid button strong { font-size: 13.5px; color: var(--washi-ink); }
-.mobile-sheet-grid button small { font-size: 11px; color: var(--washi-muted); }
+.mobile-sheet-grid button strong { font-size: 13.5px; color: #ffffff; }
+.mobile-sheet-grid button small { font-size: 11px; color: var(--washi-muted); line-height: 1.35; }
 .mobile-sheet-grid button.is-active {
-  border-color: var(--gold-bright);
-  background: rgba(201, 162, 63, 0.18);
+  border-color: var(--gold-bright) !important;
+  background: rgba(201, 162, 63, 0.18) !important;
+}
+
+/* Individual Stock "📖 新手看這邊" Popup Modal (#newbieGuideModalV91) */
+dialog#newbieGuideModalV91.newbie-guide-modal {
+  padding: 0;
+  border: 1px solid rgba(232, 204, 125, 0.56);
+  border-radius: 18px;
+  background: transparent;
+  width: min(760px, calc(100vw - 24px));
+  max-height: min(86vh, 820px);
+  color: #ffffff;
+  box-shadow: 0 24px 64px rgba(4, 6, 18, 0.82);
+  overflow: hidden;
+}
+dialog#newbieGuideModalV91.newbie-guide-modal::backdrop {
+  background: rgba(6, 8, 22, 0.74);
+  backdrop-filter: blur(5px);
+}
+.newbie-modal-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: min(86vh, 820px);
+  background: linear-gradient(175deg, rgba(24, 30, 62, 0.99), rgba(13, 17, 36, 0.99));
+}
+.newbie-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px;
+  border-bottom: 1px solid rgba(201, 162, 63, 0.28);
+  background: rgba(16, 20, 44, 0.95);
+}
+.newbie-modal-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  letter-spacing: 0.03em;
+}
+.newbie-modal-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--washi-muted);
+}
+html body.ui-polish-v1 .newbie-modal-close {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(232, 204, 125, 0.52) !important;
+  background: rgba(14, 18, 38, 0.92) !important;
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  flex-shrink: 0 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+html body.ui-polish-v1 .newbie-modal-close:hover {
+  border-color: var(--gold-bright) !important;
+  background: rgba(201, 162, 63, 0.22) !important;
+}
+.newbie-modal-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.newbie-modal-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 162, 63, 0.22);
+  background: rgba(11, 15, 32, 0.86);
+}
+.newbie-modal-sec-title {
+  margin: 0 0 7px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gold-light);
+  line-height: 1.4;
+}
+.newbie-modal-sec-body p {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #f4f6fb;
+  word-break: break-word;
+}
+.newbie-modal-sec-body p:last-child { margin-bottom: 0; }
+.newbie-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(201, 162, 63, 0.24);
+  background: rgba(14, 18, 38, 0.96);
+}
+html body.ui-polish-v1 .newbie-modal-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 38px !important;
+  padding: 7px 16px !important;
+  margin: 0 !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+html body.ui-polish-v1 .newbie-modal-btn.is-secondary {
+  border: 1px solid rgba(201, 162, 63, 0.44) !important;
+  background: rgba(24, 30, 62, 0.90) !important;
+  color: #ffffff !important;
+}
+html body.ui-polish-v1 .newbie-modal-btn.is-primary {
+  border: 1px solid rgba(246, 226, 161, 0.72) !important;
+  background: linear-gradient(135deg, #e8cc7d, #c9a23f) !important;
+  color: #12162e !important;
 }
 
 /* Tablet fallback media queries when in desktop mode at medium widths */
@@ -2164,6 +2989,9 @@ body.viewport-mobile .mobile-strategy-sheet:not([hidden]) {
   }
   body.viewport-desktop .ux-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.viewport-desktop .ux-kpi-card.ux-kpi-guide {
+    grid-column: 1 / -1;
   }
   body.viewport-desktop #marketOutlookNative .mo-layout {
     grid-template-columns: minmax(0, 1fr);

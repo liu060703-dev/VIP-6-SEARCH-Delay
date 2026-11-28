@@ -1,5 +1,5 @@
 /* ============================================================================
- * 孫悟空STOCK 9.1LX — KACHI × GOLD (勝色金箔風格介面) Universal Canvas Theme Engine
+ * 孫悟空STOCK 9.2LX — KACHI × GOLD (勝色金箔風格介面) Universal Canvas Theme Engine
  * Automatically harmonizes ALL generated PNG reports across the web app to the
  * exact Kachi Indigo (#12162E) + Wa-Gold (#C9A23F / #E8CC7D) + Washi (#F4F1EA)
  * design system, while preserving Taiwan stock semantics (Red Up / Green Down)

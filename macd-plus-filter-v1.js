@@ -588,7 +588,7 @@
     // Header
     ctx.fillStyle = '#E8CC7D';
     ctx.font = '700 28px "Noto Serif TC", "Noto Sans TC", "Microsoft JhengHei", serif';
-    ctx.fillText('孫悟空STOCK 9.1LX｜強化 MACD+ 獨立策略', M, 76);
+    ctx.fillText('孫悟空STOCK 9.2LX｜強化 MACD+ 獨立策略', M, 76);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 54px "Noto Serif TC", "Noto Sans TC", "Microsoft JhengHei", serif';

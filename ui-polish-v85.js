@@ -8,6 +8,7 @@ try{
   {label:'📈 大盤分析',selector:'.market-shortcut',tab:'market',fallback:'upMarket'},
   {label:'🔎 個股分析',selector:'.search-row',tab:'stock',fallback:'upSearch'},
   {label:'💰 籌碼板塊',selector:'#chipsSectorShortcut',tab:'filters',filter:'chips'},
+  {label:'🏦 ETF持股',selector:'#etfHoldingsShortcut',tab:'filters',filter:'etf'},
   {label:'🚀 主升段',selector:'.momentum-shortcut',tab:'filters',filter:'momentum',fallback:'upMomentum'},
   {label:'⚡ 當沖標的',selector:'.daytrade-shortcut',tab:'filters',filter:'daytrade',fallback:'upDaytrade'},
   {label:'🔥 強勢飆股',selector:'#strongStockShortcut',tab:'filters',filter:'strong'},

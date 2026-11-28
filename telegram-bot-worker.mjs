@@ -226,7 +226,7 @@ export function pickScreenCandidates(snapshot, mode = "momentum", limit = 5) {
 
 export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
   const text = [
-    "🐒 <b>孫悟空STOCK 9.1LX｜台股查股與盤後推播機器人</b>",
+    "🐒 <b>孫悟空STOCK 9.2LX｜台股查股與盤後推播機器人</b>",
     "<i>從🪨石頭少爺Agent蹦出來的</i>",
     "",
     "直接傳送指令或股票代號／名稱即可查詢：",

@@ -98,6 +98,6 @@ test('index.html wires chipsSectorShortcut, stockMarketIndustryBadgeV91, chips-s
   assert.ok(html.includes('id="chipsBubbleChartHost"'));
   assert.ok(html.includes('id="chipsSectorSidebar"'));
   assert.ok(html.includes('./chips-sector-ui-v1.js'));
-  const skipCount = (html.match(/#chipsSectorShortcut,#stockChipsCardV90,#stockMarketIndustryBadgeV91/g) || []).length;
-  assert.equal(skipCount, 3, 'all 3 plain-language DOM walkers must skip chips & stock identity badge');
+  const skipCount = (html.match(/#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91/g) || []).length;
+  assert.equal(skipCount, 3, 'all 3 plain-language DOM walkers must skip chips, etf, kline & stock identity badge');
 });

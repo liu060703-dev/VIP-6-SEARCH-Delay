@@ -27,6 +27,54 @@
     return p > 0 ? 'ux-up' : p < 0 ? 'ux-down' : '';
   }
 
+  function formatVolumeShares(v) {
+    if (!Number.isFinite(v) || v <= 0) return '—';
+    if (v >= 1e8) return `${(v / 1e8).toFixed(2)} 億股`;
+    if (v >= 1e4) return `${(v / 1e4).toFixed(0)} 萬股`;
+    return `${Math.round(v).toLocaleString('zh-TW')} 股`;
+  }
+
+  function evaluateMarketVolume(taiexDoc) {
+    const series = Array.isArray(taiexDoc?.dailySeries) ? taiexDoc.dailySeries : [];
+    const valid = series.filter((b) => b && Number.isFinite(Number(b.volume)) && Number(b.volume) > 0);
+    if (valid.length < 2) return null;
+    const latest = valid[valid.length - 1];
+    const prev = valid[valid.length - 2];
+    const currVol = Number(latest.volume);
+    const prevVol = Number(prev.volume);
+    const dodPct = ((currVol - prevVol) / prevVol) * 100;
+    const prevWindow = valid.slice(Math.max(0, valid.length - 6), valid.length - 1);
+    const avg5 = prevWindow.length ? prevWindow.reduce((sum, b) => sum + Number(b.volume), 0) / prevWindow.length : prevVol;
+    const ratio5 = avg5 > 0 ? currVol / avg5 : null;
+
+    let label = '量能持平';
+    let tone = 'flat';
+    if (dodPct >= 15 || (dodPct >= 8 && Number.isFinite(ratio5) && ratio5 >= 1.15)) {
+      label = '量能放大';
+      tone = 'expand';
+    } else if (dodPct >= 5) {
+      label = '量能微增';
+      tone = 'expand';
+    } else if (dodPct <= -15 || (dodPct <= -8 && Number.isFinite(ratio5) && ratio5 <= 0.85)) {
+      label = '量能縮減';
+      tone = 'shrink';
+    } else if (dodPct <= -5) {
+      label = '量能微縮';
+      tone = 'shrink';
+    }
+
+    return {
+      date: latest.date || taiexDoc?.closeDate || '',
+      currVol,
+      prevVol,
+      dodPct,
+      avg5,
+      ratio5,
+      label,
+      tone,
+    };
+  }
+
   function buildRegimeCard() {
     const main = document.querySelector('main.container');
     if (!main || document.getElementById('uxCommandBar')) return;
@@ -47,6 +95,11 @@
           <div class="ux-kpi-label">加權指數</div>
           <div class="ux-kpi-value" id="uxKpiTaiex">—</div>
           <div class="ux-kpi-sub" id="uxKpiDate">行情基準 —</div>
+        </div>
+        <div class="ux-kpi-card ux-kpi-volume flat" id="uxKpiVolumeCard">
+          <div class="ux-kpi-label">大盤交易量能</div>
+          <div class="ux-kpi-value" id="uxKpiVolumeBadge">—</div>
+          <div class="ux-kpi-sub" id="uxKpiVolumeSub">日成交量比對 —</div>
         </div>
         <div class="ux-kpi-card ux-kpi-breadth" id="uxKpiBreadthCard">
           <div class="ux-kpi-label">上漲 / 下跌家數</div>
@@ -77,6 +130,9 @@
     const medianEl = document.getElementById('uxRegimeMedian');
     const taiexEl = document.getElementById('uxKpiTaiex');
     const dateEl = document.getElementById('uxKpiDate');
+    const volCard = document.getElementById('uxKpiVolumeCard');
+    const volBadge = document.getElementById('uxKpiVolumeBadge');
+    const volSub = document.getElementById('uxKpiVolumeSub');
     const upBar = document.getElementById('uxBreadthUpBar');
     const downBar = document.getElementById('uxBreadthDownBar');
     const stats = document.getElementById('uxRegimeStats');
@@ -94,6 +150,17 @@
     }
     if (dateEl) {
       dateEl.textContent = `行情日期 ${r.taiexDate || r.snapshotDate || '—'}`;
+    }
+    const vol = evaluateMarketVolume(state.taiexDoc);
+    if (vol && volCard && volBadge && volSub) {
+      volCard.className = `ux-kpi-card ux-kpi-volume ${vol.tone}`;
+      const sign = vol.dodPct > 0 ? '+' : '';
+      volBadge.innerHTML = `${esc(vol.label)} <span class="ux-vol-pct">${sign}${vol.dodPct.toFixed(1)}%</span>`;
+      const ratioTxt = Number.isFinite(vol.ratio5) ? `｜5日均 ${vol.ratio5.toFixed(2)}×` : '';
+      volSub.textContent = `${formatVolumeShares(vol.currVol)}${ratioTxt}`;
+    } else if (volBadge && volSub) {
+      volBadge.textContent = '資料不足';
+      volSub.textContent = '尚未取得完整日成交量';
     }
     const adv = Number(r.advancers) || 0;
     const dec = Number(r.decliners) || 0;

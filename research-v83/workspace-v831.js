@@ -5,6 +5,7 @@ const doc=root.document;if(!doc)return;
 const $=id=>doc.getElementById(id),el=(tag,cls,txt)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
 const filters=[
  {key:'chips',label:'籌碼板塊'},
+ {key:'etf',label:'ETF持股'},
  {key:'momentum',label:'① 主升段'},
  {key:'daytrade',label:'② 明日當沖'},
  {key:'strong',label:'③ 強勢飆股'},
@@ -42,21 +43,94 @@ function riskDescription(a,report){
 // Reparent the original actions, keeping button IDs, handlers and export state.
 function positionStockActions(report=completeStock()){
  const panel=$('stockReportActionsPanel'),slot=$('workspaceStockActionsSlot'),result=$('result');if(!panel||!slot||!result)return;
- if(openMode){if(panel.parentElement!==result||result.firstElementChild!==panel)result.prepend(panel);}
- else if(panel.parentElement!==slot)slot.append(panel);
+ if(openMode){
+  if(panel.parentElement!==result||result.firstElementChild!==panel)result.prepend(panel);
+ }else{
+  const chipsCard=$('stockChipsCardV90'),cmdCenter=$('beginnerCommandCenterV46');
+  if(chipsCard&&chipsCard.parentElement===result){
+   if(chipsCard.nextElementSibling!==panel)chipsCard.after(panel);
+  }else if(cmdCenter&&cmdCenter.parentElement===result){
+   if(panel.nextElementSibling!==cmdCenter)cmdCenter.before(panel);
+  }else if(panel.parentElement!==slot){
+   slot.append(panel);
+  }
+ }
  setHidden(panel,!report||currentTab!=='stock');
  const context=$('workspaceStockActionsIdentity');if(context&&report){const value=(report.name||'股票')+'（'+String(report.code||report.stock)+'）｜行情 '+report.closeDate;if(context.textContent!==value)context.textContent=value;}
+}
+// V9.2: Consolidate redundant cards under #beginnerCommandCenterV46 into a compact flow + collapsible drawer.
+let consolidateQueued=false;
+function consolidateBeginnerCardsV92(report=completeStock()){
+ const cmd=$('beginnerCommandCenterV46');if(!cmd)return;
+ let drawer=$('v46AdvancedDrawerV92');
+ let body=$('v46AdvancedDrawerBodyV92');
+ if(!drawer){
+  drawer=doc.createElement('details');
+  drawer.id='v46AdvancedDrawerV92';
+  drawer.className='v46-advanced-drawer-v92';
+  const summary=doc.createElement('summary');
+  summary.className='v46-advanced-drawer-summary';
+  summary.innerHTML='<span class="v46-adv-title">🔎 進階技術檢核｜進場六問・追高風險・量價三線</span><span id="v46AdvancedBadgeV92" class="v46-adv-badge">點此展開</span>';
+  body=doc.createElement('div');
+  body.id='v46AdvancedDrawerBodyV92';
+  body.className='v46-advanced-drawer-body';
+  drawer.append(summary,body);
+  const snr=$('snrConfluencePanelV532');
+  if(snr&&snr.parentElement===cmd)snr.after(drawer);
+  else cmd.append(drawer);
+ }
+ if(body){
+  const checklist=cmd.querySelector(':scope > .v46-checklist');
+  const riskCard=$('selectionRiskCardV53247');
+  const waveCard=$('waveStockCardV49');
+  for(const node of [checklist,riskCard,waveCard]){
+   if(node&&node.parentElement!==body)body.append(node);
+  }
+ }
+ const badge=$('v46AdvancedBadgeV92');
+ const checkRes=$('v46ChecklistResult');
+ if(badge){
+  const txt=String(checkRes?.textContent||'').trim();
+  const nextBadge=txt&&txt!=='尚未檢查'?`${txt}｜展開明細`:'點此展開';
+  if(badge.textContent!==nextBadge)badge.textContent=nextBadge;
+ }
+ // Surface V50 opening suitability score compactly in #v46Hero state row so #v50StockDecision can stay hidden.
+ const stateRow=cmd.querySelector('#v46Hero .v46-state-row');
+ if(stateRow){
+  let pill=$('v46SuitabilityPillV92');
+  const dec=report&&root.ShitouV50UI?.beginnerDecision?root.ShitouV50UI.beginnerDecision(report):null;
+  const score=Number(dec?.suitabilityScore);
+  if(Number.isFinite(score)){
+   if(!pill){
+    pill=el('span','v46-suitability-pill-v92');
+    pill.id='v46SuitabilityPillV92';
+    stateRow.append(pill);
+   }
+   const label=`明日開盤適合度 ${Math.round(score)}/100`;
+   if(pill.textContent!==label)pill.textContent=label;
+   pill.title='盤後條件完整度評分（非勝率或上漲機率）';
+   pill.hidden=false;
+  }else if(pill){
+   pill.hidden=true;
+  }
+ }
+}
+function queueConsolidateV92(){
+ if(consolidateQueued)return;
+ consolidateQueued=true;
+ queueMicrotask(()=>{consolidateQueued=false;consolidateBeginnerCardsV92();});
 }
 function renderSummary(){
  const card=$('workspaceStockSummary');
  const report=completeStock();
  positionStockActions(report);
+ consolidateBeginnerCardsV92(report);
  // Inline stock full analysis replaces #workspaceStockSummary card directly on Tab 2.
  if(card)setHidden(card,true);
  if(!report||currentTab!=='stock'){if(!report)observedCode='';return;}
  const code=String(report.code||report.stock);
  const nextCode=code+'|'+report.closeDate,newResult=observedCode!==nextCode;observedCode=nextCode;
- if(newResult&&currentTab==='stock'&&!openMode)$('stockReportActionsPanel')?.scrollIntoView({block:'start',behavior:root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth'});
+ if(newResult&&currentTab==='stock'&&!openMode)($('result')||$('stockReportActionsPanel'))?.scrollIntoView({block:'start',behavior:root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth'});
 }
 function closeReport(){
  if(!openMode)return;
@@ -123,8 +197,12 @@ function build(){
  if(result){
   new MutationObserver(()=>renderSummary()).observe(result,{attributes:true,attributeFilter:['style'],childList:true});
  }
+ const cmdCenter=$('beginnerCommandCenterV46');
+ if(cmdCenter){
+  new MutationObserver(()=>queueConsolidateV92()).observe(cmdCenter,{childList:true});
+ }
  const search=$('searchButton'),input=$('stockInput');
- function onSearchStart(){closeReport();select('stock');setHidden(card,true);setHidden($('stockReportActionsPanel'),true);observedCode='';}
+ function onSearchStart(){closeReport();select('stock');setHidden(card,true);setHidden($('stockReportActionsPanel'),true);const adv=$('v46AdvancedDrawerV92');if(adv)adv.open=false;observedCode='';}
  search?.addEventListener('click',onSearchStart,true);
  if(search)new MutationObserver(()=>renderSummary()).observe(search,{attributes:true,attributeFilter:['disabled']});
  input?.addEventListener('keydown',e=>{if(e.key==='Enter')onSearchStart();},true);

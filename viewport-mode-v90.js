@@ -1,4 +1,4 @@
-/* 孫悟空STOCK 9.1LX｜16:9 桌面版 ＆ 行動版自動偵測切換引擎 */
+/* 孫悟空STOCK 9.2LX｜16:9 桌面版 ＆ 行動版自動偵測切換引擎 */
 (function (root) {
   'use strict';
   const doc = root.document;
@@ -91,22 +91,29 @@
     updateToggleButton(resolveMode());
   }
 
-  function closeStrategySheet() {
-    const sheet = doc.getElementById('mobileStrategySheetV90');
+  function closeAllSheets() {
+    const stratSheet = doc.getElementById('mobileStrategySheetV90');
+    const chipsSheet = doc.getElementById('mobileChipsSheetV90');
     const backdrop = doc.getElementById('mobileSheetBackdropV90');
-    if (sheet) sheet.hidden = true;
+    if (stratSheet) stratSheet.hidden = true;
+    if (chipsSheet) chipsSheet.hidden = true;
     if (backdrop) backdrop.hidden = true;
   }
 
-  function openStrategySheet() {
-    const sheet = doc.getElementById('mobileStrategySheetV90');
+  function toggleSheet(sheetId) {
+    const target = doc.getElementById(sheetId);
     const backdrop = doc.getElementById('mobileSheetBackdropV90');
-    if (sheet) sheet.hidden = false;
-    if (backdrop) backdrop.hidden = false;
+    if (!target) return;
+    const wasHidden = target.hidden;
+    closeAllSheets();
+    if (wasHidden) {
+      target.hidden = false;
+      if (backdrop) backdrop.hidden = false;
+    }
   }
 
   function selectTab(tab, filter) {
-    closeStrategySheet();
+    closeAllSheets();
     root.ShitouWorkspaceV831?.select?.(tab, filter);
     root.scrollTo?.({ top: 0, behavior: 'smooth' });
     syncMobileDockActive();
@@ -117,6 +124,7 @@
     if (!dock) return;
     const tab = doc.body?.dataset?.workspaceV831 || 'market';
     const filter = doc.body?.dataset?.workspaceFilterV831 || '';
+    const isChipsGroup = tab === 'filters' && ['chips', 'etf'].includes(filter);
     const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'macdplus'].includes(filter);
 
     dock.querySelectorAll('[data-mdock]').forEach((btn) => {
@@ -124,14 +132,15 @@
       let active = false;
       if (k === 'market') active = tab === 'market';
       else if (k === 'stock') active = tab === 'stock';
-      else if (k === 'chips') active = tab === 'filters' && filter === 'chips';
+      else if (k === 'chips') active = isChipsGroup;
       else if (k === 'strategies') active = isStrategyGroup;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-current', active ? 'page' : 'false');
     });
 
-    const sheet = doc.getElementById('mobileStrategySheetV90');
-    if (sheet) {
+    for (const id of ['mobileChipsSheetV90', 'mobileStrategySheetV90']) {
+      const sheet = doc.getElementById(id);
+      if (!sheet) continue;
       sheet.querySelectorAll('[data-msheet-filter]').forEach((btn) => {
         btn.classList.toggle('is-active', tab === 'filters' && filter === btn.dataset.msheetFilter);
       });
@@ -145,7 +154,28 @@
     backdrop.id = 'mobileSheetBackdropV90';
     backdrop.className = 'mobile-sheet-backdrop';
     backdrop.hidden = true;
-    backdrop.addEventListener('click', closeStrategySheet);
+    backdrop.addEventListener('click', closeAllSheets);
+
+    const chipsSheet = doc.createElement('div');
+    chipsSheet.id = 'mobileChipsSheetV90';
+    chipsSheet.className = 'mobile-strategy-sheet';
+    chipsSheet.hidden = true;
+    chipsSheet.setAttribute('role', 'dialog');
+    chipsSheet.setAttribute('aria-label', '籌碼與ETF功能切換');
+    chipsSheet.innerHTML = `
+      <div class="mobile-sheet-head">
+        <span>籌碼與 ETF 功能</span>
+        <button type="button" class="mobile-sheet-close" aria-label="關閉">✕</button>
+      </div>
+      <div class="mobile-sheet-grid">
+        <button type="button" data-msheet-filter="chips"><strong>💰 籌碼板塊</strong><small>三大法人板塊泡泡圖</small></button>
+        <button type="button" data-msheet-filter="etf"><strong>🏦 ETF持股</strong><small>ETF每日新買/加減碼/出清</small></button>
+      </div>
+    `;
+    chipsSheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeAllSheets);
+    chipsSheet.querySelectorAll('[data-msheet-filter]').forEach((b) => {
+      b.addEventListener('click', () => selectTab('filters', b.dataset.msheetFilter));
+    });
 
     const sheet = doc.createElement('div');
     sheet.id = 'mobileStrategySheetV90';
@@ -165,7 +195,7 @@
         <button type="button" data-msheet-filter="macdplus"><strong>📊 MACD+</strong><small>強化 MACD+黃金交叉</small></button>
       </div>
     `;
-    sheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeStrategySheet);
+    sheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeAllSheets);
     sheet.querySelectorAll('[data-msheet-filter]').forEach((b) => {
       b.addEventListener('click', () => selectTab('filters', b.dataset.msheetFilter));
     });
@@ -183,13 +213,10 @@
 
     dock.querySelector('[data-mdock="market"]')?.addEventListener('click', () => selectTab('market'));
     dock.querySelector('[data-mdock="stock"]')?.addEventListener('click', () => selectTab('stock'));
-    dock.querySelector('[data-mdock="chips"]')?.addEventListener('click', () => selectTab('filters', 'chips'));
-    dock.querySelector('[data-mdock="strategies"]')?.addEventListener('click', () => {
-      if (sheet.hidden) openStrategySheet();
-      else closeStrategySheet();
-    });
+    dock.querySelector('[data-mdock="chips"]')?.addEventListener('click', () => toggleSheet('mobileChipsSheetV90'));
+    dock.querySelector('[data-mdock="strategies"]')?.addEventListener('click', () => toggleSheet('mobileStrategySheetV90'));
 
-    doc.body.append(backdrop, sheet, dock);
+    doc.body.append(backdrop, chipsSheet, sheet, dock);
     syncMobileDockActive();
   }
 
