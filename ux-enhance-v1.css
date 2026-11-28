@@ -349,9 +349,12 @@ html body.ui-polish-v1 main.container {
   }
 }
 
-/* Slim Amber V50 Banner */
-html body.ui-polish-v1 .v50-alert,
+/* Hide legacy V50 banner completely */
+html body.ui-polish-v1 .r45-candidate-banner,
 #v50ResearchBanner {
+  display: none !important;
+}
+html body.ui-polish-v1 .v50-alert {
   padding: 10px 14px !important;
   margin-bottom: 14px !important;
   border-radius: 10px !important;

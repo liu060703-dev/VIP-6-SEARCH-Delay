@@ -1291,12 +1291,12 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 </div>
 
     <div class="daytrade-shortcut">
-      <div class="section-title ui-inline-4">⚡ 明日當沖盤前適配（已檢查突破警訊）</div>
+      <div class="section-title ui-inline-4">⚡ 明日當沖盤前適配</div>
 <p class="ui-strategy-summary">挑選下一交易日的觀察股，開盤後仍要確認。</p>
 
       <input type="hidden" id="dayTradeDeepLimit" value="all">
       <div class="daytrade-action-row">
-        <button id="dayTradeScanButton" class="btn daytrade-btn" type="button" title="交易日建議 17:35～18:00 查詢；報告的市場日期與個股日期必須一致" onclick="runDayTradeScanV1()">⚡ 明日當沖盤前適配（已檢查突破警訊）</button>
+        <button id="dayTradeScanButton" class="btn daytrade-btn" type="button" title="交易日建議 17:35～18:00 查詢；報告的市場日期與個股日期必須一致" onclick="runDayTradeScanV1()">⚡ 明日當沖盤前適配</button>
         <button id="dayTradeStopButton" class="momentum-stop-btn" type="button" onclick="stopDayTradeScanV1()">■ 停止掃描</button>
       </div>
 
@@ -1338,7 +1338,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 </div>
 
     <div class="macdplus-shortcut" id="macdPlusShortcut">
-      <div class="section-title">📊 強化 MACD+（獨立短線策略）</div>
+      <div class="section-title">📊 強化 MACD+黃金交叉掃描</div>
       <p class="ui-strategy-summary">尋找 MACD 剛黃金交叉、成交量適中且股本低於 50 億元的短線候選股。</p>
       <div class="macdplus-disclaimer">⚠️ 回測資料不足｜尚無可驗證的歷史報酬樣本。Top 8 供隔日到 5 個交易日研究參考。</div>
       <div class="strong-stock-actions">
@@ -28377,7 +28377,7 @@ function buildDayTradePhase1PoolV1(bundle,limit=DAYTRADE_DEEP_LIMIT_V1){
   return {ranked,deep:ranked.slice(0,size),deferred:ranked.slice(size),financial,biotech,noQuote,liquidity};
 }
 
-const DAYTRADE_SCAN_BUTTON_TEXT_V53244="⚡ 明日當沖盤前適配（已檢查突破警訊）";
+const DAYTRADE_SCAN_BUTTON_TEXT_V53244="⚡ 明日當沖盤前適配";
 function restoreDayTradeButtonsV53244(){
   const btn=document.getElementById("dayTradeScanButton"),stopBtn=document.getElementById("dayTradeStopButton");
   if(btn){btn.disabled=false;btn.textContent=DAYTRADE_SCAN_BUTTON_TEXT_V53244;}
@@ -35142,7 +35142,7 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./release-compact-v1.js?v=9.0LX"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
-<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.0LX">
+<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.0LX2">
 <script src="./ui-polish-v85.js?v=9.0LX" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
 <script src="./ux-enhance-v1.js?v=V8.8-FINTECH1" defer></script>

@@ -210,12 +210,12 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
     "<i>從🪨石頭少爺Agent蹦出來的</i>",
     "",
     "直接傳送指令或股票代號／名稱即可查詢：",
-    "• <code>/market</code> 或 <code>大盤</code> — 大盤位階、明日與 20 日 Kronos 推演",
+    "• <code>/market</code> 或 <code>大盤</code> — 大盤分析（位階、明日與 20 日 Kronos 推演）",
     "• <code>/daily</code> 或 <code>盤後日報</code> — 立即查看完整盤後推播日報",
     "• <code>2330</code> 或 <code>台積電</code> — 查詢個股收盤、均線、A/B/C 結構與風險",
-    "• <code>/momentum</code>（<code>/主升</code>）— 主動式主升焦點 Top 5",
-    "• <code>/daytrade</code>（<code>/當沖</code>）— 明日當沖波動焦點 Top 5",
-    "• <code>/strong</code>（<code>/飆股</code>）— 強勢飆股焦點 Top 5",
+    "• <code>/momentum</code>（<code>/主升</code>）— 主升段正式候選",
+    "• <code>/daytrade</code>（<code>/當沖</code>）— 當沖標的正式候選",
+    "• <code>/strong</code>（<code>/飆股</code>）— 強勢飆股篩選正式候選",
     "• <code>/macd</code>（<code>強化MACD+</code>）— MACD 剛金叉＋股本 &lt; 50 億 Top 8",
     "• <code>/subscribe</code> ／ <code>/unsubscribe</code> — 訂閱或取消每日盤後自動推播",
     "• <code>/myid</code> — 顯示此對話 Chat ID",
@@ -226,15 +226,15 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
   const reply_markup = {
     inline_keyboard: [
       [
-        { text: "📈 大盤判讀", callback_data: "cmd:market" },
+        { text: "📈 大盤分析", callback_data: "cmd:market" },
         { text: "📰 今日盤後日報", callback_data: "cmd:daily" },
       ],
       [
-        { text: "🚀 主升焦點", callback_data: "cmd:screen:momentum" },
-        { text: "⚡ 當沖焦點", callback_data: "cmd:screen:daytrade" },
+        { text: "🚀 主升段", callback_data: "cmd:screen:momentum" },
+        { text: "⚡ 當沖標的", callback_data: "cmd:screen:daytrade" },
       ],
       [
-        { text: "🔥 飆股焦點", callback_data: "cmd:screen:strong" },
+        { text: "🔥 強勢飆股", callback_data: "cmd:screen:strong" },
         { text: "📊 強化 MACD+", callback_data: "cmd:screen:macdPlus" },
       ],
       [
@@ -1031,7 +1031,7 @@ export default {
           hasKvBinding: Boolean(env.TELEGRAM_BOT_KV),
           subscriberCount: subscribers.length,
           lastBroadcastDate: lastBroadcast,
-          commands: ["/start", "/help", "/market", "/daily", "/2330", "/momentum", "/daytrade", "/strong", "/subscribe", "/unsubscribe", "/myid"],
+          commands: ["/start", "/help", "/market", "/daily", "/2330", "/momentum", "/daytrade", "/strong", "/macd", "/subscribe", "/unsubscribe", "/myid"],
         }),
         { status: 200, headers: { "Content-Type": "application/json; charset=utf-8" } }
       );
