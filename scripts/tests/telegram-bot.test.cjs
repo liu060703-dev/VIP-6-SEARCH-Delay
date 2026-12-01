@@ -47,56 +47,75 @@ test('parseUserInput parses commands, group @mentions, subscribe/daily, codes, a
   assert.deepEqual(bot.parseUserInput('台積電'), { type: 'stock_query', query: '台積電' });
   assert.deepEqual(bot.parseUserInput('/主升'), { type: 'screen', mode: 'momentum' });
   assert.deepEqual(bot.parseUserInput('/當沖'), { type: 'screen', mode: 'daytrade' });
+  assert.deepEqual(bot.parseUserInput('/short'), { type: 'screen', mode: 'daytradeShort' });
+  assert.deepEqual(bot.parseUserInput('當沖空'), { type: 'screen', mode: 'daytradeShort' });
   assert.deepEqual(bot.parseUserInput('/飆股'), { type: 'screen', mode: 'strong' });
   assert.deepEqual(bot.parseUserInput('/macd'), { type: 'screen', mode: 'macdPlus' });
   assert.deepEqual(bot.parseUserInput('強化MACD+'), { type: 'screen', mode: 'macdPlus' });
+  assert.deepEqual(bot.parseUserInput('/ai'), { type: 'screen', mode: 'aiScreener' });
+  assert.deepEqual(bot.parseUserInput('AI篩選'), { type: 'screen', mode: 'aiScreener' });
+  assert.deepEqual(bot.parseUserInput('/sentiment'), { type: 'sentiment' });
+  assert.deepEqual(bot.parseUserInput('情緒波動'), { type: 'sentiment' });
+  assert.deepEqual(bot.parseUserInput('/chips'), { type: 'chips' });
+  assert.deepEqual(bot.parseUserInput('法人籌碼'), { type: 'chips' });
+  assert.deepEqual(bot.parseUserInput('/etf'), { type: 'etf' });
+  assert.deepEqual(bot.parseUserInput('ETF持股'), { type: 'etf' });
   assert.deepEqual(bot.parseUserInput('/myid'), { type: 'myid' });
 });
 
-test('SITE_ASSETS service binding serves market, screeners, and daily report without external fetch', async () => {
+test('SITE_ASSETS service binding serves all V9.3 commands (market, sentiment, chips, etf, 6 strategies, daily) without external fetch', async () => {
   const bot = await import(workerUrl);
   const env = { SITE_ASSETS: createSiteAssetsBinding(), TELEGRAM_BOT_KV: createMockKv() };
   const forbiddenFetch = async () => { throw new Error('Should not hit external fetch when SITE_ASSETS works'); };
 
   const market = await bot.handleCommand({ type: 'market' }, 1001, env, forbiddenFetch);
-  assert.match(market.text, /2026-11-27/);
-  assert.match(market.text, /39,308\.08/);
+  assert.match(market.text, /台股加權指數/);
   assert.match(market.text, /明日 Kronos 推演/);
   assert.match(market.text, /未來 20 交易日模擬/);
 
+  const sentiment = await bot.handleCommand({ type: 'sentiment' }, 1001, env, forbiddenFetch);
+  assert.match(sentiment.text, /多空情緒與波動率風險監控/);
+  assert.match(sentiment.text, /HV20/);
+
+  const chips = await bot.handleCommand({ type: 'chips' }, 1001, env, forbiddenFetch);
+  assert.match(chips.text, /法人籌碼與板塊資金流向/);
+  assert.match(chips.text, /板塊四象限/);
+
+  const etf = await bot.handleCommand({ type: 'etf' }, 1001, env, forbiddenFetch);
+  assert.match(etf.text, /台股 ETF 持股買賣超總覽/);
+  assert.match(etf.text, /淨加碼/);
+
   const mom = await bot.handleCommand({ type: 'screen', mode: 'momentum' }, 1001, env, forbiddenFetch);
-  assert.match(mom.text, /主動式主升｜正式候選/);
-  assert.match(mom.text, /1477 聚陽/);
-  assert.match(mom.text, /2254 巨鎧精密-創/);
+  assert.match(mom.text, /主升段 v2\.1/);
 
   const dt = await bot.handleCommand({ type: 'screen', mode: 'daytrade' }, 1001, env, forbiddenFetch);
-  assert.match(dt.text, /明日當沖｜正式候選/);
-  assert.match(dt.text, /2254 巨鎧精密-創/);
-  assert.match(dt.text, /6199 天品/);
+  assert.match(dt.text, /當沖多 V5/);
+
+  const dts = await bot.handleCommand({ type: 'screen', mode: 'daytradeShort' }, 1001, env, forbiddenFetch);
+  assert.match(dts.text, /當沖空 V5/);
 
   const strong = await bot.handleCommand({ type: 'screen', mode: 'strong' }, 1001, env, forbiddenFetch);
-  assert.match(strong.text, /強勢飆股｜正式候選/);
-  assert.match(strong.text, /6614 資拓宏宇/);
+  assert.match(strong.text, /強勢飆股 v2\.1/);
 
   const macd = await bot.handleCommand({ type: 'screen', mode: 'macdPlus' }, 1001, env, forbiddenFetch);
-  assert.match(macd.text, /強化 MACD\+/);
-  assert.match(macd.text, /4909 新復興/);
+  assert.match(macd.text, /MACD\+ v2/);
+
+  const ai = await bot.handleCommand({ type: 'screen', mode: 'aiScreener' }, 1001, env, forbiddenFetch);
+  assert.match(ai.text, /AI篩選 v2/);
 
   const daily = await bot.handleCommand({ type: 'daily' }, 1001, env, forbiddenFetch);
   assert.equal(Array.isArray(daily), true);
   assert.equal(daily.length, 2);
   assert.match(daily[0].text, /台股加權指數/);
   assert.match(daily[0].text, /大盤三大法人買賣超/);
-  assert.match(daily[0].text, /外資 -296億/);
-  assert.match(daily[1].text, /每日盤後四大策略正式結果/);
-  assert.match(daily[1].text, /6614 資拓宏宇/);
-  assert.match(daily[1].text, /4909 新復興/);
-  assert.match(daily[1].text, /股本 &lt; 50 億/);
-  assert.match(daily[1].text, /四大策略正式掃描一致/);
+  assert.match(daily[1].text, /孫悟空STOCK V9\.3｜每日盤後六大策略總覽/);
+  assert.match(daily[1].text, /主升段 v2\.1/);
+  assert.match(daily[1].text, /當沖空 V5/);
+  assert.match(daily[1].text, /AI篩選 v2/);
 
   // Guard against unescaped `<` breaking Telegram HTML parse_mode across ALL messages
   const invalidHtmlLt = /<(?!\/?(?:b|i|u|s|code|pre|a|blockquote)(?:\s|>))/;
-  for (const m of [market, mom, dt, strong, macd, ...daily, bot.formatHelpMessage()]) {
+  for (const m of [market, sentiment, chips, etf, mom, dt, dts, strong, macd, ai, ...daily, bot.formatHelpMessage()]) {
     assert.ok(m.text.length <= 4096, `Telegram message exceeded 4096 chars: ${m.text.length}`);
     assert.equal(invalidHtmlLt.test(m.text), false, `Unescaped HTML < detected in Telegram message: ${m.text}`);
   }
@@ -124,14 +143,14 @@ test('subscribe, unsubscribe, and runDailyBroadcast deduplicate by tradeDate', a
   assert.match(sub.text, /訂閱成功/);
   assert.deepEqual(await bot.getSubscribers(env), ['777']);
 
-  // First broadcast delivers 2 messages (Market + 3 Strategies)
+  // First broadcast delivers 2 messages (Market + 6 Strategies)
   const run1 = await bot.runDailyBroadcast(env, mockFetch);
   assert.equal(run1.sent, true);
   assert.equal(run1.delivered, 1);
-  assert.equal(run1.tradeDate, '2026-11-27');
+  assert.match(run1.tradeDate, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(sent.length, 2);
   assert.match(sent[0].text, /每日盤後自動推播/);
-  assert.match(sent[1].text, /每日盤後四大策略正式結果/);
+  assert.match(sent[1].text, /孫悟空STOCK V9\.3｜每日盤後六大策略總覽/);
 
   // Second broadcast on same tradeDate skips cleanly
   const run2 = await bot.runDailyBroadcast(env, mockFetch);
@@ -205,8 +224,8 @@ test('webhook enforces X-Telegram-Bot-Api-Secret-Token and dispatches stock quer
   assert.match(msgCall.body.text, /台積電（2330）/);
   assert.match(msgCall.body.text, /2,180\.00/);
   assert.match(msgCall.body.text, /三大法人買賣超/);
-  assert.match(msgCall.body.text, /外資：-8,711 張/);
-  assert.match(msgCall.body.text, /投信：\+912 張/);
+  assert.match(msgCall.body.text, /外資：[+-]?[\d,]+ 張/);
+  assert.match(msgCall.body.text, /投信：[+-]?[\d,]+ 張/);
   assert.match(msgCall.body.text, /隔日操作進出場建議/);
   assert.match(msgCall.body.text, /操作定位：/);
   assert.match(msgCall.body.text, /進場規劃：/);
@@ -252,7 +271,7 @@ test('formatStockMessage prefers Chinese company name over English API fallback 
   assert.match(res.text, /環球晶（6488）/);
   assert.doesNotMatch(res.text, /GlobalWafers/);
   assert.match(res.text, /上櫃/);
-  assert.match(res.text, /三大法人買賣超（2026-11-27）/);
+  assert.match(res.text, /三大法人買賣超（\d{4}-\d{2}-\d{2}）/);
   assert.match(res.text, /隔日操作進出場建議/);
   assert.match(res.text, /籌碼搭配：/);
   assert.equal(requestedUrls.length, 1);

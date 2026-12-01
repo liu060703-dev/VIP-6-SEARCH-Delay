@@ -14,6 +14,7 @@ const MacdPlus = require('../macd-plus-filter-v1.js');
 const MainUptrendV21 = require('../main-uptrend-v21-engine.js');
 const StrongMomentumV21 = require('../strong-momentum-v21-engine.js');
 const DayTradeV2 = require('../daytrade-v2-engine.js');
+const AiScreenerV2 = require('../ai-screener-v2-engine.js');
 
 function loadWebsiteEvaluators() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -463,12 +464,129 @@ async function build() {
   }
   const macdRanked = MacdPlus.rankMacdPlusV2(macdPlusRaw, 8);
 
+  // 2B. DayTrade Short V5 (共同母池 + S1 隔日沖避雷針 / S2 帶量破線轉空 + HVN>=2x 收斂 Top 3)
+  const dtSectorWeakMap = new Map();
+  for (const [code, q] of map) {
+    if (!/^[1-9]\d{3}$/.test(code)) continue;
+    const ind = String(q?.industryName || q?.industry || chipsDocEarly.stocks?.[code]?.ind || '').trim();
+    const tv = num(q.tradeValue) || num(q.close) * num(q.volume);
+    if (ind && num(q.pct) <= -1.5 && tv >= 5e7) {
+      dtSectorWeakMap.set(ind, (dtSectorWeakMap.get(ind) || 0) + 1);
+    }
+  }
+  const dtShortRaw = [];
+  let dtShortScanned = 0;
+  for (const [code, q] of map) {
+    if (!/^[1-9]\d{3}$/.test(code) || code.startsWith('91')) continue;
+    const closePx = num(q.close);
+    const lots = num(q.volume) / 1000;
+    const tv = num(q.tradeValue) || closePx * num(q.volume);
+    const tvRank = tvRankMapDt.get(code) || 9999;
+    if (closePx < 20) continue;
+    if (lots < (closePx >= 100 ? 1000 : 3000)) continue;
+    if (tv < 5e8 && tvRank > 100) continue;
+    const src = readResearch(code);
+    if (!src) continue;
+    dtShortScanned++;
+    const chipEntry = chipsDocEarly.stocks?.[code] || null;
+    const ind = String(q?.industryName || q?.industry || chipEntry?.ind || '').trim();
+    const res = DayTradeV2.evaluateDaytradeShortV5({
+      quote: q,
+      dailySeries: src.dailySeries || [],
+      chipEntry,
+      capitalEntry: capDocDt.companies?.[code] || null,
+      turnoverRank: tvRank,
+      sectorWeakCount: dtSectorWeakMap.get(ind) || 1,
+      isDisposition: Boolean(q?.fullDelivery || q?.disposition),
+      isFullCash: Boolean(q?.fullDelivery),
+    });
+    if (res.eligible) {
+      dtShortRaw.push({
+        code,
+        name: q.name,
+        market: q.market,
+        industry: ind || '',
+        close: round2(q.close),
+        pct: round2(q.pct),
+        tradeValue: num(q.tradeValue),
+        evalResult: res,
+      });
+    }
+  }
+  const dtShortConverged = DayTradeV2.convergeDaytradeCoreV5(dtShortRaw, 'short', 3);
+  const dtShortCore = dtShortConverged.core.map((item, idx) => ({
+    code: item.code,
+    name: item.name,
+    market: item.market,
+    industry: item.industry || '',
+    grade: item.evalResult.gradeChar,
+    score: round2(item.evalResult.final_score),
+    setup: item.evalResult.modelLabel || '',
+    gateLabel: item.evalResult.tags.join('｜'),
+    displayRank: idx + 1,
+    close: item.close,
+    pct: item.pct,
+    tradeValue: item.tradeValue,
+    trigger: round2(item.evalResult.premarket_short_key_levels?.['1_prev_low'] || item.close),
+    support: round2(item.evalResult.premarket_short_key_levels?.ref_stop_price_from_close),
+    hvnRr: item.convergence?.hvnRr ?? null,
+  }));
+
+  // 5. AI Screener v2 (雙軌蓄勢＋強勢初動 + 燈號配額 Top 8)
+  const AI_EXCLUDED_IND = new Set(['金融保險', '金融業', '生技醫療', '生技醫療業', '建材營造', '營建業']);
+  const taiexBarsAi = taiexDocEarly?.dailySeries || taiexDocEarly?.bars || taiexDocEarly?.data || [];
+  const taiexMapAi = new Map();
+  for (const b of taiexBarsAi) {
+    if (b?.date && Number(b.close) > 0) taiexMapAi.set(String(b.date), Number(b.close));
+  }
+  const aiRegime = AiScreenerV2.detectMarketRegime(taiexBarsAi);
+  const aiQualified = [];
+  let aiScanned = 0;
+  for (const [code, q] of map) {
+    if (!/^[1-9]\d{3}$/.test(code) || code.startsWith('91')) continue;
+    if (q?.fullDelivery || q?.disposition) continue;
+    const chip = chipsDocEarly.stocks?.[code] || null;
+    const ind = String(q?.industryName || q?.industry || chip?.ind || '').trim();
+    if (AI_EXCLUDED_IND.has(ind)) continue;
+    const tv = num(q.tradeValue) || num(q.close) * num(q.volume);
+    if (tv < 5e7) continue;
+    const src = readResearch(code);
+    if (!src) continue;
+    aiScanned++;
+    const meta = {
+      ticker: code,
+      name: String(q.name || chip?.n || code),
+      market: String(q.market || 'TWSE'),
+      sector: ind,
+      isDisposition: Boolean(q?.fullDelivery || q?.disposition),
+      sector_strong_count: strongSectorMap.get(ind) || 0,
+      foreign_net_buy: Number(chip?.f1 || 0),
+      trust_net_buy: Number(chip?.t1 || 0),
+      inst_net_buy: Number(chip?.tot1 ?? ((chip?.f1 || 0) + (chip?.t1 || 0) + (chip?.d1 || 0))),
+      trust_buy_streak: Math.max(0, Number(chip?.st?.[1] || 0)),
+    };
+    const r = AiScreenerV2.evaluateStock({
+      rawBars: src.dailySeries || [],
+      meta,
+      taiexMap: taiexMapAi,
+      regime: aiRegime,
+      capital: 1000000,
+      volumeInShares: true,
+    });
+    if (r?.eligible) aiQualified.push(r);
+  }
+  const aiTop = AiScreenerV2.selectWithQuota(aiQualified, aiRegime, 8);
+
   const output = {
     schema: 'shitou-telegram-strategies-v1',
     tradeDateIso: tradeDate,
     generatedAt: new Date().toISOString(),
-    source: 'EXACT_WEBSITE_ENGINES_V8_8',
+    source: 'EXACT_WEBSITE_ENGINES_V9_3',
     universeTotal: latest.rows.length,
+    regime: {
+      regime: uptrendRegime.regime,
+      label: uptrendRegime.label,
+    },
     momentum: {
       scanned: momPool.deep.length,
       total: momHits.length,
@@ -476,10 +594,17 @@ async function build() {
     },
     daytrade: {
       scanned: dtPool.deep.length,
-      total: dtFormal.length,
+      total: dtHitsV5.length,
+      passedRr: dtConverged.allPassedRr.length,
       earlyWatchCount: dtEarly.length,
       items: dtFormal.slice(0, 15),
       earlyWatch: dtEarly.slice(0, 10),
+    },
+    daytradeShort: {
+      scanned: dtShortScanned,
+      total: dtShortRaw.length,
+      passedRr: dtShortConverged.allPassedRr.length,
+      items: dtShortCore,
     },
     strong: {
       scanned: strongScanned,
@@ -493,6 +618,12 @@ async function build() {
       rejectCounts: macdRejectCounts,
       items: macdRanked.top,
     },
+    aiScreener: {
+      scanned: aiScanned,
+      total: aiQualified.length,
+      regime: { regime: aiRegime.regime, label: aiRegime.label },
+      items: aiTop,
+    },
   };
 
   const outPath = path.join(ROOT, 'data/market/telegram-strategies.json');
@@ -500,11 +631,12 @@ async function build() {
   console.log(
     JSON.stringify({
       tradeDateIso: output.tradeDateIso,
-      momentum: output.momentum.items.map((x) => `${x.code} ${x.name} (${x.grade}/${x.score})`),
-      daytradeFormal: output.daytrade.items.map((x) => `${x.code} ${x.name} (${x.grade}/${x.score})`),
-      daytradeEarly: output.daytrade.earlyWatch.map((x) => `${x.code} ${x.name} (${x.grade}/${x.score})`),
-      strong: output.strong.items.map((x) => `${x.code} ${x.name} (${x.grade}/${x.score})`),
-      macdPlus: output.macdPlus.items.map((x) => `${x.code} ${x.name} (${x.grade}/${x.totalScore}｜量${x.lots}張｜股本${x.paidInCapitalYi}億)`),
+      momentum: output.momentum.items.slice(0, 5).map((x) => `${x.code} ${x.name} (${x.grade}/${x.score})`),
+      daytradeLong: output.daytrade.items.map((x) => `${x.code} ${x.name} (${x.grade}/${x.score})`),
+      daytradeShort: output.daytradeShort.items.map((x) => `${x.code} ${x.name} (${x.grade}/${x.score}｜${x.setup})`),
+      strong: output.strong.items.slice(0, 5).map((x) => `${x.code} ${x.name} (${x.grade}/${x.score})`),
+      macdPlus: output.macdPlus.items.slice(0, 5).map((x) => `${x.code} ${x.name} (${x.grade}/${x.totalScore})`),
+      aiScreener: output.aiScreener.items.slice(0, 5).map((x) => `${x.code} ${x.name} (${x.grade}/${x.score}｜${x.sub_track})`),
     }, null, 2)
   );
   return output;
