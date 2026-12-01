@@ -4,6 +4,7 @@
 const doc=root.document;if(!doc)return;
 const $=id=>doc.getElementById(id),el=(tag,cls,txt)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
 const filters=[
+ {key:'sentiment',label:'情緒波動'},
  {key:'chips',label:'籌碼板塊'},
  {key:'etf',label:'ETF持股'},
  {key:'momentum',label:'① 主升段'},

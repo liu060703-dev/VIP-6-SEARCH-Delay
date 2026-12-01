@@ -89,6 +89,7 @@ jobs:
       - name: Update official Taiwan ETF daily holdings & changes snapshot
         run: node scripts/update-etf-holdings.cjs
       - name: Build verified Telegram 4-strategy scan snapshot
+        continue-on-error: true
         run: node scripts/build-telegram-strategies.cjs
       - name: Commit verified market data and its current update status together
         run: |

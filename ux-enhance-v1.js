@@ -178,7 +178,6 @@
 
   function consolidateExportGroups() {
     const targets = [
-      { selector: '.daytrade-image-actions', title: '當沖盤前報告匯出 / 分享' },
       { selector: '.market-copy-actions', title: '大盤戰報與分析圖匯出 / 分享' },
     ];
     for (const t of targets) {

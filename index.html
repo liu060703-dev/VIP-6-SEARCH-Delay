@@ -1181,7 +1181,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 .strong-stock-reminder{background:#fff8df;border:1px solid #e9d588;border-radius:10px;padding:12px;line-height:1.7}
 </style>
 <link rel="stylesheet" href="./filter-unified-mobile-v1.css?v=V8.7.2">
-<link rel="stylesheet" href="./research-v83/workspace-v831.css?v=9.2LX">
+<link rel="stylesheet" href="./research-v83/workspace-v831.css?v=9.2LX6">
 <link rel="stylesheet" href="./ui-polish-v1.css?v=V8.8-MARKETTOP1">
 <script src="./kachi-canvas-theme-v1.js?v=9.2LX"></script>
 </head>
@@ -1292,7 +1292,8 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
       <input type="hidden" id="dayTradeDeepLimit" value="all">
       <div class="daytrade-action-row strong-stock-actions">
-        <button id="dayTradeScanButton" class="btn daytrade-btn" type="button" title="交易日建議 17:35～18:00 查詢；報告的市場日期與個股日期必須一致" onclick="runDayTradeScanV1()">🔎 查詢</button>
+        <button id="dayTradeLongButton" class="btn daytrade-btn daytrade-long-btn" type="button" title="以當沖多 V2 規則篩選下一交易日多方候選（同日自動快取）" onclick="runDayTradeLongScanV2()">📈 當沖多</button>
+        <button id="dayTradeShortButton" class="btn daytrade-btn daytrade-short-btn" type="button" title="以當沖空 V2 規則篩選下一交易日放空候選（含 Hard Gate 與大盤濾網）" onclick="runDayTradeShortScanV2()">📉 當沖空</button>
         <button id="dayTradeStopButton" class="momentum-stop-btn show" type="button" onclick="stopDayTradeScanV1()" disabled>■ 停止</button>
       </div>
 
@@ -1303,15 +1304,117 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
       </div>
       <div id="dayTradeError" class="error"></div>
 
-<details class="help-fold"><summary>查看說明、時段與風險提醒</summary><div class="ui-help-content"><div class="section-subtitle ui-inline-5">
-        盤後先找下一交易日觀察股：低位轉強、突破確認、強勢延續都只是候選類型。先檢查量價與關鍵價位，再用波段回撤量尺確認目前是在淺回、正常整理還是深度回檔；比例不是明天的買點。
-        原本流動性、假突破、長上影、爆量滯漲與過熱風險全部保留，不會因新增費波量尺就放寬。
-        允許 0 檔，不會為了湊名次而降低安全標準。
-      </div><div class="meta">先從完整市場快篩，再深入分析前70或140檔。選140檔時，若第一輪正式候選少於3檔，會自動從剩餘快篩合格股再擴掃最多60檔；不是放寬條件，而是增加覆蓋。範圍外股票只代表尚未分析，不代表不合格。</div><div class="daytrade-query-time-note">
-        ⏰ 當沖選股正常查詢時間：交易日 17:35～18:00（建議 18:00）。產生報告後，請確認「市場日期」與「個股日期」一致；若 18:00 後仍不一致，請勿採用結果，需等待資料服務刷新。
-      </div><div class="momentum-reminder">
-        📌 「盤前適配」只代表收盤後的下一交易日觀察資格，不是直接進場。原分數完整保留，但進場檢查會依突破觸發、距最近上方關卡空間、流動性、追價風險與隔日可執行性覆蓋級別及排名；開盤後仍須確認量能、站穩與失效條件，才叫「隔日開盤啟動」。
-      </div></div></details>
+<details class="help-fold" id="dayTradeHelpFoldV92"><summary>查看說明、時段與風險提醒</summary><div class="ui-help-content dt-playbook" id="dayTradePlaybookV92">
+  <section class="dt-pb-section">
+    <h4 class="dt-pb-heading">一、盤前到收盤標準應用流程</h4>
+    <ol class="dt-pb-timeline">
+      <li>
+        <div class="dt-pb-step-title">盤前選股與三線標註</div>
+        <div class="dt-pb-step-time">前日 21:00 - 08:30</div>
+        <p>執行 V2 評分，僅挑出 <strong>S 級與 A 級共 3～5 檔</strong>（超過 5 檔盤中無法顧及五檔細節）。在每檔標的圖上標註三條基準線：<strong>前日最高點、上方最近大量壓力價（HVN）、以及 0.6 倍日 ATR 的最大容忍停損點數</strong>。</p>
+      </li>
+      <li>
+        <div class="dt-pb-step-title">試撮動態濾網（Action Gate）</div>
+        <div class="dt-pb-step-time">08:55 - 09:00</div>
+        <p>依試撮價重算開盤跳空幅度與上方空間：</p>
+        <ul class="dt-pb-bullets">
+          <li><strong>跳空 0%～+2.5%</strong>：最佳甜區，維持一級清單。</li>
+          <li><strong>跳空 +2.5%～+4.0%</strong>：改掛「禁追開高」，只等回測 VWAP 或開盤價有守。</li>
+          <li><strong>跳空超過 +4.0% 或開低跌破前日低點</strong>：直接剔除（獲利空間被吃光或日K結構破壞）。</li>
+          <li><strong>重算上方空間</strong>：開盤價距第一壓力低於 2.5% 者，強制降級不操作。</li>
+        </ul>
+      </li>
+      <li>
+        <div class="dt-pb-step-title">開盤定調與隔日沖排雷</div>
+        <div class="dt-pb-step-time">09:00 - 09:15</div>
+        <p>記錄 ORB 的最高與最低價，並檢核預估全天成交量（至少須達前一日 0.8 倍以上，避免無量死魚盤）。凡帶有 <span class="dt-pb-warn">⚠️ 隔日沖警戒</span> 標籤的個股，此時段嚴禁進場追多，專心觀察第一波倒貨賣壓是否跌破開盤價。</p>
+      </li>
+      <li>
+        <div class="dt-pb-step-title">5分K雙劇本進場與風控</div>
+        <div class="dt-pb-step-time">09:15 - 11:30</div>
+        <p>台股日內波動與流動性最集中的黃金時段。只針對符合「劇本 A（回測轉強）」或「劇本 B（區間突破）」的 5分K 訊號切入，進場瞬間即掛妥結構停損單，不主觀扛單。</p>
+      </li>
+      <li>
+        <div class="dt-pb-step-title">午盤防守與強制清倉</div>
+        <div class="dt-pb-step-time">11:30 - 13:20</div>
+        <p>11:30 後台股量能萎縮、容易橫盤磨耗時間價值，<strong>原則上不再開新多單</strong>。帳上獲利部位改採 5分K 移動停利；除強鎖漲停板外，所有當沖部位最晚於 <strong>13:15～13:20 強制平倉</strong>，杜絕尾盤急殺或留倉風險。</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="dt-pb-section">
+    <h4 class="dt-pb-heading">二、5分K兩大實戰進場劇本對照</h4>
+    <p class="dt-pb-lead">將 V2 選出的候選股帶入 5分K 後，只執行以下兩種標準化結構，避免盤中隨意追價：</p>
+    <div class="dt-pb-table-wrap">
+      <table class="dt-pb-table">
+        <thead>
+          <tr>
+            <th>執行項目</th>
+            <th>劇本 A：強勢回測轉強單（勝率最高）</th>
+            <th>劇本 B：開盤區間突破單（抓主升爆發）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>適用對象</th>
+            <td>S／A 級個股，特別適合開高 1.5%～3% 或帶有 <span class="dt-pb-warn">⚠️ 隔日沖警戒</span>（等 09:15 後賣壓出清）的標的</td>
+            <td>S 級無隔日沖警戒、且所屬族群盤中同步齊攻的領漲股</td>
+          </tr>
+          <tr>
+            <th>5分K形態條件</th>
+            <td>
+              1. 09:00 後先拉高或震盪，隨後 <strong>5分K量縮回測 VWAP 或開盤價</strong>。<br>
+              2. 測試支撐時出現下影線或小實體止跌 K，未有效跌破 VWAP。
+            </td>
+            <td>
+              1. 股價全程維持在 <strong>VWAP 之上橫盤整理 3～6 根 5分K</strong>。<br>
+              2. 5分K布林通道收斂壓縮、量能逐步遞減。
+            </td>
+          </tr>
+          <tr>
+            <th>進場觸發（5分K＋1分K）</th>
+            <td><strong>下一根 5分K帶量突破前一根止跌K高點</strong>（形成日內N字起漲），切 1分K 確認外盤連敲後市價／讓1檔切入。</td>
+            <td><strong>5分K實體長紅放量突破 ORB 最高點</strong>（量能至少為前 3 根均量 1.5 倍以上），於突破當下或回測頸線不破切入。</td>
+          </tr>
+          <tr>
+            <th>強制停損（Invalidation）</th>
+            <td>
+              三者取最近：<br>
+              1. 跌破剛才的 <strong>5分K止跌轉折低點</strong>。<br>
+              2. 跌破 VWAP 且連續 2～3 根 5分K 站不回。<br>
+              3. 帳面虧損達 <strong>0.6 倍日 ATR</strong>。
+            </td>
+            <td>
+              三者取最近：<br>
+              1. 跌回橫盤壓縮箱體下緣（假突破失效）。<br>
+              2. 跌破突破那根 5分K 的最低點。<br>
+              3. 帳面虧損達 <strong>0.6 倍日 ATR</strong>。
+            </td>
+          </tr>
+          <tr>
+            <th>分批停利與移動出場</th>
+            <td>
+              1. 獲利達 <strong>1.0～1.2 倍日 ATR</strong> 或觸及盤前 HVN 壓力區，先平倉 50% 鎖利。<br>
+              2. 餘倉改守 <strong>5分K的 10MA</strong>（或跌破前一根 5分K低點）全數出場。
+            </td>
+            <td>
+              1. 急拉乖離 5分K 的 5MA 過大（超過 2%～2.5%）或爆出當日天量留長上影線，先減碼 50%。<br>
+              2. 餘倉沿 <strong>5分K的 5MA／10MA</strong> 移動停利至尾盤或漲停鎖死。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="dt-pb-section">
+    <h4 class="dt-pb-heading">三、實務避雷重點</h4>
+    <ul class="dt-pb-bullets dt-pb-tips">
+      <li><strong>切忌用「1分K」當作看盤主視窗</strong>：台股中小型股在 1分K 上極易出現主力對敲的假突破與急殺洗盤，盯著 1分K 會導致頻繁被掃停損；正確用法是 <strong>5分K定訊號、1分K找買點</strong>。</li>
+      <li><strong>單筆停損金額反推張數</strong>：假設單筆最大容忍虧損為 <strong>3,000 元</strong>，該股日 ATR 為 <strong>4 元</strong>（0.6 倍 ATR 停損空間為 2.4 元），則進場上限即為 <code class="dt-pb-code">3,000 ÷ 2,400 ≈ 1 張</code>；先算風險再決定部位，才能確保 V2 選出的高波動股不會單筆重傷本金。</li>
+    </ul>
+  </section>
+</div></details>
 </div>
 
 
@@ -1377,6 +1480,10 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
     <div class="etf-shortcut" id="etfHoldingsShortcut">
       <div id="etfHoldingsApp" class="etf-board-shell" aria-label="台股 ETF 每日持股買賣超總覽"></div>
+    </div>
+
+    <div class="sentiment-shortcut" id="sentimentRiskShortcut">
+      <div id="sentimentRiskApp" class="sr-shell" aria-label="台股多空情緒與波動率風險監控儀表板"></div>
     </div>
 
     <div id="loading" class="loading">⏳ 正在取得股票資料並分析...</div>
@@ -1462,10 +1569,8 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
       <div id="dayTradeList" class="momentum-list"></div>
 
       <div class="daytrade-image-actions">
-<div class="ui-export-group"><p class="ui-export-label">文字報告</p><button id="copyDayTradeReportButton" class="copy-btn newbie-copy-btn" type="button" onclick="copyDayTradeReportV1()">📋 複製當沖選股文字報告</button><button id="downloadDayTradeFullReportButton" class="copy-btn" type="button" onclick="downloadDayTradeFullReportV1()">📄 下載完整詳細 TXT</button><button class="copy-btn" type="button" onclick="copyDayTradeReportPartV1(1)">📋 完整版分段複製 1/2</button><button class="copy-btn" type="button" onclick="copyDayTradeReportPartV1(2)">📋 完整版分段複製 2/2</button></div>
-<div class="ui-export-group"><p class="ui-export-label">圖片報告</p><button id="generateDayTradeImageButton" class="copy-btn image-btn" type="button" onclick="generateDayTradeImageV1(false)">🖼️ 前8檔圖片報告</button><button id="copyDayTradeTop8ImageButton" class="copy-btn image-btn" type="button" onclick="copyDayTradeTop8ImageV377727(false)">📋 複製前8檔圖片報告</button><button id="downloadDayTradeAllCandidatesImageButton" class="copy-btn image-btn" type="button" onclick="downloadDayTradeAllCandidatesImageV1(false)">🖼️ 匯出全部選股圖片報告</button><button id="copyDayTradeAllCandidatesImageButton" class="copy-btn image-btn" type="button" onclick="copyDayTradeAllCandidatesImageV377727(false)">📋 複製全部選股圖片報告</button></div>
-<div class="ui-export-group"><p class="ui-export-label">浮水印版（防盜）</p><button id="generateDayTradeWatermarkImageButton" class="copy-btn watermark-image-btn" type="button" onclick="generateDayTradeImageV1(true)">🛡️ 前8檔圖片報告（防盜浮水印版）</button><button id="copyDayTradeTop8ImageWatermarkButton" class="copy-btn watermark-image-btn" type="button" onclick="copyDayTradeTop8ImageV377727(true)">📋🛡️ 複製前8檔圖片（浮水印）</button><button id="downloadDayTradeAllCandidatesImageWatermarkButton" class="copy-btn watermark-image-btn" type="button" onclick="downloadDayTradeAllCandidatesImageV1(true)">🛡️ 匯出全部選股圖片報告（防盜浮水印版）</button><button id="copyDayTradeAllCandidatesImageWatermarkButton" class="copy-btn watermark-image-btn" type="button" onclick="copyDayTradeAllCandidatesImageV377727(true)">📋🛡️ 複製全部選股圖片（浮水印）</button></div>
-</div>
+        <button id="dayTradeV2ImageButton" class="copy-btn image-btn" type="button" onclick="showDayTradeV2Image()">🖼️ 生成圖片報告</button>
+      </div>
       <div id="dayTradeImageMessage" class="copy-message"></div>
     </section>
   </section>
@@ -29759,7 +29864,7 @@ const buildDayTradeTextReportV1_V40_BASE=buildDayTradeTextReportV1;
 buildDayTradeTextReportV1=function(scan){return finalizeReportTextV40(buildDayTradeTextReportV1_V40_BASE(scan));};
 
 function upgradeTextNodeV40(node){
-  if(node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90"))return;
+  if(node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut"))return;
   if(!node||node.nodeType!==Node.TEXT_NODE||!node.parentElement)return;
   if(node.parentElement.closest("script,style,.current-price-v40,.version-pill,footer strong"))return;
   const source=plainLanguageV40(node.nodeValue||"");
@@ -33542,7 +33647,7 @@ function v53248HumanizeNode(root){
   while(walker.nextNode())nodes.push(walker.currentNode);
   for(const node of nodes){
     const p=node.parentElement;
-    if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest(".version-pill,footer strong,#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90"))continue;
+    if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest(".version-pill,footer strong,#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut"))continue;
     const next=v53248PlainText(node.nodeValue);
     if(next!==node.nodeValue)node.nodeValue=next;
   }
@@ -34241,7 +34346,7 @@ function v532410PolishNode(root){
   if(!root||typeof document==="undefined")return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let n;
   while((n=walker.nextNode()))nodes.push(n);
-  for(const node of nodes){const p=node.parentElement?.tagName;if(p==="SCRIPT"||p==="STYLE"||node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90"))continue;const x=v532410PlainText(node.nodeValue);if(x!==node.nodeValue)node.nodeValue=x;}
+  for(const node of nodes){const p=node.parentElement?.tagName;if(p==="SCRIPT"||p==="STYLE"||node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut"))continue;const x=v532410PlainText(node.nodeValue);if(x!==node.nodeValue)node.nodeValue=x;}
 }
 function v532410PolishDayTradeUi(){
   ["dayTradeResult","shitoAssistantV47","industryEtfContextV47"].forEach(id=>v532410PolishNode(document.getElementById(id)));
@@ -34949,8 +35054,8 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./selection-decision-v2.js?v=V8.7.2"></script>
 <script src="./strong-stock-filter-v47.js?v=V8.7.2"></script>
 <script src="./deep-scan-health-v1.js?v=V8.7.2"></script>
-<script src="./strong-stock-ui-v47.js?v=9.2LX2"></script>
-<script src="./shitou-wave-ui-v48.js?v=9.2LX2"></script>
+<script src="./strong-stock-ui-v47.js?v=9.2LX3"></script>
+<script src="./shitou-wave-ui-v48.js?v=9.2LX3"></script>
 <script src="./book-evidence-r495.js?v=V8.7.2"></script>
 <script src="./shitou-v50-core.js?v=V8.7.2"></script>
 
@@ -35222,15 +35327,19 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./release-compact-v1.js?v=9.2LX"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
-<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.2LX2">
-<script src="./viewport-mode-v90.js?v=9.2LX"></script>
-<script src="./ui-polish-v85.js?v=9.2LX2" defer></script>
+<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.2LX6">
+<script src="./viewport-mode-v90.js?v=9.2LX6"></script>
+<script src="./ui-polish-v85.js?v=9.2LX6" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
-<script src="./ux-enhance-v1.js?v=9.2LX2" defer></script>
+<script src="./ux-enhance-v1.js?v=9.2LX5" defer></script>
 <script src="./macd-plus-filter-v1.js?v=9.2LX"></script>
-<script src="./macd-plus-ui-v1.js?v=9.2LX"></script>
+<script src="./macd-plus-ui-v1.js?v=9.2LX3"></script>
+<script src="./scan-result-cache-v1.js?v=9.2LX5"></script>
+<script src="./daytrade-v2-engine.js?v=9.2LX5"></script>
+<script src="./daytrade-v2-ui.js?v=9.2LX5"></script>
 <script src="./chips-sector-ui-v1.js?v=9.2LX"></script>
 <script src="./etf-holdings-ui-v1.js?v=9.2LX"></script>
+<script src="./sentiment-risk-ui-v1.js?v=9.2LX8"></script>
 </body>
 
 </html>
@@ -35238,14 +35347,14 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 
 <script src="./market-research-v1.js?v=V8.7.2-ENGULFRANGE1"></script>
 <script src="./research-market-integration-r13.js?v=V8.7.2"></script>
-<script src="./research-v83/workspace-v831.js?v=9.2LX"></script>
+<script src="./research-v83/workspace-v831.js?v=9.2LX6"></script>
 
 
 <script src="./research-v83/market-freshness.js?v=V8.8-POSTCLOSE1"></script>
 <script src="./research-v86/market-regime.js?v=V8.7.2"></script>
 <script src="./research-v83/market-engine.js?v=V8.7.2-ELLIOTT1"></script>
 <script src="./research-v83/market-simple-report.js?v=V8.8-CLEAN6"></script>
-<script src="./research-v83/market.js?v=9.2LX"></script>
+<script src="./research-v83/market.js?v=9.2LX6"></script>
 <script src="./market-report-comfort-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>
 <script src="./market-report-refresh-v864.js?v=V8.8-WAVE-EVIDENCE1"></script>
 <script src="./stock-professional-v84.js?v=V8.8-COPY1"></script>

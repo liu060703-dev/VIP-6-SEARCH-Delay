@@ -30,6 +30,28 @@ function render(){const type=$('market-type').value,data=records.get(type),a=M.a
 }
 let pending=null,lastAttempt=0;
 const dataBase=new URL('../',new URL('research-v83/market.js',location.href));
+const LIVE_TAIEX_API='https://vip-6-market-api.liu060703.workers.dev/?market=TAIEX';
+async function fetchLiveTaiexFallback(staticHistory){
+ try{
+  const live=await ShitouMarketFreshness.getJSON(LIVE_TAIEX_API,{attempts:2,timeout:18000});
+  if(!live||live.index!=='TAIEX'||!Array.isArray(live.dailySeries)||live.dailySeries.length<60||!live.closeDate)return null;
+  if(staticHistory?.closeDate&&live.closeDate<=staticHistory.closeDate)return null;
+  const cal=staticHistory?.tradingCalendar?{...staticHistory.tradingCalendar,end:live.closeDate}:null;
+  return {
+   ...(staticHistory||{}),
+   instrumentType:'TAIEX',
+   symbol:'TAIEX',
+   market:'TWSE_INDEX',
+   name:live.name||staticHistory?.name||'臺灣加權股價指數',
+   closeDate:live.closeDate,
+   close:live.close,
+   completed:true,
+   dailySeries:live.dailySeries,
+   dailySeriesMeta:{...(live.dailySeriesMeta||{}),source:(live.source||'TWSE Official')+'（Worker 即時補抓）'},
+   tradingCalendar:cal||live.tradingCalendar||staticHistory?.tradingCalendar
+  };
+ }catch(_){return null;}
+}
 function load(){
  if(pending)return pending;
  lastAttempt=Date.now();$('market-refresh').disabled=true;$('market-error').textContent='正在核對最新大盤資料…';
@@ -38,13 +60,26 @@ function load(){
   const get=path=>ShitouMarketFreshness.getJSON(new URL(path,dataBase));
   try{
    const [historyResult,modelResult,comparison]=await Promise.allSettled([get('data/index/TAIEX.json'),get('data/kronos/TAIEX.json'),get('data/backtest/v86/comparison.json')]);
-   if(historyResult.status!=='fulfilled')throw Error('大盤行情暫未載入，請重新載入；系統稍後會自動重試。');
-   const history=historyResult.value;records.set('TAIEX',history);
-   const timeliness=ShitouMarketFreshness.historyStatus(history);if(timeliness.stale)throw Error(timeliness.message+' 網頁會每5分鐘重新檢查。');
+   let history=historyResult.status==='fulfilled'?historyResult.value:null;
+   let timeliness=history?ShitouMarketFreshness.historyStatus(history):{stale:true,message:'靜態大盤檔未載入'};
+   let usedLiveFallback=false;
+   if(!history||timeliness.stale){
+    const live=await fetchLiveTaiexFallback(history);
+    if(live){history=live;timeliness=ShitouMarketFreshness.historyStatus(history);usedLiveFallback=true;}
+   }
+   if(!history)throw Error('大盤行情暫未載入，請重新載入；系統稍後會自動重試。');
+   records.set('TAIEX',history);
+   if(timeliness.stale)throw Error(timeliness.message+' 網頁會每5分鐘重新檢查。');
    if(comparison.status==='fulfilled'&&comparison.value.schema==='v86-comparison-v1'&&comparison.value.improvementEstablished===false)backtest=comparison.value;
-   if(modelResult.status!=='fulfilled')throw Error('模型資料暫未載入，請重新載入；系統稍後會自動重試。');
+   if(modelResult.status!=='fulfilled'){
+    $('market-error').textContent=usedLiveFallback?`大盤行情已即時同步至 ${history.closeDate}（模型待盤後自動更新）。`:'模型資料暫未載入，請重新載入；系統稍後會自動重試。';
+    return;
+   }
    const f=modelResult.value,valid=ShitouMarketFreshness.check(f,history);
-   if(!valid.ready)throw Error(valid.reason);
+   if(!valid.ready){
+    $('market-error').textContent=usedLiveFallback?`大盤行情已即時同步至 ${history.closeDate}；Kronos 模型（截至 ${f?.asOf||'—'}）等待盤後自動更新。`:valid.reason;
+    return;
+   }
    models.set('TAIEX',f);$('market-error').textContent='';
   }catch(e){$('market-error').textContent=e.message;}
   finally{render();$('market-refresh').disabled=false;pending=null;}

@@ -28,6 +28,7 @@ body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.strong-s
 body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.macdplus-shortcut,
 body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.chips-shortcut,
 body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.etf-shortcut,
+body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.sentiment-shortcut,
 body.workspace-v831[data-workspace-v831="stock"] #marketResult,
 body.workspace-v831[data-workspace-v831="stock"] #momentumResult,
 body.workspace-v831[data-workspace-v831="stock"] #dayTradeResult,
@@ -59,9 +60,15 @@ body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.daytrad
 body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.strong-stock-shortcut,
 body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.macdplus-shortcut,
 body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.chips-shortcut,
-body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.etf-shortcut{display:none!important}
+body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.etf-shortcut,
+body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.sentiment-shortcut{display:none!important}
 body.workspace-v831[data-workspace-v831="filters"] #workspaceSearchPanel>.market-shortcut{display:none!important}
 /* Show only the chosen strategy's scanner and result. */
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="sentiment"]) #workspaceSearchPanel>.sentiment-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="sentiment"] #workspaceSearchPanel>.momentum-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="sentiment"] #workspaceSearchPanel>.daytrade-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="sentiment"] #workspaceSearchPanel>.strong-stock-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="sentiment"] #workspaceSearchPanel>.macdplus-shortcut,
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="chips"]) #workspaceSearchPanel>.chips-shortcut,
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="etf"]) #workspaceSearchPanel>.etf-shortcut,
 body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="etf"] #workspaceSearchPanel>.momentum-shortcut,

@@ -8,6 +8,7 @@
     running: false,
     abortRequested: false,
     lastReport: null,
+    forceRescan: false,
   };
 
   const $ = (id) => doc.getElementById(id);
@@ -194,6 +195,32 @@
     if (stopBtn) stopBtn.disabled = false;
 
     try {
+      const ScanCache = root.ShitouScanCacheV1;
+      if (ScanCache) {
+        ScanCache.clearNotice('macdPlusResult');
+        if (!state.forceRescan) {
+          const hit = await ScanCache.load('macdplus');
+          if (hit) {
+            state.lastReport = hit.payload;
+            renderResult(hit.payload);
+            setProgress(
+              100,
+              `已載入今日掃描結果｜符合 MACD 剛金叉 ${hit.payload.totalQualified} 檔（顯示 Top ${hit.payload.top?.length || 0}）。`
+            );
+            ScanCache.showNotice('macdPlusResult', {
+              kind: 'restored',
+              info: hit.info,
+              onRescan: () => {
+                state.forceRescan = true;
+                runMacdPlusScanV1();
+              },
+            });
+            return;
+          }
+        }
+        state.forceRescan = false;
+      }
+
       setProgress(8, '正在載入最新盤後行情、官方實收資本額與交易日曆…');
       const [latest, excl, capitalDoc, calendarDoc, manifest] = await Promise.all([
         fetchJsonNoStore('./data/market/latest.json'),
@@ -289,6 +316,14 @@
       };
       state.lastReport = report;
       renderResult(report);
+      if (root.ShitouScanCacheV1 && !state.abortRequested) {
+        root.ShitouScanCacheV1
+          .save('macdplus', report, { quality: true, summary: `符合 ${ranked.all.length} 檔` })
+          .then((info) => {
+            if (info) root.ShitouScanCacheV1.showNotice('macdPlusResult', { kind: 'saved', info });
+          })
+          .catch(() => {});
+      }
       setProgress(
         100,
         state.abortRequested

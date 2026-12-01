@@ -277,9 +277,10 @@
     const originalText=root.ShitouTowerIntegration?root.ShitouTowerIntegration.appendScanText(lines.join('\n'),scan):lines.join('\n');
     return root.ShitouIndicatorShadow?.appendText(originalText,'STRONG',scan)??originalText;
   }
+  let forceRescanV92=false;
   async function run(){
     if(running||dayTradeScanRunningV1||momentumScanRunningV3762){displayError('已有選股任務執行中，請勿同時掃描。');return;}
-    running=true;stopped=false;last=null;let checkpoint=null,scanIdentity=null;
+    running=true;stopped=false;last=null;let checkpoint=null,scanIdentity=null;const ScanCache=root.ShitouScanCacheV1;
     const button=id('ScanButton'),stop=id('StopButton'),result=id('Result'),err=id('Error'),limit=id('DeepLimit');
     // Disable original scan entry buttons only while this independent scan is running.
     const originalButtons=['momentumScanButton','dayTradeScanButton'].map(key=>document.getElementById(key)).filter(Boolean);
@@ -288,6 +289,22 @@
     if(button){button.disabled=true;button.textContent='取得正式盤後資料…';}if(stop)stop.disabled=false;if(limit)limit.disabled=true;
     if(result)result.style.display='none';if(err)err.style.display='none';note('');
     try{
+      // 同一日免重掃：已保存的完整掃描結果（本機瀏覽器 IndexedDB）直接載入。
+      if(ScanCache){
+        ScanCache.clearNotice('strongStockResult');
+        if(!forceRescanV92){
+          const hit=await ScanCache.load('strong');
+          if(hit){
+            last=hit.payload;render(last);
+            const pt=id('ProgressText'),pb=id('ProgressBar');
+            if(pt)pt.textContent=`已載入今日掃描結果（${last.done}/${last.total}）`;if(pb)pb.style.width='100%';
+            note(`⚡ 已載入今日掃描結果｜快照 ${last.dataDate}｜文字、圖片共用本次結果。`);
+            ScanCache.showNotice('strongStockResult',{kind:'restored',info:hit.info,onRescan:()=>{forceRescanV92=true;run().catch(()=>{});}});
+            return last;
+          }
+        }
+        forceRescanV92=false;
+      }
       const bundle=await loadDayTradeMarketBundleV377736();
       const meta=bundle.meta||{},market=F.validateMarket(meta,bundle.snapshotRows,new Date());
       if(!market.ok)throw new Error(`${market.reason}${marketDateDiagnostic(meta)}｜本次未進行選股；請等待官方資料更新並確認 Market Worker 已同步後重試。`);
@@ -375,6 +392,9 @@
       candidates.sort(F.compare);
       last=checkpoint();const verified=last.verified;
       render(last);
+      if(ScanCache&&last.completed===true&&!stopped&&!breaker){
+        ScanCache.save('strong',last,{quality:last.fullMarketCertified,summary:`候選 ${last.candidates.length} 檔`}).then(info=>{if(info)ScanCache.showNotice('strongStockResult',{kind:'saved',info});}).catch(()=>{});
+      }
       if(breaker){const pt=id('ProgressText');if(pt)pt.textContent=`⏸ 已暫停於 ${done}/${total}｜${breaker}｜剩餘 ${last.pending} 檔尚未分析；已完成結果已保存，再按查詢會重用。`;}
       if(!last.fullMarketCertified)displayError(`⚠️ 部分驗證／非全市場完整排名：已處理 ${done}/${total}，有效判讀 ${verified}，範圍外 ${last.deferred}，未處理 ${last.pending}，CPU 超限 ${cpuFailed}，其他服務失敗 ${failed-cpuFailed}，資料不足 ${data}。${breaker?`已安全暫停：${breaker}。`:''}同一快照再次查詢會重用已確認判讀結果；過期日期資料不會快取，重新查詢會再驗證 Worker。`,'warn');
       else if(err){err.style.display='none';}

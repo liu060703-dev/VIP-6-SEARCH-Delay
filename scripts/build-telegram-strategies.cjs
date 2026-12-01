@@ -97,7 +97,7 @@ function loadWebsiteEvaluators() {
     if (srcM) {
       const file = srcM[1].replace(/^\.\//, '');
       if (
-        /ui-polish|ux-enhance|workspace-v831|market\.js|market-simple-report|kronos-future-report|elliott-wave-report|filter-unified|kronos-data|research-integration/i.test(
+        /ui-polish|ux-enhance|workspace-v831|market\.js|market-simple-report|kronos-future-report|elliott-wave-report|filter-unified|kronos-data|research-integration|daytrade-v2-|scan-result-cache|sentiment-risk-ui|etf-holdings-ui|chips-sector-ui|viewport-mode-v90/i.test(
           file
         )
       ) {

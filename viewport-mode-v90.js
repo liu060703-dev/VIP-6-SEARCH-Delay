@@ -124,7 +124,7 @@
     if (!dock) return;
     const tab = doc.body?.dataset?.workspaceV831 || 'market';
     const filter = doc.body?.dataset?.workspaceFilterV831 || '';
-    const isChipsGroup = tab === 'filters' && ['chips', 'etf'].includes(filter);
+    const isChipsGroup = tab === 'filters' && ['chips', 'etf', 'sentiment'].includes(filter);
     const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'macdplus'].includes(filter);
 
     dock.querySelectorAll('[data-mdock]').forEach((btn) => {
@@ -170,6 +170,7 @@
       <div class="mobile-sheet-grid">
         <button type="button" data-msheet-filter="chips"><strong>💰 籌碼板塊</strong><small>三大法人板塊泡泡圖</small></button>
         <button type="button" data-msheet-filter="etf"><strong>🏦 ETF持股</strong><small>ETF每日新買/加減碼/出清</small></button>
+        <button type="button" data-msheet-filter="sentiment"><strong>🌡️ 情緒波動</strong><small>多空情緒與VIX風險監控</small></button>
       </div>
     `;
     chipsSheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeAllSheets);

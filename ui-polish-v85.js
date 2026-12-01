@@ -6,6 +6,7 @@ try{
  const query=(selector,scope=doc)=>scope.querySelector(selector),all=(selector,scope=doc)=>Array.from(scope.querySelectorAll(selector));
  const entries=[
   {label:'📈 大盤分析',selector:'.market-shortcut',tab:'market',fallback:'upMarket'},
+  {label:'🌡️ 情緒波動',selector:'#sentimentRiskShortcut',tab:'filters',filter:'sentiment'},
   {label:'🔎 個股分析',selector:'.search-row',tab:'stock',fallback:'upSearch'},
   {label:'💰 籌碼板塊',selector:'#chipsSectorShortcut',tab:'filters',filter:'chips'},
   {label:'🏦 ETF持股',selector:'#etfHoldingsShortcut',tab:'filters',filter:'etf'},
@@ -60,7 +61,7 @@ try{
   highlight();
  }
  function decorateNote(node){
-  if(noteStates.has(node)||node.closest('#strongStockResult,#momentumResult')||node.textContent.trim().length<70||query('button,a,input,select,textarea,summary,[role="button"]',node))return;
+  if(noteStates.has(node)||node.closest('#strongStockResult,#momentumResult,#dayTradeResult')||node.textContent.trim().length<70||query('button,a,input,select,textarea,summary,[role="button"]',node))return;
   const button=doc.createElement('button');button.type='button';button.className='up-note-toggle';button.textContent='展開說明 ▾';button.setAttribute('aria-expanded','false');
   const toggle=safe(()=>{const open=!node.classList.contains('is-open');node.classList.toggle('is-open',open);node.setAttribute('aria-expanded',String(open));button.setAttribute('aria-expanded',String(open));button.textContent=open?'收合說明 ▴':'展開說明 ▾';});
   button.addEventListener('click',toggle);node.addEventListener('click',safe(event=>{if(!getSelection()?.toString()&&!event.target.closest('a,button,input'))toggle();}));
