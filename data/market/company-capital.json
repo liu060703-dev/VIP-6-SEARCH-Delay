@@ -1,13 +1,13 @@
 {
   "schema": "shitou-company-capital-v1",
-  "generatedAt": "2026-11-28T02:52:24.887Z",
+  "generatedAt": "2026-12-01T02:58:26.809Z",
   "sources": {
     "twse": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
     "tpex": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
   },
   "sourceDates": {
-    "twse": "2026-11-27",
-    "tpex": "2026-11-27"
+    "twse": "2026-11-30",
+    "tpex": "2026-11-30"
   },
   "counts": {
     "total": 1991,
@@ -1475,7 +1475,7 @@
     "2023": {
       "name": "燁輝",
       "market": "TWSE",
-      "paidInCapitalNtd": 18212402140,
+      "paidInCapitalNtd": 17971022140,
       "listingDate": "1995-07-28"
     },
     "2024": {
@@ -1781,7 +1781,7 @@
     "2237": {
       "name": "華德動能-創",
       "market": "TWSE",
-      "paidInCapitalNtd": 1288859010,
+      "paidInCapitalNtd": 1288839010,
       "listingDate": "2026-08-10"
     },
     "2239": {
@@ -2165,7 +2165,7 @@
     "2385": {
       "name": "群光",
       "market": "TWSE",
-      "paidInCapitalNtd": 7657211880,
+      "paidInCapitalNtd": 7601211880,
       "listingDate": "1999-01-05"
     },
     "2387": {
@@ -3791,7 +3791,7 @@
     "3059": {
       "name": "華晶科",
       "market": "TWSE",
-      "paidInCapitalNtd": 3076680250,
+      "paidInCapitalNtd": 3076145250,
       "listingDate": "2002-12-24"
     },
     "3060": {
@@ -3803,7 +3803,7 @@
     "3062": {
       "name": "建漢",
       "market": "TWSE",
-      "paidInCapitalNtd": 3300818180,
+      "paidInCapitalNtd": 3300668180,
       "listingDate": "2003-07-28"
     },
     "3064": {
@@ -4253,7 +4253,7 @@
     "3284": {
       "name": "太普高",
       "market": "TPEx",
-      "paidInCapitalNtd": 1084824730,
+      "paidInCapitalNtd": 1086277090,
       "listingDate": "2005-03-22"
     },
     "3285": {
@@ -4451,7 +4451,7 @@
     "3362": {
       "name": "先進光",
       "market": "TPEx",
-      "paidInCapitalNtd": 1474454750,
+      "paidInCapitalNtd": 1474462750,
       "listingDate": "2005-09-06"
     },
     "3363": {
@@ -6011,13 +6011,13 @@
     "4566": {
       "name": "時碩工業",
       "market": "TWSE",
-      "paidInCapitalNtd": 1103810020,
+      "paidInCapitalNtd": 1103691620,
       "listingDate": "2018-02-05"
     },
     "4568": {
       "name": "科際精密",
       "market": "TPEx",
-      "paidInCapitalNtd": 320451250,
+      "paidInCapitalNtd": 320427250,
       "listingDate": "2018-10-03"
     },
     "4569": {
@@ -6425,7 +6425,7 @@
     "4931": {
       "name": "新盛力",
       "market": "TPEx",
-      "paidInCapitalNtd": 655657610,
+      "paidInCapitalNtd": 657100190,
       "listingDate": "2019-09-17"
     },
     "4933": {
@@ -6551,7 +6551,7 @@
     "4971": {
       "name": "IET-KY",
       "market": "TPEx",
-      "paidInCapitalNtd": 471857430,
+      "paidInCapitalNtd": 473097430,
       "listingDate": "2013-07-24"
     },
     "4972": {
@@ -8123,7 +8123,7 @@
     "6215": {
       "name": "和椿",
       "market": "TWSE",
-      "paidInCapitalNtd": 835296930,
+      "paidInCapitalNtd": 834046930,
       "listingDate": "2007-12-31"
     },
     "6216": {
@@ -9383,7 +9383,7 @@
     "6716": {
       "name": "應廣",
       "market": "TPEx",
-      "paidInCapitalNtd": 302418140,
+      "paidInCapitalNtd": 301738140,
       "listingDate": "2020-03-27"
     },
     "6719": {
@@ -9587,7 +9587,7 @@
     "6789": {
       "name": "采鈺",
       "market": "TWSE",
-      "paidInCapitalNtd": 3184131190,
+      "paidInCapitalNtd": 3183984190,
       "listingDate": "2022-06-30"
     },
     "6790": {
@@ -10019,7 +10019,7 @@
     "6933": {
       "name": "AMAX-KY",
       "market": "TWSE",
-      "paidInCapitalNtd": 427376010,
+      "paidInCapitalNtd": 427326010,
       "listingDate": "2023-11-08"
     },
     "6934": {
@@ -11027,7 +11027,7 @@
     "8112": {
       "name": "至上",
       "market": "TWSE",
-      "paidInCapitalNtd": 5952930580,
+      "paidInCapitalNtd": 5958829850,
       "listingDate": "2007-12-31"
     },
     "8114": {
@@ -11315,7 +11315,7 @@
     "8421": {
       "name": "旭源",
       "market": "TPEx",
-      "paidInCapitalNtd": 548171400,
+      "paidInCapitalNtd": 638171400,
       "listingDate": "2012-11-23"
     },
     "8422": {
@@ -11843,7 +11843,7 @@
     "9933": {
       "name": "中鼎",
       "market": "TWSE",
-      "paidInCapitalNtd": 9620117180,
+      "paidInCapitalNtd": 9617962040,
       "listingDate": "1993-05-28"
     },
     "9934": {
