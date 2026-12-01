@@ -220,9 +220,9 @@
         <button type="button" class="mobile-sheet-close" aria-label="關閉">✕</button>
       </div>
       <div class="mobile-sheet-grid">
-        <button type="button" data-msheet-filter="momentum"><strong>🚀 主升段</strong><small>主動式主升掃描</small></button>
+        <button type="button" data-msheet-filter="momentum"><strong>🚀 主升段</strong><small>主升段 v2.1 三軌平衡</small></button>
         <button type="button" data-msheet-filter="daytrade"><strong>⚡ 當沖標的</strong><small>明日當沖盤前適配</small></button>
-        <button type="button" data-msheet-filter="strong"><strong>🔥 強勢飆股</strong><small>強勢飆股篩選</small></button>
+        <button type="button" data-msheet-filter="strong"><strong>🔥 強勢飆股</strong><small>強勢飆股 v2.1 三軌分流</small></button>
         <button type="button" data-msheet-filter="macdplus"><strong>📊 MACD+</strong><small>強化 MACD+黃金交叉</small></button>
         <button type="button" data-msheet-filter="aiscreener"><strong>🤖 AI篩選</strong><small>雙軌蓄勢＋強勢初動 v2</small></button>
       </div>

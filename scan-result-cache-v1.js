@@ -219,71 +219,9 @@
     panel.prepend(box);
   }
 
-  /* ---- 主升段／當沖：以外層包裝接上既有掃描流程（不改動原篩選邏輯） ---- */
+  /* ---- 主升段 v2.1 / 當沖 v2 / MACD+ v2 / AI篩選 v2 皆由各模組直接處理快取 ---- */
   function installLegacyWrappers() {
-    const doc = root.document;
-    if (!doc) return;
-    const show = (resultId, errId) => {
-      const result = doc.getElementById(resultId);
-      if (result) result.style.display = 'block';
-      const err = doc.getElementById(errId);
-      if (err) { err.style.display = 'none'; err.textContent = ''; }
-    };
-    const defs = [
-      {
-        key: 'momentum', fn: 'runMomentumScanV3769', resultId: 'momentumResult', errId: 'momentumError',
-        isRunning: () => momentumScanRunningV3762 || dayTradeScanRunningV1,
-        aborted: () => momentumScanAbortV3762,
-        get: () => lastMomentumScanDataV3762,
-        restore(scan) {
-          lastMomentumScanDataV3762 = scan;
-          try { setMomentumProgressV3762(scan.done, scan.total, (scan.candidates || []).length, scan.failed || 0, scan.dataSkippedCount || 0, scan.financialSkipped || 0, scan.retryRecovered || 0); } catch (_) { /* optional UI */ }
-          renderMomentumScanResultV3765(scan);
-        },
-      },
-    ];
-    for (const def of defs) {
-      const original = root[def.fn];
-      if (typeof original !== 'function' || original.__shitouScanCache) continue;
-      let busy = false;
-      let force = false;
-      const wrapped = async function (...args) {
-        if (busy) return;
-        try { if (def.isRunning()) return; } catch (_) { /* fall through */ }
-        busy = true;
-        try {
-          clearNotice(def.resultId);
-          if (!force) {
-            const hit = await load(def.key);
-            if (hit) {
-              try {
-                def.restore(hit.payload);
-                show(def.resultId, def.errId);
-                doc.getElementById(def.resultId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                showNotice(def.resultId, { kind: 'restored', info: hit.info, onRescan: () => { force = true; wrapped(); } });
-                return;
-              } catch (e) {
-                console.warn('[scan-cache] restore failed, rescanning', e);
-                await clear(def.key);
-              }
-            }
-          }
-          force = false;
-          await original.apply(this, args);
-          let scan = null;
-          let aborted = false;
-          try { scan = def.get(); aborted = def.aborted(); } catch (_) { /* ignore */ }
-          if (scan && scan.completed === true && !aborted && (scan.candidates?.length || scan.launchCandidates?.length || scan.done > 0)) {
-            const info = await save(def.key, scan, { quality: scan.qualityPass, summary: `候選 ${(scan.candidates || []).length} 檔` });
-            if (info) showNotice(def.resultId, { kind: 'saved', info });
-          }
-        } finally {
-          busy = false;
-        }
-      };
-      wrapped.__shitouScanCache = true;
-      root[def.fn] = wrapped;
-    }
+    // Legacy momentum wrapper retired in favor of main-uptrend-v21-ui.js ('momentum_v21')
   }
 
   /* ---- 切換至策略分頁時，若本機已有今日掃描結果則自動載入（無需重按查詢） ---- */
@@ -301,8 +239,8 @@
       return;
     }
     const map = {
-      momentum: { key: 'momentum', resultId: 'momentumResult', fn: 'runMomentumScanV3769' },
-      strong: { key: 'strong', resultId: 'strongStockResult', fn: 'runStrongStockScanV47' },
+      momentum: { key: 'momentum_v21', resultId: 'momentumResult', fn: 'runMomentumScanV3769' },
+      strong: { key: 'strong_v21', resultId: 'strongStockResult', fn: 'runStrongStockScanV47' },
       macdplus: { key: 'macdplus_v2', resultId: 'macdPlusResult', fn: 'runMacdPlusScanV1' },
       aiscreener: { key: 'aiscreener', resultId: 'aiScreenerResult', fn: 'runAiScreenerScanV2' },
     };

@@ -8,7 +8,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-<title>石頭少爺 V8.8｜四策略研究</title>
+<title>孫悟空STOCK V9.3</title>
 <script src="./scan-exclusions-rsi-v5328.js?v=V8.7.2"></script>
 <script src="./stock-query-runtime-v826.js?v=V8.7.2"></script>
 <script src="./report-watermark-v84.js?v=V8.7.2"></script>
@@ -1198,7 +1198,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
         <span class="ui-brand-name">孫悟空</span>
         <span class="ui-brand-accent">STOCK</span>
         <span class="header-right-tools">
-          <span class="ui-release-short">9.2LX</span>
+          <span class="ui-release-short">V9.3</span>
         </span>
       </h1>
       <p class="header-origin-subtitle">從🪨石頭少爺Agent蹦出來的</p>
@@ -1268,8 +1268,8 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
     </div>
 
     <div class="momentum-shortcut">
-      <div class="section-title ui-inline-4">🚀 主動式主升掃描</div>
-<p class="ui-strategy-summary">找出正在轉強的股票，再核對量價與風險。</p>
+      <div class="section-title ui-inline-4">🚀 主升段 v2.1（平衡版）</div>
+<p class="ui-strategy-summary">大盤三燈號濾網 × 三軌主升型態（N字回測／帶量過10日高／沿均線盤堅）× 100分平衡評分與停損呼吸帶。</p>
 
       <input type="hidden" id="momentumDeepLimit" value="all">
       <div class="momentum-action-row strong-stock-actions">
@@ -1283,7 +1283,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
       </div>
       <div id="momentumError" class="error"></div>
 
-<details class="help-fold"><summary>查看說明、時段與風險提醒</summary><div class="ui-help-content"><div class="section-subtitle ui-inline-5">盤後分兩步掃描：先從全市場找已經轉強的股票，再用三盤、價格三線、量能三線與波段回撤位置做二次確認。原本 ABC／N字仍保留作結構輔助；回撤比例只告訴你「吐回多少」，不會因碰到 61.8% 就自動列為買點。</div><div class="meta">三策略共用排除全額交割、DR、特殊商品、金融、生技、營建與低流動性；其餘主升門檻沿用原設定。上限外與停止後未完成者會分別列出。</div><div class="momentum-reminder">⏰ 時段提醒：只有「實際開市日」才依盤中／盤後時段切換；週末或證交所公告休市日，一律使用最近完成交易日資料，不會要求不存在的當日行情。此處只改顯示語意，不影響選股公式。</div></div></details>
+<details class="help-fold"><summary>查看主升段 v2.1 平衡版規則、三軌條件與停損呼吸帶</summary><div class="ui-help-content"><div class="section-subtitle ui-inline-5"><strong>第一關（硬性排雷與大盤燈號）：</strong>5 日均成交值 ≥ 1 億元，排除處置／全額交割／ETF 與當日鎖死漲停股；依大盤綠／黃／紅燈動態檢核均線與正乖離上限（綠 3.0 / 黃 2.4 / 紅 1.5 ATR）。</div><div class="meta"><strong>第二關（三軌主升分流）：</strong><br>• <strong>軌道 A（N 字縮量回測）</strong>：低點觸 10MA×1.02、收盤站穩 20MA×0.99、量能 ≤ 20日均量 0.85x、收盤位置 ≥ 45%<br>• <strong>軌道 B（換手帶量突破）</strong>：收盤過前 10 日高、5 日中位量比 ≥ 1.30x、收盤位置 ≥ 60%、漲幅 2%～8%<br>• <strong>軌道 C（沿均線溫和盤堅）</strong>：多頭排列、逼近 10/20 日高、量比 1.0～1.8x、漲幅 0.5%～4.5%、20日強於大盤</div><div class="momentum-reminder"><strong>第三關（100 分評分與風控）：</strong>趨勢均線（25）＋ 量價 OBV（25）＋ 籌碼族群（25）＋ 位階與 RR（25）＋ 過熱扣分（上限 -15）；S ≥ 80、A ≥ 70、B ≥ 60，未滿 60 淘汰。停損呼吸帶 1.0～1.8 ATR，並以百萬資金試算 ATR 以損定倉張數。</div></div></details>
 </div>
 
     <div class="daytrade-shortcut">
@@ -1292,8 +1292,8 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
       <input type="hidden" id="dayTradeDeepLimit" value="all">
       <div class="daytrade-action-row strong-stock-actions">
-        <button id="dayTradeLongButton" class="btn daytrade-btn daytrade-long-btn" type="button" title="以當沖多 V2 規則篩選下一交易日多方候選（同日自動快取）" onclick="runDayTradeLongScanV2()">📈 當沖多</button>
-        <button id="dayTradeShortButton" class="btn daytrade-btn daytrade-short-btn" type="button" title="以當沖空 V2 規則篩選下一交易日放空候選（含 Hard Gate 與大盤濾網）" onclick="runDayTradeShortScanV2()">📉 當沖空</button>
+        <button id="dayTradeLongButton" class="btn daytrade-btn daytrade-long-btn" type="button" title="以當沖多 V5（共同母池＋L1突破／L2縮量回測）篩選下一交易日多方候選" onclick="runDayTradeLongScanV2()">📈 當沖多</button>
+        <button id="dayTradeShortButton" class="btn daytrade-btn daytrade-short-btn" type="button" title="以當沖空 V5（共同母池＋S1隔日沖避雷針／S2帶量破線轉空＋HVN≥2x收斂）篩選下一交易日放空候選" onclick="runDayTradeShortScanV2()">📉 當沖空</button>
         <button id="dayTradeStopButton" class="momentum-stop-btn show" type="button" onclick="stopDayTradeScanV1()" disabled>■ 停止</button>
       </div>
 
@@ -1419,10 +1419,8 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
 
     <div class="strong-stock-shortcut" id="strongStockShortcut">
-      <div class="section-title">🔥 強勢飆股篩選</div>
-<p class="ui-strategy-summary">先找強勢候選，再檢查價格、量能與資料日期。</p>
-
-
+      <div class="section-title">🔥 強勢飆股（平衡版 v2.1）</div>
+<p class="ui-strategy-summary">大盤三燈號濾網 × 三軌分流（S_BUY初動／S_FLAG縮量旗形／S_WAIT漲停過熱）× 100分評分與 0.8~1.5 ATR 呼吸停損。</p>
 
       <input type="hidden" id="strongStockDeepLimit" value="all">
       <div class="strong-stock-actions">
@@ -1430,10 +1428,10 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
         <button id="strongStockStopButton" class="momentum-stop-btn show" type="button" onclick="stopStrongStockScanV47()" disabled>■ 停止</button>
       </div>
       <div class="strong-stock-progress"><div id="strongStockProgressBar"></div></div>
-
+      <div id="strongStockProgressText" class="momentum-progress-text">等待盤後掃描…</div>
       <div id="strongStockError" class="error"></div>
 
-<details class="help-fold"><summary>查看說明、時段與風險提醒</summary><div class="ui-help-content"><div class="section-subtitle">新版主軸為「三盤轉折＋價格三線＋量能三線＋波段回撤量尺」：先找真正轉強，再量這一波已回吐多少；費波比例只描述位置，不保證反轉。條件分只代表結構完整度，不是勝率。</div><div class="strong-stock-reminder">📌 查詢前請先記分，再按「查詢強勢飆股濾網」。V50 沿用快篩合格股分批取得「完成日K」後直接在前端計算三盤、價格三線、量能三線與回撤位置。選股條件沒有放寬；看到 50%、61.8% 仍只代表觀察區，最後要等價格確認。資料日期不同就直接停止，不拿舊資料硬算。</div><div class="meta">資料實際取自 Market Worker 的 ALL_STOCKS；GitHub 專案內 latest.json 更新，不代表 Worker 一定已同步。</div><div class="meta">先快篩完整市場；共用七類排除條件，官方變更交易名單與市場同日才掃描。上限外僅屬尚未分析，不得算成淘汰或全市場零候選。</div><div id="strongStockProgressText" class="meta">等待盤後查詢…</div></div></details>
+<details class="help-fold"><summary>查看強勢飆股 v2.1 平衡版規則、三軌分流與風控紀律</summary><div class="ui-help-content"><div class="section-subtitle"><strong>硬門檻與排雷：</strong>≥ 60 根日 K、5 日均成交值 ≥ 1 億元、收盤站上 20MA，排除處置／全額交割／ETF 與天量長上影見頂（Climax Blow-Off）；鎖漲停自動分流至 <strong>S_WAIT</strong>、注意股改扣 -8 分不硬殺。</div><div class="meta"><strong>三軌分流：</strong><br>• <strong>S_BUY（初動點火加速）</strong>：20 日超額報酬 ≥ 0、漲幅 3%～7.5%、5 日中位量比 1.4～3.8x、收盤位置 ≥ 65%、5 日累計 ≤ 25% 且 OBV 確認（黃燈須 ≥ 80 分）<br>• <strong>S_FLAG（高檔縮量旗形接力）</strong>：5 日已漲 ≥ 5% 或 20 日 RS ≥ 10%、守 5MA×0.995、縮量（5日中位 ≤ 0.75x 或 20日均 ≤ 0.85x）、漲跌 -2.5%～+2.5%（紅燈須 RS 創高且投信買超）<br>• <strong>S_WAIT（鎖漲停／急噴過熱分流）</strong>：鎖漲停、單日 &gt; 7.5%、5 日 &gt; 25% 或量比 &gt; 3.8x，改列等回測觀察</div><div class="strong-stock-reminder"><strong>100 分評分與風控：</strong>RS族群（25）＋ 動能OBV（25）＋ 籌碼乾淨度（25）＋ 空間位階（25）＋ 異常扣分（上限 -18）。呼吸停損 0.8～1.5 ATR、1.5R 減碼 1/3、餘倉 1.8 ATR 移停、3 交易日時間停損、09:15 確認 VWAP 且跳空逾 +3.5% 不追高。</div></div></details>
 </div>
 
     <div class="macdplus-shortcut" id="macdPlusShortcut">
@@ -1519,99 +1517,72 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
   </section>
 
-  <section id="momentumResult" class="momentum-result">
+  <section id="momentumResult" class="momentum-result macdplus-result">
     <section class="panel">
       <div class="momentum-hero">
         <div>
-          <div id="momentumHeroTitle" class="momentum-hero-title">🚀 主動式主升掃描｜候選排行</div>
+          <div id="momentumHeroTitle" class="section-title">🚀 主升段 v2.1（平衡版）｜Top 8 精選</div>
           <div id="momentumMeta" class="meta">-</div>
         </div>
-        <div class="meta ui-inline-10"><span class="ui-legacy-version">石頭少爺 Agent V50｜R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1｜RSI多週期暨餐廳前八強單張總覽版</span><br>盤後量價資金二次確認；三週期原始分數完整保留</div>
       </div>
-      <div class="momentum-reminder">📌 判讀原則：排名是「主升型態相似度／位置品質」篩選，不是上漲保證。盈虧比是有效上下關卡的動態價差比，不是勝率；高檔延伸、RSI過熱或MA20乖離過大會另外警示。</div>
-      <div class="momentum-summary-grid">
-        <div class="momentum-summary-card"><div class="k">實際掃描</div><div id="momentumScannedCount" class="v">-</div></div>
-        <div class="momentum-summary-card"><div class="k">金融股跳過</div><div id="momentumFinancialSkippedCount" class="v">-</div></div>
-        <div class="momentum-summary-card"><div class="k">生技醫療跳過</div><div id="momentumBiotechSkippedCount" class="v">-</div></div>
-        <div class="momentum-summary-card"><div class="k">等待C觀察</div><div id="momentumWaitingCCount" class="v">-</div></div>
-        <div class="momentum-summary-card"><div class="k">安全起漲</div><div id="momentumSafeCount" class="v">-</div></div>
-        <div class="momentum-summary-card"><div class="k">資料不足跳過</div><div id="momentumDataSkippedCount" class="v">-</div></div>
-        <div class="momentum-summary-card"><div class="k">真正失敗</div><div id="momentumFailedCount" class="v">-</div></div>
-        <div class="momentum-summary-card"><div class="k">S級候選</div><div id="momentumSCount" class="v">-</div></div>
-        <div class="momentum-summary-card"><div class="k">A級候選</div><div id="momentumACount" class="v">-</div></div>
-        <div class="momentum-summary-card"><div class="k">B級候選</div><div id="momentumBCount" class="v">-</div></div>
-        <div class="momentum-summary-card"><div class="k">重試救回</div><div id="momentumRetryRecoveredCount" class="v">-</div></div>
+      <div class="momentum-summary-grid macdplus-summary-grid">
+        <div class="momentum-summary-card"><div class="k">全市場普通股</div><div id="momentumUniverseCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">流動性初篩</div><div id="momentumPreFilterCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">日K深度核對</div><div id="momentumScannedCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">主升符合總數</div><div id="momentumQualifiedCount" class="v">-</div></div>
       </div>
-      <details class="rule ui-inline-11"><summary class="ui-inline-12">主升為什麼只剩這些股票？查看範圍、等待C與淘汰原因</summary><div id="momentumAudit" class="ui-inline-13"></div></details>
+      <details class="rule ui-inline-11"><summary class="ui-inline-12">查看全市場篩選、大盤燈號與淘汰原因統計</summary><div id="momentumAudit" class="ui-inline-13"></div></details>
       <div id="momentumList" class="momentum-list"></div>
-      <div class="momentum-image-actions">
-        <button id="generateMomentumImageButton" class="copy-btn image-btn" type="button" onclick="generateMomentumScanImageV3762(false)">🖼️ 生成圖片報告</button>
+      <div class="macdplus-export-actions">
+        <button id="generateMomentumImageButton" class="copy-btn image-btn" type="button" onclick="generateMomentumScanImageV3762(false)">🖼️ 產生 Top 8 圖片報告</button>
+        <button id="copyMomentumTextButton" class="copy-btn" type="button" onclick="copyMainUptrendTextV21()">📋 複製文字報告</button>
       </div>
       <div id="momentumImageMessage" class="copy-message"></div>
     </section>
   </section>
 
-
-
-  <section id="dayTradeResult" class="momentum-result daytrade-result">
+  <section id="dayTradeResult" class="momentum-result macdplus-result daytrade-result">
     <section class="panel">
-      <div class="daytrade-hero">
+      <div class="momentum-hero">
         <div>
-          <div class="daytrade-hero-title">⚡ 明日當沖觀察名單｜盤後篩選，已檢查過熱與假突破</div>
+          <div id="dayTradeHeroTitle" class="section-title">⚡ 明日當沖觀察名單｜Top 8 盤前評分排行</div>
           <div id="dayTradeMeta" class="meta">-</div>
         </div>
-        <div class="meta ui-inline-10"><span class="ui-legacy-version">
-          石頭少爺 Agent V50｜R5.3.2.8.1-TOWER-SHADOW.5.1-DATEGATE.1-REVIEW.2-OBSERVE.2-RESTAURANT.2-RSICTX.1-TOP8.1-SNAPFIX.1-NOPARALLEL.1-BUGFIX.1-FULLBLEED.1-IPHONECARD.1-MOBILE-LINE.1-HEALTH.3-STRUCTURE.1-UNIFIEDUI.1-DATASYNC.1-CLOSE.1｜RSI多週期暨餐廳前八強單張總覽版</span><br>
-          當沖掃描排序分與三週期適配分分開呈現，不混合計算
-        </div>
       </div>
-
-      <div class="momentum-reminder">
-        📌 先判斷「是不是已經真的危險」，再進入評分。單一短線過熱、離20日均線較遠、普通長上影或量稍小，都不會直接淘汰。只有關鍵價位失守，或多項高危警訊一起出現，才會直接淘汰。<br>
-        🟠 禁止追高＝股票還能觀察，但明天不要一開盤就追；🟡 風險扣分＝仍會進評分；🟢 正向證據＝正常加分。<br>
-        🧾 畫面上的兩個分數用途不同：一個拿來排全市場觀察順序，另一個拿來比較這檔股票較適合當沖、短波段或長波段；兩個分數不平均、不互相取代。
+      <div class="momentum-summary-grid macdplus-summary-grid">
+        <div class="momentum-summary-card"><div class="k">全市場普通股</div><div id="dayTradeUniverseCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">流動性初篩</div><div id="dayTradePreFilterCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">深度評估數</div><div id="dayTradeScannedCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">當沖符合總數</div><div id="dayTradeQualifiedCount" class="v">-</div></div>
       </div>
-      <div class="daytrade-key-legend" aria-label="關鍵價位圖例">
-        <span class="key-now">🔴 <strong>最新收盤</strong>＝最新收盤價</span>
-        <span class="key-trigger">🎯 <strong>明天先看這個價</strong>＝第一個盤中確認關卡</span>
-        <span class="key-b">🚧 <strong>B點</strong>＝波段重要關卡，不一定等於明天進場價</span>
-        <span class="key-defense">🛡️ <strong>防守價</strong>＝有效跌破後，本次交易理由要重新檢查</span>
-        <span class="key-resistance">🧱 <strong>上方第一道壓力</strong>＝價格往上最先可能遇到的關卡</span>
-      </div>
-
-      <details class="rule ui-inline-11">
-        <summary class="ui-inline-12">為什麼只剩這些股票？查看範圍與淘汰原因</summary>
-        <div id="dayTradeAudit" class="ui-inline-13"></div>
-      </details>
-      <div class="daytrade-summary-grid">
-        <div class="daytrade-summary-card"><div class="k">初步候選</div><div id="dayTradeCandidateCount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">S級</div><div id="dayTradeSCount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">A級</div><div id="dayTradeACount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">B級</div><div id="dayTradeBCount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">低位轉強</div><div id="dayTradeLowTurnCount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">突破確認</div><div id="dayTradeBreakoutCount" class="v">-</div></div>
-        <div class="daytrade-summary-card"><div class="k">強勢延續</div><div id="dayTradeContinuationCount" class="v">-</div></div>
-      </div>
-
+      <details class="rule ui-inline-11"><summary class="ui-inline-12">查看全市場篩選與淘汰原因統計</summary><div id="dayTradeAudit" class="ui-inline-13"></div></details>
       <div id="dayTradeList" class="momentum-list"></div>
-
-      <div class="daytrade-image-actions">
-        <button id="dayTradeV2ImageButton" class="copy-btn image-btn" type="button" onclick="showDayTradeV2Image()">🖼️ 生成圖片報告</button>
+      <div class="macdplus-export-actions">
+        <button id="dayTradeV2ImageButton" class="copy-btn image-btn" type="button" onclick="showDayTradeV2Image()">🖼️ 產生圖片報告</button>
       </div>
       <div id="dayTradeImageMessage" class="copy-message"></div>
     </section>
   </section>
 
-
-  <section id="strongStockResult" class="momentum-result strong-stock-result">
+  <section id="strongStockResult" class="momentum-result macdplus-result strong-stock-result">
     <section class="panel">
-      <div class="section-title">🔎 強勢飆股濾網｜已確認候選排行（第三套獨立策略）</div>
-      <div id="strongStockMeta" class="meta">-</div>
-      <div id="strongStockSummary" class="rule ui-inline-14">-</div>
-      <div class="strong-stock-reminder ui-inline-8">S＝強中強、A＝條件完整、B＝可觀察。排序先看量價結構，再用回撤量尺補充位置；不是勝率，也不是碰到某個比例就買。隔日仍要確認觀察價與防守價。</div>
+      <div class="momentum-hero">
+        <div>
+          <div class="section-title">🔥 強勢飆股（平衡版 v2.1）｜Top 8 精選排行</div>
+          <div id="strongStockMeta" class="meta">-</div>
+        </div>
+      </div>
+      <div class="momentum-summary-grid macdplus-summary-grid">
+        <div class="momentum-summary-card"><div class="k">全市場普通股</div><div id="strongUniverseCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">流動性初篩</div><div id="strongPreFilterCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">日K深度核對</div><div id="strongScannedCount" class="v">-</div></div>
+        <div class="momentum-summary-card"><div class="k">飆股符合總數</div><div id="strongQualifiedCount" class="v">-</div></div>
+      </div>
+      <details class="rule ui-inline-11"><summary class="ui-inline-12">查看全市場篩選、大盤燈號與淘汰原因統計</summary><div id="strongStockAudit" class="ui-inline-13"></div></details>
       <div id="strongStockList" class="momentum-list"></div>
-      <div class="strong-stock-image-actions">
-        <button id="strongStockTopImage" class="copy-btn image-btn" type="button" onclick="showStrongStockImageV47(false,false)">🖼️ 生成圖片報告</button>
+      <div class="macdplus-export-actions">
+        <button id="strongStockTopImage" class="copy-btn image-btn" type="button" onclick="showStrongStockImageV47(false,false)">🖼️ 產生 Top 8 圖片報告</button>
+        <button id="strongStockCopyText" class="copy-btn" type="button" onclick="copyStrongMomentumTextV21()">📋 複製文字報告</button>
       </div>
       <div id="strongStockMessage" class="copy-message"></div>
     </section>
@@ -2242,7 +2213,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
   </div>
 </div>
 
-<footer class="footer"><strong>孫悟空STOCK 9.2LX</strong><br>1. 本頁使用最近完成交易日的盤後資料，不是即時更新。<br>2. 技術分析僅供研究與決策參考，不構成投資建議。<br>3. 所有分數都是條件評估，不是勝率或上漲機率。</footer>
+<footer class="footer"><strong>孫悟空STOCK V9.3</strong><br>1. 本頁使用最近完成交易日的盤後資料，不是即時更新。<br>2. 技術分析僅供研究與決策參考，不構成投資建議。<br>3. 所有分數都是條件評估，不是勝率或上漲機率。</footer>
 
 <script>
 // V40｜三週期盤後適配度＋Decision Layer整合版。Worker分數為主，前端舊公式保留fallback；不使用盤中假資料。
@@ -35374,21 +35345,25 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-integration-v1.js?v=V8.8-CLEAN2"></script>
 <script src="./research-v83/stock-simple-report.js?v=V8.8-CLEAN6"></script>
 <script src="./stock-audit-alert-v82.js?v=V8.7.2"></script>
-<script src="./release-compact-v1.js?v=9.2LX"></script>
+<script src="./release-compact-v1.js?v=9.3"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
-<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.2LX12">
-<script src="./viewport-mode-v90.js?v=9.2LX13"></script>
+<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.3">
+<script src="./viewport-mode-v90.js?v=9.3"></script>
 <script src="./ui-polish-v85.js?v=9.2LX12" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
 <script src="./ux-enhance-v1.js?v=9.2LX8" defer></script>
-<script src="./macd-plus-filter-v1.js?v=9.2LX15"></script>
-<script src="./macd-plus-ui-v1.js?v=9.2LX15"></script>
-<script src="./scan-result-cache-v1.js?v=9.2LX15"></script>
-<script src="./daytrade-v2-engine.js?v=9.2LX10"></script>
-<script src="./daytrade-v2-ui.js?v=9.2LX10"></script>
-<script src="./ai-screener-v2-engine.js?v=9.2LX12"></script>
-<script src="./ai-screener-v2-ui.js?v=9.2LX14"></script>
+<script src="./main-uptrend-v21-engine.js?v=9.3"></script>
+<script src="./main-uptrend-v21-ui.js?v=9.3"></script>
+<script src="./strong-momentum-v21-engine.js?v=9.3"></script>
+<script src="./strong-momentum-v21-ui.js?v=9.3"></script>
+<script src="./macd-plus-filter-v1.js?v=9.3"></script>
+<script src="./macd-plus-ui-v1.js?v=9.3"></script>
+<script src="./scan-result-cache-v1.js?v=9.3"></script>
+<script src="./daytrade-v2-engine.js?v=9.3"></script>
+<script src="./daytrade-v2-ui.js?v=9.3"></script>
+<script src="./ai-screener-v2-engine.js?v=9.3"></script>
+<script src="./ai-screener-v2-ui.js?v=9.3"></script>
 <script src="./chips-sector-ui-v1.js?v=9.2LX"></script>
 <script src="./etf-holdings-ui-v1.js?v=9.2LX"></script>
 <script src="./sentiment-risk-ui-v1.js?v=9.2LX11"></script>

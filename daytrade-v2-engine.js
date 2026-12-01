@@ -1415,11 +1415,834 @@
     return { action: 'WAIT', reason: '尚未突破前 5 分 K 高點或未站穩 VWAP' };
   }
 
+  const SCHEMA_LONG_V5 = 'shitou-daytrade-long-v5';
+  const SCHEMA_SHORT_V5 = 'shitou-daytrade-short-v5';
+
+  function medianNum(arr) {
+    if (!arr || !arr.length) return 0;
+    const s = [...arr].sort((a, b) => a - b);
+    const m = Math.floor(s.length / 2);
+    return s.length % 2 === 1 ? s[m] : (s[m - 1] + s[m]) / 2;
+  }
+
+  function normalizeBarsV5(rawBars) {
+    if (!Array.isArray(rawBars)) return [];
+    const byDate = new Map();
+    for (const b of rawBars) {
+      const date = String(b?.date || '').slice(0, 10);
+      const close = Number(b?.close);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(close) || close <= 0) continue;
+      if (b?.synthetic === true || b?.filled === true || b?.noClose === true) continue;
+      const open = Number(b?.open);
+      const high = Number(b?.high);
+      const low = Number(b?.low);
+      const volume = Number(b?.volume);
+      const vol = Number.isFinite(volume) && volume >= 0 ? volume : 0;
+      byDate.set(date, {
+        date,
+        open: Number.isFinite(open) && open > 0 ? open : close,
+        high: Number.isFinite(high) && high > 0 ? high : close,
+        low: Number.isFinite(low) && low > 0 ? low : close,
+        close,
+        volume: vol,
+        lots: vol / 1000,
+      });
+    }
+    return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  /**
+   * 盤後共同母池硬性門檻（V5：多空通用排雷）+ 隔日「當沖做多」L1／L2 雙模型
+   */
+  function evaluateDaytradeLongV5({
+    quote,
+    dailySeries,
+    chipEntry = null,
+    capitalEntry = null,
+    turnoverRank = 9999,
+    sectorStrongCount = 1,
+    isDisposition = false,
+    isFullCash = false,
+    canDaytrade = true,
+    dayTradeRatioPct = null,
+    nextdayBrokerLock = false,
+    eventVolDistortion = false,
+    marginChgPct = 0,
+  }) {
+    const code = String(quote?.code || quote?.stock || '').trim();
+    const name = String(quote?.name || chipEntry?.n || code).trim();
+    const market = String(quote?.market || chipEntry?.m || 'TWSE').toUpperCase() === 'TPEX' ? 'TPEx' : 'TWSE';
+    const industry = String(quote?.industryName || quote?.industry || chipEntry?.ind || '').trim();
+
+    const fail = (reason) => ({
+      eligible: false,
+      gradeChar: 'DROP',
+      grade: '淘汰',
+      final_score: 0,
+      model: null,
+      modelLabel: '',
+      rejectReason: reason,
+      tags: [],
+      breakdown: {},
+    });
+
+    // 一、盤後共同母池硬性門檻
+    if (!/^[1-9]\d{3}$/.test(code) || code.startsWith('91')) return fail('非一般普通股（排除ETF/權證/DR）');
+    const upperName = name.toUpperCase();
+    if (upperName.includes('ETF') || upperName.includes('ETN') || upperName.includes('DR')) {
+      return fail('排除ETF/ETN/DR');
+    }
+    if (!canDaytrade || isDisposition || isFullCash || quote?.fullDelivery === true || quote?.disposition === true) {
+      return fail('無當沖資格或屬處置／全額交割股');
+    }
+    if (eventVolDistortion) return fail('MSCI/ETF 尾盤被動換股爆量排除');
+
+    const bars = normalizeBarsV5(dailySeries);
+    if (bars.length < 25) return fail('日K歷史資料不足25日');
+    const n = bars.length;
+    const last = bars[n - 1];
+    const prev = bars[n - 2];
+
+    const close = Number(quote?.close || last.close);
+    if (!Number.isFinite(close) || close < 20) return fail('收盤價低於20元');
+
+    const lots = last.lots;
+    const minLots = close >= 100 ? 1000 : 3000;
+    if (lots < minLots) return fail(`當日成交量低於 ${minLots} 張`);
+
+    const tv = Number(quote?.tradeValue || quote?.officialTradeValue || last.close * last.volume || 0);
+    const turnoverYi = tv / 1e8;
+    if (tv < 5e8 && turnoverRank > 100) {
+      return fail('當日成交值低於5億元且未進全市場前100名');
+    }
+
+    // 週轉率 >= 3%（依官方實收資本額計算流通股數：paidInCapitalNtd / 10）
+    const capNtd = Number(capitalEntry?.paidInCapitalNtd || 0);
+    let turnoverRatePct = null;
+    if (capNtd > 0) {
+      const issuedShares = capNtd / 10;
+      turnoverRatePct = issuedShares > 0 ? (last.volume / issuedShares) * 100 : null;
+      if (turnoverRatePct !== null && turnoverRatePct < 3.0) {
+        return fail(`週轉率 ${turnoverRatePct.toFixed(2)}% 低於 3%`);
+      }
+    }
+
+    // 波動率與振幅空間：近 5 日平均日內振幅 >= 4.0% 或 ATR(14)/Close >= 3.5%
+    const amp5List = [];
+    for (let i = Math.max(1, n - 5); i < n; i++) {
+      const pc = bars[i - 1].close;
+      if (pc > 0) amp5List.push(((bars[i].high - bars[i].low) / pc) * 100);
+    }
+    const avgAmp5Pct = amp5List.length ? amp5List.reduce((s, x) => s + x, 0) / amp5List.length : 0;
+
+    const trSeries = [];
+    for (let i = 0; i < n; i++) {
+      if (i === 0) trSeries.push(bars[i].high - bars[i].low);
+      else {
+        const pc = bars[i - 1].close;
+        trSeries.push(Math.max(bars[i].high - bars[i].low, Math.abs(bars[i].high - pc), Math.abs(bars[i].low - pc)));
+      }
+    }
+    const atr14Slice = trSeries.slice(Math.max(0, n - 14));
+    const atr14 = atr14Slice.reduce((s, x) => s + x, 0) / Math.max(1, atr14Slice.length);
+    const atr14Pct = close > 0 ? (atr14 / close) * 100 : 0;
+
+    if (avgAmp5Pct < 4.0 && atr14Pct < 3.5) {
+      return fail(`日內振幅 ${avgAmp5Pct.toFixed(2)}% 與 ATR14 ${atr14Pct.toFixed(2)}% 皆未達標`);
+    }
+
+    // 法人籌碼與當沖比過濾
+    const f1 = Number(chipEntry?.f1 || 0);
+    const t1 = Number(chipEntry?.t1 || 0);
+    const d1 = Number(chipEntry?.d1 || 0);
+    const instNetBuy = Number(chipEntry?.tot1 ?? f1 + t1 + d1);
+    const trustBuyStreak = Array.isArray(chipEntry?.st) ? Math.max(0, Number(chipEntry.st[1] || 0)) : t1 > 0 ? 1 : 0;
+
+    if (dayTradeRatioPct !== null && Number.isFinite(Number(dayTradeRatioPct))) {
+      const dtr = Number(dayTradeRatioPct);
+      if (dtr < 25) return fail(`當沖比 ${dtr.toFixed(1)}% 低於 25%`);
+      if (dtr > 60 && !(instNetBuy > 0 || nextdayBrokerLock)) {
+        return fail(`當沖比 ${dtr.toFixed(1)}% 逾 60% 且無法人單邊方向`);
+      }
+    }
+
+    // 基礎技術指標
+    const closes = bars.map((b) => b.close);
+    const highs = bars.map((b) => b.high);
+    const ma5 = closes.slice(n - 5).reduce((s, x) => s + x, 0) / 5;
+    const ma10 = closes.slice(n - 10).reduce((s, x) => s + x, 0) / 10;
+    const ma20 = closes.slice(n - 20).reduce((s, x) => s + x, 0) / 20;
+
+    const prevHigh10 = Math.max(...highs.slice(Math.max(0, n - 11), n - 1));
+    const high20 = Math.max(...highs.slice(Math.max(0, n - 20), n));
+    const distToHigh20 = high20 > 0 ? (high20 - close) / high20 : 1;
+    const bias20Atr = atr14 > 0 ? (close - ma20) / atr14 : 99;
+
+    const range = Math.max(0, last.high - last.low);
+    const closePos = range > 0 ? (last.close - last.low) / range : 0.5;
+    const changePct = prev.close > 0 ? ((last.close - prev.close) / prev.close) * 100 : 0;
+
+    const prev5Lots = bars.slice(Math.max(0, n - 6), n - 1).map((b) => b.lots).filter((v) => v > 0);
+    const volMed5 = prev5Lots.length ? medianNum(prev5Lots) : lots;
+    const volMed5Ratio = volMed5 > 0 ? lots / volMed5 : 1;
+    const volMa5Lots = bars.slice(n - 5).reduce((s, b) => s + b.lots, 0) / 5;
+
+    // OBV 計算
+    const obvSeries = [0];
+    for (let i = 1; i < n; i++) {
+      const delta = bars[i].close > bars[i - 1].close ? bars[i].lots : bars[i].close < bars[i - 1].close ? -bars[i].lots : 0;
+      obvSeries.push(obvSeries[i - 1] + delta);
+    }
+    const obvNow = obvSeries[n - 1];
+    const obvMa5 = obvSeries.slice(n - 5).reduce((s, x) => s + x, 0) / 5;
+    const obvMax20 = Math.max(...obvSeries.slice(Math.max(0, n - 20), n));
+    const obvPrevLow10 = Math.min(...obvSeries.slice(Math.max(0, n - 11), n - 1));
+    const obvAboveMa5OrHigh20 = obvNow >= obvMa5 || obvNow >= obvMax20;
+
+    // 二、隔日「當沖做多」L1／L2 雙模型判定
+    // 模型 L1：強勢突破續航組
+    const isL1 =
+      close > ma5 &&
+      close > ma20 &&
+      (close > prevHigh10 || distToHigh20 <= 0.02) &&
+      bias20Atr <= 2.2 &&
+      changePct >= 2.5 &&
+      changePct <= 7.5 &&
+      closePos >= 0.70 &&
+      volMed5Ratio >= 1.5 &&
+      obvAboveMa5OrHigh20 &&
+      instNetBuy > 0 &&
+      sectorStrongCount >= 2;
+
+    // 模型 L2：強勢縮量回測組
+    let recentSurgeBar = null;
+    for (let idx = Math.max(1, n - 6); idx <= n - 2; idx++) {
+      const b = bars[idx];
+      const pb = bars[idx - 1];
+      const bPct = pb.close > 0 ? ((b.close - pb.close) / pb.close) * 100 : 0;
+      const bPrevSlice = bars.slice(Math.max(0, idx - 5), idx).map((x) => x.lots).filter((v) => v > 0);
+      const bMed = bPrevSlice.length ? medianNum(bPrevSlice) : b.lots;
+      if (b.close > b.open && bPct >= 5.0 && b.lots >= bMed * 1.2) {
+        recentSurgeBar = b;
+      }
+    }
+    const surgeMid = recentSurgeBar ? (recentSurgeBar.open + recentSurgeBar.close) / 2 : Infinity;
+    const maxInstDump = -Math.max(300, Math.round(lots * 0.15));
+
+    const isL2 =
+      !isL1 &&
+      Boolean(recentSurgeBar) &&
+      close > ma20 &&
+      (close >= ma5 || close >= surgeMid) &&
+      changePct >= -2.0 &&
+      changePct <= 2.0 &&
+      closePos >= 0.55 &&
+      volMed5Ratio <= 0.75 &&
+      obvNow >= obvPrevLow10 &&
+      instNetBuy >= maxInstDump &&
+      marginChgPct < 3.0;
+
+    if (!isL1 && !isL2) {
+      return fail('未符合當沖做多 L1（強勢突破續航）或 L2（強勢縮量回測）');
+    }
+
+    const model = isL1 ? 'L1' : 'L2';
+    const modelLabel = isL1 ? 'L1・強勢突破續航' : 'L2・強勢縮量回測';
+
+    // 盤前關鍵價位與風控參數
+    const keyLevels = calcPremarketKeyLevels(bars, {
+      lookbackHvn: 20,
+      atrPeriod: 5,
+      maxRiskTwd: 5000,
+    });
+    if (!keyLevels) return fail('無法計算關鍵價位');
+
+    const stopPct = Math.min(2.2, Math.max(1.0, (0.6 * atr14 / close) * 100));
+    const stopPts = Number(((close * stopPct) / 100).toFixed(2));
+    const refStop = roundTwTick(Math.max(0.01, close - stopPts));
+    const target15 = roundTwTick(close + stopPts * 1.5);
+    const maxLots = stopPts > 0 ? Math.max(1, Math.floor(5000 / (stopPts * 1000))) : 1;
+
+    const premarketLevels = {
+      ...keyLevels,
+      '3_stop_loss_pts_06atr': stopPts,
+      ref_stop_price_from_close: refStop,
+      target_1_half: target15,
+      breakeven_stop: roundTwTick(close * 1.003),
+      suggested_max_lots_5k_risk: maxLots,
+      suggested_max_lots_3k_risk: Math.max(1, Math.floor(3000 / Math.max(1, stopPts * 1000))),
+    };
+
+    // 100 分五構面評分（20 / 20 / 20 / 20 / 20）
+    const sVolLiq =
+      (avgAmp5Pct >= 5.0 || atr14Pct >= 4.5 ? 10 : 7) +
+      (turnoverYi >= 15 || turnoverRank <= 30 ? 10 : turnoverYi >= 8 || turnoverRank <= 60 ? 8 : 6);
+
+    const sTrend = isL1
+      ? (ma5 > ma10 && ma10 > ma20 ? 10 : 7) + (close > prevHigh10 ? 10 : 7)
+      : (close >= ma5 && close >= surgeMid ? 12 : 8) + (ma5 > ma10 && ma10 > ma20 ? 8 : 5);
+
+    const sVolPrice = isL1
+      ? (volMed5Ratio >= 1.8 && volMed5Ratio <= 3.5 ? 8 : 6) + (closePos >= 0.8 ? 6 : 4) + (obvNow >= obvMax20 ? 6 : 4)
+      : (volMed5Ratio <= 0.65 ? 8 : 6) + (closePos >= 0.7 ? 6 : 4) + (obvNow >= obvMa5 ? 6 : 4);
+
+    const overheadSpace = keyLevels.overhead_space_pct;
+    const sSpace =
+      (overheadSpace === null || overheadSpace >= 4.5 ? 12 : overheadSpace >= 2.5 ? 8 : 5) +
+      (bias20Atr <= 1.5 ? 8 : 5);
+
+    const cmf10 = computeCmf(bars, 10, n - 1);
+    const coBuy = f1 > 0 && t1 > 0;
+    const trustFresh = trustBuyStreak >= 1 && trustBuyStreak <= 3 && t1 > 0;
+    const sChip =
+      (coBuy || trustFresh ? 12 : instNetBuy > 0 ? 8 : 5) +
+      (sectorStrongCount >= 3 ? 5 : sectorStrongCount >= 2 ? 3 : 1) +
+      (cmf10 > 0.05 ? 3 : cmf10 >= 0 ? 2 : 0);
+
+    const finalScore = Math.min(100, Number((sVolLiq + sTrend + sVolPrice + sSpace + sChip).toFixed(1)));
+    const gradeChar = finalScore >= 80 ? 'S' : finalScore >= 70 ? 'A' : finalScore >= 60 ? 'B' : 'DROP';
+    if (gradeChar === 'DROP') return fail(`評分 ${finalScore} 未滿 60 分`);
+
+    const tags = [modelLabel];
+    if (turnoverRatePct !== null) tags.push(`週轉 ${turnoverRatePct.toFixed(1)}%`);
+    if (coBuy) tags.push('外投同買');
+    else if (trustFresh) tags.push(`投信連買${trustBuyStreak}日`);
+    if (sectorStrongCount >= 2) tags.push(`族群共振${sectorStrongCount}檔`);
+
+    return {
+      eligible: true,
+      schema: SCHEMA_LONG_V5,
+      model,
+      modelLabel,
+      gradeChar,
+      grade: `${gradeChar} 級｜${modelLabel}`,
+      final_score: finalScore,
+      tags,
+      breakdown: {
+        '1_volatility_liquidity': sVolLiq,
+        '2_trend_bb_expansion': sTrend,
+        '3_volume_price_tension': sVolPrice,
+        '4_breakout_hvn_space': sSpace,
+        '5_chip_purity_cmf': sChip,
+        bonus: 0,
+        penalty: 0,
+      },
+      premarket_key_levels: premarketLevels,
+      metricsV5: {
+        avgAmp5Pct: Number(avgAmp5Pct.toFixed(2)),
+        atr14Pct: Number(atr14Pct.toFixed(2)),
+        turnoverRatePct: turnoverRatePct !== null ? Number(turnoverRatePct.toFixed(2)) : null,
+        turnoverRank,
+        volMed5Ratio: Number(volMed5Ratio.toFixed(2)),
+        bias20Atr: Number(bias20Atr.toFixed(2)),
+        closePos: Number(closePos.toFixed(2)),
+        sectorStrongCount,
+        instNetBuy,
+        keyLevelDistPct: Number(
+          (
+            (isL1
+              ? Math.abs(prevHigh10 - close) / Math.max(close, 0.01)
+              : Math.abs(close - ma5) / Math.max(close, 0.01)) * 100
+          ).toFixed(2)
+        ),
+        hvnRrRatio:
+          overheadSpace === null
+            ? 9.99
+            : stopPct > 0
+            ? Number((overheadSpace / stopPct).toFixed(2))
+            : 0,
+      },
+      meta: {
+        code,
+        name,
+        market,
+        industry,
+        date: last.date,
+        close,
+        changePct: Number(changePct.toFixed(2)),
+        currLots: Math.round(lots),
+        volMa5Lots: Math.round(volMa5Lots),
+        volRatio: Number(volMed5Ratio.toFixed(2)),
+        turnoverYi: Number(turnoverYi.toFixed(2)),
+      },
+    };
+  }
+
+  /**
+   * 盤後共同母池硬性門檻（空方額外排除停券／前日跌停鎖死）+ 隔日「當沖做空」S1／S2 雙模型
+   */
+  function evaluateDaytradeShortV5({
+    quote,
+    dailySeries,
+    chipEntry = null,
+    capitalEntry = null,
+    turnoverRank = 9999,
+    sectorWeakCount = 1,
+    isDisposition = false,
+    isFullCash = false,
+    isShortSuspended = false,
+    canDaytrade = true,
+    dayTradeRatioPct = null,
+    nextdayBrokerRatioPct = null,
+    nextdayBrokerLock = false,
+    eventVolDistortion = false,
+    marginChgPct = null,
+    marketRegime = null,
+  }) {
+    const code = String(quote?.code || quote?.stock || '').trim();
+    const name = String(quote?.name || chipEntry?.n || code).trim();
+    const market = String(quote?.market || chipEntry?.m || 'TWSE').toUpperCase() === 'TPEX' ? 'TPEx' : 'TWSE';
+    const industry = String(quote?.industryName || quote?.industry || chipEntry?.ind || '').trim();
+
+    const fail = (reason) => ({
+      eligible: false,
+      gradeChar: 'DROP',
+      grade: '淘汰',
+      final_score: 0,
+      model: null,
+      modelLabel: '',
+      rejectReason: reason,
+      tags: [],
+      breakdown: {},
+    });
+
+    // 一、盤後共同母池硬性門檻 + 空方排雷
+    if (!/^[1-9]\d{3}$/.test(code) || code.startsWith('91')) return fail('非一般普通股（排除ETF/權證/DR）');
+    const upperName = name.toUpperCase();
+    if (upperName.includes('ETF') || upperName.includes('ETN') || upperName.includes('DR')) {
+      return fail('排除ETF/ETN/DR');
+    }
+    if (!canDaytrade || isDisposition || isFullCash || quote?.fullDelivery === true || quote?.disposition === true) {
+      return fail('無當沖資格或屬處置／全額交割股');
+    }
+    if (isShortSuspended) return fail('停券日排除');
+    if (eventVolDistortion) return fail('MSCI/ETF 尾盤被動換股爆量排除');
+
+    const bars = normalizeBarsV5(dailySeries);
+    if (bars.length < 25) return fail('日K歷史資料不足25日');
+    const n = bars.length;
+    const last = bars[n - 1];
+    const prev = bars[n - 2];
+    const prev2 = bars[n - 3];
+
+    const close = Number(quote?.close || last.close);
+    if (!Number.isFinite(close) || close < 20) return fail('收盤價低於20元');
+
+    const range = Math.max(0, last.high - last.low);
+    const closePos = range > 0 ? (last.close - last.low) / range : 0.5;
+    const changePct = prev.close > 0 ? ((last.close - prev.close) / prev.close) * 100 : 0;
+    const prevChangePct = prev2 && prev2.close > 0 ? ((prev.close - prev2.close) / prev2.close) * 100 : 0;
+
+    // 做空額外排除：今日跌停鎖死（隔日平盤下禁空）或前日跌停鎖死
+    if (changePct <= -9.5 || prevChangePct <= -9.5) {
+      return fail('跌停鎖死（隔日平盤下禁空）排除');
+    }
+
+    const lots = last.lots;
+    const minLots = close >= 100 ? 1000 : 3000;
+    if (lots < minLots) return fail(`當日成交量低於 ${minLots} 張`);
+
+    const tv = Number(quote?.tradeValue || quote?.officialTradeValue || last.close * last.volume || 0);
+    const turnoverYi = tv / 1e8;
+    if (tv < 5e8 && turnoverRank > 100) {
+      return fail('當日成交值低於5億元且未進全市場前100名');
+    }
+
+    // 週轉率 >= 3%
+    const capNtd = Number(capitalEntry?.paidInCapitalNtd || 0);
+    let turnoverRatePct = null;
+    if (capNtd > 0) {
+      const issuedShares = capNtd / 10;
+      turnoverRatePct = issuedShares > 0 ? (last.volume / issuedShares) * 100 : null;
+      if (turnoverRatePct !== null && turnoverRatePct < 3.0) {
+        return fail(`週轉率 ${turnoverRatePct.toFixed(2)}% 低於 3%`);
+      }
+    }
+
+    // 波動率與振幅空間：近 5 日平均日內振幅 >= 4.0% 或 ATR(14)/Close >= 3.5%
+    const amp5List = [];
+    for (let i = Math.max(1, n - 5); i < n; i++) {
+      const pc = bars[i - 1].close;
+      if (pc > 0) amp5List.push(((bars[i].high - bars[i].low) / pc) * 100);
+    }
+    const avgAmp5Pct = amp5List.length ? amp5List.reduce((s, x) => s + x, 0) / amp5List.length : 0;
+
+    const trSeries = [];
+    for (let i = 0; i < n; i++) {
+      if (i === 0) trSeries.push(bars[i].high - bars[i].low);
+      else {
+        const pc = bars[i - 1].close;
+        trSeries.push(Math.max(bars[i].high - bars[i].low, Math.abs(bars[i].high - pc), Math.abs(bars[i].low - pc)));
+      }
+    }
+    const atr14Slice = trSeries.slice(Math.max(0, n - 14));
+    const atr14 = atr14Slice.reduce((s, x) => s + x, 0) / Math.max(1, atr14Slice.length);
+    const atr14Pct = close > 0 ? (atr14 / close) * 100 : 0;
+
+    if (avgAmp5Pct < 4.0 && atr14Pct < 3.5) {
+      return fail(`日內振幅 ${avgAmp5Pct.toFixed(2)}% 與 ATR14 ${atr14Pct.toFixed(2)}% 皆未達標`);
+    }
+
+    // 法人籌碼與連賣天數
+    const f1 = Number(chipEntry?.f1 || 0);
+    const t1 = Number(chipEntry?.t1 || 0);
+    const d1 = Number(chipEntry?.d1 || 0);
+    const instNetBuy = Number(chipEntry?.tot1 ?? f1 + t1 + d1);
+    const instSellStreak = Array.isArray(chipEntry?.st)
+      ? Math.max(0, -Number(chipEntry.st[3] || 0))
+      : instNetBuy < 0
+      ? 1
+      : 0;
+
+    if (dayTradeRatioPct !== null && Number.isFinite(Number(dayTradeRatioPct))) {
+      const dtr = Number(dayTradeRatioPct);
+      if (dtr < 25) return fail(`當沖比 ${dtr.toFixed(1)}% 低於 25%`);
+      if (dtr > 60 && !(instNetBuy < 0 || nextdayBrokerLock || (nextdayBrokerRatioPct !== null && nextdayBrokerRatioPct >= 10))) {
+        return fail(`當沖比 ${dtr.toFixed(1)}% 逾 60% 且無明確空方／隔日沖方向`);
+      }
+    }
+
+    // 技術指標
+    const closes = bars.map((b) => b.close);
+    const highs = bars.map((b) => b.high);
+    const lows = bars.map((b) => b.low);
+    const ma5 = closes.slice(n - 5).reduce((s, x) => s + x, 0) / 5;
+    const ma10 = closes.slice(n - 10).reduce((s, x) => s + x, 0) / 10;
+    const ma20 = closes.slice(n - 20).reduce((s, x) => s + x, 0) / 20;
+    const prevMa10 = closes.slice(n - 11, n - 1).reduce((s, x) => s + x, 0) / 10;
+    const prevMa20 = closes.slice(n - 21, n - 1).reduce((s, x) => s + x, 0) / 20;
+    const prevLow10 = Math.min(...lows.slice(Math.max(0, n - 11), n - 1));
+    const prevHigh20 = Math.max(...highs.slice(Math.max(0, n - 21), n - 1));
+
+    const base5Close = bars[Math.max(0, n - 6)].close;
+    const ret5dPct = base5Close > 0 ? ((close - base5Close) / base5Close) * 100 : 0;
+    const bias20Atr = atr14 > 0 ? (close - ma20) / atr14 : 0;
+    const bias20Pct = ma20 > 0 ? ((close - ma20) / ma20) * 100 : 0;
+
+    const prev5Lots = bars.slice(Math.max(0, n - 6), n - 1).map((b) => b.lots).filter((v) => v > 0);
+    const volMed5 = prev5Lots.length ? medianNum(prev5Lots) : lots;
+    const volMed5Ratio = volMed5 > 0 ? lots / volMed5 : 1;
+    const volMa5Lots = bars.slice(n - 5).reduce((s, b) => s + b.lots, 0) / 5;
+
+    const upperShadow = Math.max(0, last.high - Math.max(last.open, last.close));
+    const bodySize = Math.abs(last.close - last.open);
+    const isLightningRod = closePos <= 0.45 && upperShadow > bodySize;
+    const isOverheatSurge = changePct >= 7.5;
+
+    // OBV 計算
+    const obvSeries = [0];
+    for (let i = 1; i < n; i++) {
+      const delta = bars[i].close > bars[i - 1].close ? bars[i].lots : bars[i].close < bars[i - 1].close ? -bars[i].lots : 0;
+      obvSeries.push(obvSeries[i - 1] + delta);
+    }
+    const obvNow = obvSeries[n - 1];
+    const obvMa5 = obvSeries.slice(n - 5).reduce((s, x) => s + x, 0) / 5;
+    const obvMax20Prev = Math.max(...obvSeries.slice(Math.max(0, n - 21), n - 1));
+    const obvMin20Prev = Math.min(...obvSeries.slice(Math.max(0, n - 21), n - 1));
+    const obvDivergenceHigh = last.high >= prevHigh20 && obvNow < obvMax20Prev;
+    const obvWeak = obvNow < obvMa5 || obvNow <= obvMin20Prev;
+
+    // 三、隔日「當沖做空」S1／S2 雙模型
+    // 模型 S1：隔日沖鎖碼／爆量避雷針組
+    const s1OverheatPos = bias20Atr >= 2.2 || ret5dPct >= 20.0;
+    const s1Kbar = isOverheatSurge || isLightningRod;
+    const s1Vol = volMed5Ratio >= 2.5;
+    const s1ChipExplicitBroker = nextdayBrokerLock || (nextdayBrokerRatioPct !== null && Number(nextdayBrokerRatioPct) >= 10);
+    const s1ChipInstDump =
+      f1 < 0 && t1 < 0 && (marginChgPct === null || Number(marginChgPct) > 5.0);
+    // 若靜態盤後檔無券商分點與融資資料：鎖漲停/急噴爆量 >= 2.5x 具隔日沖鎖碼高度風險，或避雷針伴隨法人賣超即放行並加註複核分點
+    const s1ChipStaticFallback =
+      nextdayBrokerRatioPct === null &&
+      ((isOverheatSurge && s1Vol) || (isLightningRod && (instNetBuy < 0 || (f1 < 0 && t1 < 0))));
+    const isS1 = s1OverheatPos && s1Kbar && s1Vol && (s1ChipExplicitBroker || s1ChipInstDump || s1ChipStaticFallback);
+
+    // 模型 S2：帶量破線轉空組
+    const brokeMa20FirstBar = prev.close >= prevMa20 && close < ma20;
+    const brokeMa10 = prev.close >= prevMa10 && close < ma10;
+    const brokePrevLow10 = close < prevLow10;
+    const s2Pos = close < ma5 && close < ma20 && (brokeMa20FirstBar || brokeMa10 || brokePrevLow10);
+    const s2Kbar = changePct <= -3.0 && changePct >= -7.5 && closePos <= 0.30;
+    const s2VolObv = volMed5Ratio >= 1.4 && obvWeak;
+    const s2ChipSector = instNetBuy < 0 && sectorWeakCount >= 2;
+    const isS2 = !isS1 && s2Pos && s2Kbar && s2VolObv && s2ChipSector;
+
+    if (!isS1 && !isS2) {
+      return fail('未符合當沖做空 S1（隔日沖／避雷針）或 S2（帶量破線轉空）');
+    }
+
+    const model = isS1 ? 'S1' : 'S2';
+    const modelLabel = isS1
+      ? isLightningRod
+        ? 'S1・爆量避雷針'
+        : 'S1・隔日沖急噴過熱'
+      : 'S2・帶量破線轉空';
+
+    // 空方關鍵價位與下方 HVN 支撐空間
+    const sizeMult = marketRegime && marketRegime.position_size_multiplier > 0 ? marketRegime.position_size_multiplier : 1.0;
+    const keyLevels = calcShortPremarketKeyLevels(bars, {
+      lookbackHvn: 20,
+      fallbackLookbackHvn: 60,
+      atrPeriod: 5,
+      maxRiskTwd: 3000,
+      sizeMultiplier: sizeMult,
+    });
+    if (!keyLevels) return fail('無法計算空方關鍵價位');
+
+    const stopPct = Math.min(2.2, Math.max(1.0, ((0.6 * atr14) / close) * 100));
+    const stopPts = Number(((close * stopPct) / 100).toFixed(2));
+    const refStop = roundTwTick(close + stopPts);
+    const maxLots = stopPts > 0 ? Math.max(1, Math.floor((3000 * sizeMult) / (stopPts * 1000))) : 1;
+
+    const premarketShortLevels = {
+      ...keyLevels,
+      '3_stop_loss_pts_06atr': stopPts,
+      ref_stop_price_from_close: refStop,
+      suggested_max_lots_3k_risk: maxLots,
+    };
+
+    // 100 分五構面評分（20 / 20 / 20 / 20 / 20）
+    const sVolLiq =
+      (avgAmp5Pct >= 5.0 || atr14Pct >= 4.5 ? 10 : 7) +
+      (turnoverYi >= 15 || turnoverRank <= 30 ? 10 : turnoverYi >= 8 || turnoverRank <= 60 ? 8 : 6);
+
+    const sBearTrend = isS1
+      ? (bias20Atr >= 3.0 || ret5dPct >= 25 ? 12 : 9) + (isLightningRod ? 8 : 6)
+      : (brokeMa20FirstBar ? 12 : 8) + (brokePrevLow10 ? 8 : 5);
+
+    const sWeakVolPrice = isS1
+      ? (volMed5Ratio >= 3.5 ? 10 : 7) + (obvDivergenceHigh ? 10 : 6)
+      : (volMed5Ratio >= 2.0 ? 8 : 6) + (closePos <= 0.15 ? 6 : 4) + (obvNow <= obvMin20Prev ? 6 : 4);
+
+    const downsideSpace = keyLevels.downside_space_pct;
+    const sSpace =
+      (downsideSpace === null || downsideSpace >= 4.5 ? 12 : downsideSpace >= 2.5 ? 8 : 5) +
+      (isS1 ? (bias20Atr >= 2.5 ? 8 : 5) : brokeMa20FirstBar ? 8 : 5);
+
+    const cmf10 = computeCmf(bars, 10, n - 1);
+    const sChip = isS1
+      ? (s1ChipExplicitBroker || s1ChipInstDump ? 14 : 9) + (f1 < 0 && t1 < 0 ? 6 : instNetBuy < 0 ? 4 : 2)
+      : (instSellStreak >= 2 ? 12 : 8) + (sectorWeakCount >= 3 ? 5 : 3) + (cmf10 < -0.05 ? 3 : 1);
+
+    const finalScore = Math.min(100, Number((sVolLiq + sBearTrend + sWeakVolPrice + sSpace + sChip).toFixed(1)));
+    const gradeChar = finalScore >= 80 ? 'S' : finalScore >= 70 ? 'A' : finalScore >= 60 ? 'B' : 'DROP';
+    if (gradeChar === 'DROP') return fail(`評分 ${finalScore} 未滿 60 分`);
+
+    const tags = [modelLabel];
+    if (turnoverRatePct !== null) tags.push(`週轉 ${turnoverRatePct.toFixed(1)}%`);
+    if (isS1 && s1ChipStaticFallback && !s1ChipInstDump) tags.push('盤前複核隔日沖分點');
+    if (isS1 && obvDivergenceHigh) tags.push('OBV頂背離');
+    if (isS2 && brokeMa20FirstBar) tags.push('剛破月線長黑');
+    if (instSellStreak >= 2) tags.push(`法人連賣${instSellStreak}日`);
+    if (sectorWeakCount >= 2) tags.push(`族群轉弱${sectorWeakCount}檔`);
+
+    // 空方關鍵位優先順序指標（越小越優先）：S1 依乖離+隔日沖、S2 剛破月線第一根長黑優先
+    const shortPriorityMetric = isS1
+      ? -(bias20Atr * 3 + (s1ChipExplicitBroker ? 6 : 0) + (isLightningRod ? 4 : 0))
+      : -( (brokeMa20FirstBar ? 12 : 4) + Math.abs(changePct) + (brokePrevLow10 ? 3 : 0) );
+
+    return {
+      eligible: true,
+      schema: SCHEMA_SHORT_V5,
+      model,
+      modelLabel,
+      gradeChar,
+      grade: `${gradeChar} 級｜${modelLabel}`,
+      final_score: finalScore,
+      tags,
+      breakdown: {
+        '1_volatility_liquidity': sVolLiq,
+        '2_bear_trend_bb_breakdown': sBearTrend,
+        '3_weak_volume_price': sWeakVolPrice,
+        '4_breakdown_hvn_downside': sSpace,
+        '5_chip_dump_cmf': sChip,
+        bonus: 0,
+        penalty: 0,
+      },
+      premarket_short_key_levels: premarketShortLevels,
+      metricsV5: {
+        avgAmp5Pct: Number(avgAmp5Pct.toFixed(2)),
+        atr14Pct: Number(atr14Pct.toFixed(2)),
+        turnoverRatePct: turnoverRatePct !== null ? Number(turnoverRatePct.toFixed(2)) : null,
+        turnoverRank,
+        volMed5Ratio: Number(volMed5Ratio.toFixed(2)),
+        bias20Atr: Number(bias20Atr.toFixed(2)),
+        ret5dPct: Number(ret5dPct.toFixed(2)),
+        closePos: Number(closePos.toFixed(2)),
+        brokeMa20FirstBar,
+        sectorWeakCount,
+        instNetBuy,
+        shortPriorityMetric: Number(shortPriorityMetric.toFixed(2)),
+      },
+      meta: {
+        code,
+        name,
+        market,
+        industry,
+        date: last.date,
+        close,
+        changePct: Number(changePct.toFixed(2)),
+        bias20: Number(bias20Pct.toFixed(2)),
+        currLots: Math.round(lots),
+        volMa5Lots: Math.round(volMa5Lots),
+        volRatio: Number(volMed5Ratio.toFixed(2)),
+        turnoverYi: Number(turnoverYi.toFixed(2)),
+      },
+    };
+  }
+
+  /**
+   * 四、名單收斂排序（將盤後名單收斂至多空各 2–3 檔核心盯盤標的）
+   *   1. 盈虧比空間檢核：進場價與第一道 HVN 支撐／壓力空間須 >= 2.0 倍預估停損幅度（真空無壓視為通過）
+   *   2. 族群共振優先：同族群在入榜名單內 >= 2 檔者優先於孤鳥股（多方看領漲龍頭、空方看跟跌最弱股）
+   *   3. 距離關鍵價位最近者優先：多方挑距前高／5MA 最緊貼；空方挑乖離最大或剛破月線長黑者
+   */
+  function convergeDaytradeCoreV5(qualifiedItems, direction = 'long', maxCore = 3) {
+    const isShort = direction === 'short';
+    const raw = Array.isArray(qualifiedItems) ? qualifiedItems.filter(Boolean) : [];
+    const rrRejected = [];
+    const rrPassed = [];
+
+    for (const item of raw) {
+      const ev = item.evalResult || item;
+      const levels = isShort ? ev.premarket_short_key_levels : ev.premarket_key_levels;
+      const close = Number(item.close ?? ev.meta?.close ?? 0);
+      const stopPts = Number(levels?.['3_stop_loss_pts_06atr'] ?? 0);
+      const stopPct = close > 0 && stopPts > 0 ? (stopPts / close) * 100 : 1.5;
+      const spacePct = isShort ? levels?.downside_space_pct : levels?.overhead_space_pct;
+      const isVacuum = spacePct === null || spacePct === undefined;
+      const hvnRr = isVacuum ? 9.99 : stopPct > 0 ? Number((Number(spacePct) / stopPct).toFixed(2)) : 0;
+
+      if (!isVacuum && hvnRr < 2.0) {
+        rrRejected.push({ item, hvnRr, reason: `HVN空間(${Number(spacePct).toFixed(2)}%)未達停損(${stopPct.toFixed(2)}%) 2倍（RR ${hvnRr}x）` });
+        continue;
+      }
+      rrPassed.push({ item, hvnRr, isVacuum, stopPct, spacePct });
+    }
+
+    // 統計「通過 HVN 空間檢核之入榜名單」中各族群出現家數
+    const indCounts = new Map();
+    for (const row of rrPassed) {
+      const ind = String(row.item.industry || row.item.evalResult?.meta?.industry || '').trim();
+      if (ind) indCounts.set(ind, (indCounts.get(ind) || 0) + 1);
+    }
+
+    const enriched = rrPassed.map((row) => {
+      const item = row.item;
+      const ev = item.evalResult || item;
+      const ind = String(item.industry || ev.meta?.industry || '').trim();
+      const inListSectorCount = ind ? indCounts.get(ind) || 1 : 1;
+      const hasClusterResonance = inListSectorCount >= 2;
+
+      let proximityMetric = 99;
+      if (!isShort) {
+        if (Number.isFinite(ev.metricsV5?.keyLevelDistPct)) {
+          proximityMetric = ev.metricsV5.keyLevelDistPct;
+        } else {
+          const prevHigh = Number(ev.premarket_key_levels?.['1_prev_high'] || item.close || 0);
+          const close = Number(item.close || 1);
+          proximityMetric = Math.abs(prevHigh - close) / Math.max(close, 0.01) * 100;
+        }
+      } else {
+        // 空方：乖離最大＋隔日沖籌碼集中(S1)或剛破月線第一根長黑(S2) -> 轉成越小越優先的分數
+        if (Number.isFinite(ev.metricsV5?.shortPriorityMetric)) {
+          proximityMetric = ev.metricsV5.shortPriorityMetric;
+        } else {
+          const bias20 = Math.abs(Number(ev.meta?.bias20 || 0));
+          const pctDrop = Math.max(0, -Number(item.pct ?? ev.meta?.changePct ?? 0));
+          const brokeMa20 = Number(ev.meta?.bias20 || 0) < 0 && Number(ev.meta?.bias20 || 0) >= -4 ? 5 : 0;
+          proximityMetric = -(bias20 + pctDrop + brokeMa20);
+        }
+      }
+
+      const pct = Number(item.pct ?? ev.meta?.changePct ?? 0);
+      const score = Number(ev.final_score ?? 0);
+      return {
+        ...row,
+        ind,
+        inListSectorCount,
+        hasClusterResonance,
+        proximityMetric,
+        pct,
+        score,
+      };
+    });
+
+    enriched.sort((a, b) => {
+      // 1. 族群共振優先（同族群 >= 2 檔入榜 > 孤鳥股）
+      if (a.hasClusterResonance !== b.hasClusterResonance) {
+        return a.hasClusterResonance ? -1 : 1;
+      }
+      if (a.hasClusterResonance && b.hasClusterResonance && b.inListSectorCount !== a.inListSectorCount) {
+        return b.inListSectorCount - a.inListSectorCount;
+      }
+      // 2. 同族群內：多方看領漲龍頭（漲幅高）、空方看跟跌最弱股（跌幅深）
+      if (a.hasClusterResonance && a.ind && a.ind === b.ind) {
+        const dirLead = isShort ? a.pct - b.pct : b.pct - a.pct;
+        if (Math.abs(dirLead) > 0.25) return dirLead;
+      }
+      // 3. 距離關鍵價位最近者優先（數值越小越優先）
+      if (Math.abs(a.proximityMetric - b.proximityMetric) > 0.15) {
+        return a.proximityMetric - b.proximityMetric;
+      }
+      // 4. 次順位依量化總分與 HVN RR 空間
+      if (Math.abs(b.score - a.score) > 0.01) return b.score - a.score;
+      return b.hvnRr - a.hvnRr;
+    });
+
+    const attachMeta = (rows) =>
+      rows.map((r) => {
+        const item = r.item;
+        const ev = item.evalResult || item;
+        const convTags = [];
+        if (r.hasClusterResonance) {
+          convTags.push(`族群共振(${r.inListSectorCount}檔入榜)`);
+        }
+        convTags.push(r.isVacuum ? 'HVN真空無壓(≥2x)' : `HVN空間 ${r.hvnRr}x`);
+        if (!isShort) {
+          convTags.push(`距關鍵價 ${Number(r.proximityMetric).toFixed(1)}%`);
+        }
+        const mergedTags = [...new Set([...(Array.isArray(ev.tags) ? ev.tags : []), ...convTags])];
+        if (item.evalResult) {
+          return {
+            ...item,
+            convergence: {
+              hasClusterResonance: r.hasClusterResonance,
+              inListSectorCount: r.inListSectorCount,
+              hvnRr: r.hvnRr,
+              isVacuum: r.isVacuum,
+              proximityMetric: Number(r.proximityMetric.toFixed(2)),
+            },
+            evalResult: { ...ev, tags: mergedTags },
+          };
+        }
+        return {
+          ...item,
+          tags: mergedTags,
+          convergence: {
+            hasClusterResonance: r.hasClusterResonance,
+            inListSectorCount: r.inListSectorCount,
+            hvnRr: r.hvnRr,
+            isVacuum: r.isVacuum,
+            proximityMetric: Number(r.proximityMetric.toFixed(2)),
+          },
+        };
+      });
+
+    const allConverged = attachMeta(enriched);
+    return {
+      core: allConverged.slice(0, maxCore),
+      allPassedRr: allConverged,
+      rrRejected,
+    };
+  }
+
   return Object.freeze({
     SCHEMA_LONG,
     SCHEMA_LONG_V3,
     SCHEMA_LONG_V4,
+    SCHEMA_LONG_V5,
     SCHEMA_SHORT,
+    SCHEMA_SHORT_V5,
     DEFAULT_RISK_CONFIG_V3,
     DEFAULT_V4_CONFIG,
     roundTwTick,
@@ -1430,6 +2253,9 @@
     createDailyRiskStateV4,
     buildUnifiedWatchlistV4,
     scoreDaytradeLongV4,
+    evaluateDaytradeLongV5,
+    evaluateDaytradeShortV5,
+    convergeDaytradeCoreV5,
     evaluateIntradayNPullbackV4,
     managePositionV4,
     calcPremarketKeyLevels,

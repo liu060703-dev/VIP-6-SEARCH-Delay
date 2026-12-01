@@ -117,7 +117,8 @@
         const isTrackA = item.sub_track === 'TRACK_A_SQUEEZE';
         const trackLabel = isTrackA ? '清單A・蓄勢壓縮' : '清單B・強勢初動';
         const actionCls = item.action_tag === 'BUY' ? 'risk-low' : 'risk-mid';
-        const actionLabel = item.action_tag === 'BUY' ? 'BUY（可直接觀察）' : 'WAIT_PULLBACK（等回測）';
+        const actionLabel = item.action_tag === 'BUY' ? 'BUY' : 'WAIT_PULLBACK';
+        const mktUpper = String(item.market || '').toUpperCase();
         const resText = item.resistance !== null && item.resistance !== undefined ? `${item.resistance}` : 'Blue-Sky 無壓';
         const bd = item.score_breakdown || {};
         const penVal = bd['異常扣分'] ?? 0;
@@ -135,8 +136,9 @@
                 <span class="macdplus-rank">#${idx + 1}</span>
                 <span class="momentum-badge ${gradeCls}">${esc(item.grade)}級｜${Number(item.score).toFixed(1)} 分</span>
                 <strong class="momentum-name">${esc(item.code)} ${esc(item.name)}</strong>
-                <span class="macdplus-tag">${item.market === 'TPEX' ? '上櫃' : '上市'}${item.sector ? `・${esc(item.sector)}` : ''}</span>
+                <span class="macdplus-tag">${mktUpper === 'TPEX' ? '上櫃' : '上市'}${item.sector ? `・${esc(item.sector)}` : ''}</span>
                 <span class="macdplus-tag macdplus-cap-tag">${esc(trackLabel)}</span>
+                <span class="macdplus-tag">${esc(actionLabel)}</span>
               </div>
               <button type="button" class="mini-btn macdplus-jump-btn" data-ai-stock="${esc(item.code)}">🔎 查個股詳情</button>
             </div>
@@ -420,7 +422,7 @@
 
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('孫悟空STOCK 9.2LX｜🤖 AI篩選 v2 雙軌候選排行', 44, 60);
+    ctx.fillText('孫悟空STOCK V9.3｜🤖 AI篩選 v2 雙軌候選排行', 44, 60);
 
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '20px "Noto Sans TC", "Microsoft JhengHei", sans-serif';

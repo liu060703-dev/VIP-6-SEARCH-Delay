@@ -11,6 +11,9 @@ const { pathToFileURL } = require('node:url');
 const ROOT = path.resolve(__dirname, '..');
 const Contract = require('../worker-data-contract-v1.js');
 const MacdPlus = require('../macd-plus-filter-v1.js');
+const MainUptrendV21 = require('../main-uptrend-v21-engine.js');
+const StrongMomentumV21 = require('../strong-momentum-v21-engine.js');
+const DayTradeV2 = require('../daytrade-v2-engine.js');
 
 function loadWebsiteEvaluators() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -235,111 +238,189 @@ async function build() {
     return sealed;
   }
 
-  // 1. Momentum (主動式主升)
-  const momPool = ctx.buildMomentumPoolV377737(bundle, Infinity);
-  const momHits = [];
-  for (const item of momPool.deep) {
-    const q = item.q;
-    if (ctx.ShitouScanPolicy5328.classify(item.code, q, sectorMap.get(item.code), bundle.meta).excluded) continue;
-    const report = buildReport(item.code, q, 'MOMENTUM_LITE');
-    if (!report) continue;
-    const c = ctx.momentumCandidateV3768(report);
-    if (c?.eligible) {
-      momHits.push({
-        raw: c,
-        code: item.code,
-        name: q.name,
-        market: q.market,
-        industry: q.industry || '',
-        grade: c.grade,
-        score: num(c.score),
-        scoreMax: num(c.scoreMax) || 10,
-        stage: c.stage?.label || '',
-        close: round2(q.close),
-        pct: round2(q.pct),
-        tradeValue: num(q.tradeValue),
-        B: round2(c.B),
-        C: round2(c.C),
-        A: round2(c.A),
-      });
-    }
+  // 1. Momentum (主升段 v2.1 平衡版：三軌分流 + 100分評分卡 + 停損呼吸帶)
+  const chipsPathEarly = path.join(ROOT, 'data/chips/stocks-latest.json');
+  const taiexPathEarly = path.join(ROOT, 'data/index/TAIEX.json');
+  const chipsDocEarly = fs.existsSync(chipsPathEarly) ? JSON.parse(fs.readFileSync(chipsPathEarly, 'utf8')) : { stocks: {} };
+  const taiexDocEarly = fs.existsSync(taiexPathEarly) ? JSON.parse(fs.readFileSync(taiexPathEarly, 'utf8')) : null;
+  const uptrendRegime = MainUptrendV21.detectRegimeFromTaiex(
+    taiexDocEarly?.dailySeries || taiexDocEarly?.bars || taiexDocEarly?.data || []
+  );
+  const sectorStrongMap = new Map();
+  for (const [, q] of map) {
+    const ind = String(q?.industryName || q?.industry || chipsDocEarly.stocks?.[q?.code]?.ind || '').trim();
+    if (ind && num(q.pct) >= 1.5) sectorStrongMap.set(ind, (sectorStrongMap.get(ind) || 0) + 1);
   }
-  momHits.sort((a, b) => ctx.momentumLaunchCompareV37617(a.raw, b.raw));
-
-  // 2. DayTrade (明日當沖)
-  const dtPool = ctx.buildDayTradePhase1PoolV1(bundle, Infinity);
-  const dtRawHits = [];
-  for (const item of dtPool.deep) {
-    const q = item.q;
-    if (ctx.ShitouScanPolicy5328.classify(item.code, q, sectorMap.get(item.code), bundle.meta).excluded) continue;
-    const report = buildReport(item.code, q, 'CORE');
-    if (!report) continue;
-    const c = ctx.dayTradeCandidateV1(report, q);
-    if (c?.eligible) {
-      if (typeof ctx.applyDayTradeActionGateV40 === 'function') ctx.applyDayTradeActionGateV40(c);
-      dtRawHits.push({ c, q, code: item.code });
-    }
-  }
-  dtRawHits.sort((a, b) => ctx.dayTradeCompareV1(a.c, b.c));
-  if (typeof ctx.assignDayTradeDisplayRanksV40 === 'function') {
-    ctx.assignDayTradeDisplayRanksV40(dtRawHits.map((x) => x.c));
-  }
-  const mapDt = ({ c, q, code }) => ({
-    code,
-    name: q.name,
-    market: q.market,
-    industry: q.industry || '',
-    grade: c.grade,
-    score: round2(c.score?.final),
-    setup: c.setup?.label || '',
-    gateLabel: c.actionGate?.label || '',
-    earlyWatchOnly: c.earlyWatchOnly === true,
-    displayRank: c.displayRankV40 ?? null,
-    close: round2(q.close),
-    pct: round2(q.pct),
-    tradeValue: num(q.tradeValue),
-    trigger: round2(c.levels?.trigger),
-    support: round2(c.levels?.support?.value),
-  });
-  const dtFormal = dtRawHits.filter((x) => !x.c.earlyWatchOnly).map(mapDt);
-  const dtEarly = dtRawHits.filter((x) => x.c.earlyWatchOnly).map(mapDt);
-
-  // 3. Strong Stock (強勢飆股)
-  const strongHits = [];
-  let strongScanned = 0;
+  const momRawHits = [];
+  let momScanned = 0;
   for (const [code, q] of map) {
-    if (ctx.ShitouScanPolicy5328.classify(code, q, sectorMap.get(code), bundle.meta).excluded) continue;
+    const pre = MainUptrendV21.checkPreFilterV21(q);
+    if (!pre.pass) continue;
     const src = readResearch(code);
     if (!src) continue;
-    strongScanned++;
-    const r = ctx.ShitouStrongStockFilterV47.evaluate(src, tradeDate, q);
-    if (r?.eligible) {
-      strongHits.push({
+    momScanned++;
+    const chipEntry = chipsDocEarly.stocks?.[code] || null;
+    const ind = String(q?.industryName || q?.industry || chipEntry?.ind || '').trim();
+    const res = MainUptrendV21.evaluateStockV21({
+      quote: q,
+      dailySeries: src.dailySeries || [],
+      regimeInfo: uptrendRegime,
+      chipEntry,
+      sectorStrongCount: ind ? Math.max(1, sectorStrongMap.get(ind) || 1) : 1,
+    });
+    if (res.eligible) {
+      momRawHits.push(res);
+    }
+  }
+  const momRanked = MainUptrendV21.rankMainUptrendV21(momRawHits, 15);
+  const momHits = momRanked.all.map((res) => ({
+    raw: res,
+    code: res.code,
+    name: res.name,
+    market: res.market,
+    industry: res.industry || '',
+    grade: res.grade,
+    score: round2(res.score),
+    scoreMax: 100,
+    stage: res.trackLabel || '',
+    actionTag: res.actionTag || 'BUY',
+    close: round2(res.close),
+    pct: round2(res.pct),
+    tradeValue: Math.round((res.turnoverMa5Million || 0) * 1e6),
+    trigger: round2(res.metrics?.triggerPrice),
+    stopLoss: round2(res.metrics?.stopLoss),
+    rrRatio: round2(res.metrics?.rrRatio),
+  }));
+  const momPool = { deep: { length: momScanned } };
+
+  // 2. DayTrade Long V5 (共同母池硬門檻 + L1 強勢突破續航 / L2 強勢縮量回測)
+  const capPathDt = path.join(ROOT, 'data/market/company-capital.json');
+  const capDocDt = fs.existsSync(capPathDt) ? JSON.parse(fs.readFileSync(capPathDt, 'utf8')) : { companies: {} };
+  const rankedByTvDt = [...map.entries()]
+    .filter(([code]) => /^[1-9]\d{3}$/.test(code) && !code.startsWith('91'))
+    .map(([code, q]) => ({ code, tv: num(q.tradeValue) || num(q.close) * num(q.volume) }))
+    .sort((a, b) => b.tv - a.tv);
+  const tvRankMapDt = new Map();
+  rankedByTvDt.forEach((x, idx) => tvRankMapDt.set(x.code, idx + 1));
+
+  const dtSectorStrongMap = new Map();
+  for (const [code, q] of map) {
+    if (!/^[1-9]\d{3}$/.test(code)) continue;
+    const ind = String(q?.industryName || q?.industry || chipsDocEarly.stocks?.[code]?.ind || '').trim();
+    const tv = num(q.tradeValue) || num(q.close) * num(q.volume);
+    if (ind && num(q.pct) >= 1.5 && tv >= 5e7) {
+      dtSectorStrongMap.set(ind, (dtSectorStrongMap.get(ind) || 0) + 1);
+    }
+  }
+
+  const dtHitsV5 = [];
+  let dtScannedV5 = 0;
+  for (const [code, q] of map) {
+    if (!/^[1-9]\d{3}$/.test(code) || code.startsWith('91')) continue;
+    const closePx = num(q.close);
+    const lots = num(q.volume) / 1000;
+    const tv = num(q.tradeValue) || closePx * num(q.volume);
+    const tvRank = tvRankMapDt.get(code) || 9999;
+    if (closePx < 20) continue;
+    if (lots < (closePx >= 100 ? 1000 : 3000)) continue;
+    if (tv < 5e8 && tvRank > 100) continue;
+    const src = readResearch(code);
+    if (!src) continue;
+    dtScannedV5++;
+    const chipEntry = chipsDocEarly.stocks?.[code] || null;
+    const ind = String(q?.industryName || q?.industry || chipEntry?.ind || '').trim();
+    const res = DayTradeV2.evaluateDaytradeLongV5({
+      quote: q,
+      dailySeries: src.dailySeries || [],
+      chipEntry,
+      capitalEntry: capDocDt.companies?.[code] || null,
+      turnoverRank: tvRank,
+      sectorStrongCount: dtSectorStrongMap.get(ind) || 1,
+      isDisposition: Boolean(q?.fullDelivery || q?.disposition),
+      isFullCash: Boolean(q?.fullDelivery),
+    });
+    if (res.eligible) {
+      dtHitsV5.push({
         code,
         name: q.name,
         market: q.market,
-        industry: q.industry || '',
-        grade: r.status,
-        score: round2(r.score),
-        executionQuality: num(r.executionQuality),
-        phase: r.phaseLabel || '',
+        industry: ind || '',
         close: round2(q.close),
         pct: round2(q.pct),
         tradeValue: num(q.tradeValue),
-        trigger: round2(r.trigger),
-        support: round2(r.support),
+        evalResult: res,
       });
     }
   }
-  const rankGrade = { S: 0, A: 1, B: 2 };
-  strongHits.sort(
-    (a, b) =>
-      (rankGrade[a.grade] ?? 9) - (rankGrade[b.grade] ?? 9) ||
-      (b.score ?? 0) - (a.score ?? 0) ||
-      (b.executionQuality ?? 0) - (a.executionQuality ?? 0) ||
-      (b.tradeValue ?? 0) - (a.tradeValue ?? 0) ||
-      a.code.localeCompare(b.code)
+  const dtConverged = DayTradeV2.convergeDaytradeCoreV5(dtHitsV5, 'long', 3);
+  const dtFormal = dtConverged.core.map((item, idx) => ({
+    code: item.code,
+    name: item.name,
+    market: item.market,
+    industry: item.industry || '',
+    grade: item.evalResult.gradeChar,
+    score: round2(item.evalResult.final_score),
+    setup: item.evalResult.modelLabel || '',
+    gateLabel: item.evalResult.tags.join('｜'),
+    earlyWatchOnly: false,
+    displayRank: idx + 1,
+    close: item.close,
+    pct: item.pct,
+    tradeValue: item.tradeValue,
+    trigger: round2(item.evalResult.premarket_key_levels?.['1_prev_high'] || item.close),
+    support: round2(item.evalResult.premarket_key_levels?.ref_stop_price_from_close),
+  }));
+  const dtEarly = [];
+  const dtPool = { deep: { length: dtScannedV5 } };
+
+  // 3. Strong Stock (強勢飆股 v2.1 平衡版：S_BUY / S_FLAG / S_WAIT)
+  const strongRegime = StrongMomentumV21.detectRegimeFromTaiex(
+    taiexDocEarly?.dailySeries || taiexDocEarly?.bars || taiexDocEarly?.data || []
   );
+  const strongSectorMap = new Map();
+  for (const [, q] of map) {
+    const ind = String(q?.industryName || q?.industry || chipsDocEarly.stocks?.[q?.code]?.ind || '').trim();
+    if (ind && num(q.pct) >= 2.0) strongSectorMap.set(ind, (strongSectorMap.get(ind) || 0) + 1);
+  }
+  const strongRawHits = [];
+  let strongScanned = 0;
+  for (const [code, q] of map) {
+    const pre = StrongMomentumV21.checkPreFilterV21(q);
+    if (!pre.pass) continue;
+    const src = readResearch(code);
+    if (!src) continue;
+    strongScanned++;
+    const chipEntry = chipsDocEarly.stocks?.[code] || null;
+    const ind = String(q?.industryName || q?.industry || chipEntry?.ind || '').trim();
+    const res = StrongMomentumV21.evaluateStrongMomentumV21({
+      quote: q,
+      dailySeries: src.dailySeries || [],
+      regimeInfo: strongRegime,
+      chipEntry,
+      sectorStrongCount: ind ? Math.max(1, strongSectorMap.get(ind) || 1) : 1,
+    });
+    if (res.eligible) {
+      strongRawHits.push(res);
+    }
+  }
+  const strongRanked = StrongMomentumV21.rankStrongMomentumV21(strongRawHits, 15);
+  const strongHits = strongRanked.all.map((res) => ({
+    code: res.code,
+    name: res.name,
+    market: res.market,
+    industry: res.industry || '',
+    grade: res.grade,
+    score: round2(res.score),
+    executionQuality: round2(res.metrics?.rrRatio),
+    phase: `${res.track}｜${res.trackName}`,
+    actionTag: res.actionTag,
+    close: round2(res.close),
+    pct: round2(res.pct),
+    tradeValue: Math.round(res.turnoverMa5 || 0),
+    trigger: round2(res.metrics?.triggerPrice),
+    support: round2(res.metrics?.stopLoss),
+    partialTakeProfit: round2(res.metrics?.partialTakeProfitPrice),
+  }));
 
   // 4. MACD+ v2 (strategy_macd_plus.py：近3日金叉或零軸二次翻紅 + 量 1,000~25,000 張 + 股本 ≤ 80 億)
   const capPath = path.join(ROOT, 'data/market/company-capital.json');

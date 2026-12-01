@@ -20,7 +20,7 @@
     String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function cacheKeyFor(dir) {
-    return dir === 'short' ? 'daytrade_short' : 'daytrade_long_v4';
+    return dir === 'short' ? 'daytrade_short_v5' : 'daytrade_long_v5';
   }
 
   function dirLabel(dir) {
@@ -160,7 +160,7 @@
       ? levels.suggested_max_lots_3k_risk
       : (levels.suggested_max_lots_5k_risk ?? levels.suggested_max_lots_3k_risk);
     const riskBudgetText = isShort ? '單筆 3,000 元風險上限' : '單筆 5,000 元 (0.5%) 風險上限';
-    const verTag = isShort ? 'V2' : 'V4';
+    const verTag = 'V5';
     const v4StopSub = !isShort && levels.target_1_half
       ? `${riskBudgetText}：${maxLots} 張｜+1.5R ${fmtPrice(levels.target_1_half)} / 保本 ${fmtPrice(levels.breakeven_stop)}`
       : `${riskBudgetText}：${maxLots} 張`;
@@ -176,73 +176,76 @@
 
     const tags = Array.isArray(ev.tags) ? ev.tags : [];
     const tagPills = tags
-      .map((t) => `<span class="daytrade-v2-tag ${/警戒|禁空|過熱/.test(t) ? 'is-warn' : ''}">${esc(t)}</span>`)
+      .map((t) => `<span class="macdplus-tag">${esc(t)}</span>`)
       .join('');
 
     const dimLabels = isShort
       ? [
-          ['波動流動', d1],
-          ['空頭擴張', d2],
-          ['弱勢量價', d3],
-          ['破底真空', d4],
-          ['籌碼倒貨', d5],
+          ['波動流動(20)', d1],
+          ['空頭擴張(20)', d2],
+          ['弱勢量價(20)', d3],
+          ['破底真空(20)', d4],
+          ['籌碼倒貨(20)', d5],
         ]
       : [
-          ['波動流動', d1],
-          ['趨勢擴張', d2],
-          ['量價張力', d3],
-          ['突破真空', d4],
-          ['籌碼純度', d5],
+          ['波動流動(20)', d1],
+          ['趨勢擴張(20)', d2],
+          ['量價張力(20)', d3],
+          ['突破真空(20)', d4],
+          ['籌碼純度(20)', d5],
         ];
 
     const dimHtml = dimLabels
-      .map(([lbl, val]) => `<span class="dt-v2-dim">${esc(lbl)} <strong>${val}</strong>/20</span>`)
+      .map(([lbl, val]) => `<span>${esc(lbl)}：<strong>${val}</strong></span>`)
       .join('');
-    const bonusHtml = bonus > 0 ? `<span class="dt-v2-dim is-bonus">加分 <strong>+${bonus}</strong></span>` : '';
-    const penaltyHtml = penalty < 0 ? `<span class="dt-v2-dim is-penalty">扣分 <strong>${penalty}</strong></span>` : '';
+    const bonusHtml = bonus > 0 ? `<span>加分：<strong>+${bonus}</strong></span>` : '';
+    const penaltyHtml = penalty < 0 ? `<span>扣分：<strong>${penalty}</strong></span>` : '';
+    const summaryText = [
+      `${dirIcon(dir)} ${dirLabel(dir)} ${verTag}｜${ev.grade || ''}`,
+      `${prevKeyLabel} ${fmtPrice(prevKeyVal)} / ${hvnLabel} ${hvnText}（空間 ${spaceText}）`,
+      `${v4StopSub}`,
+      ...tags,
+    ].filter(Boolean).join('｜');
 
     return `
-      <article class="macdplus-card daytrade-v92-card daytrade-v2-card is-${dir}" data-code="${esc(item.code)}" data-dir="${esc(dir)}">
+      <article class="momentum-card macdplus-card ${gradeCls}" data-code="${esc(item.code)}" data-dir="${esc(dir)}">
         <div class="macdplus-card-head">
-          <div class="macdplus-title-group">
+          <div class="macdplus-card-title-wrap">
             <span class="macdplus-rank">#${idx + 1}</span>
-            <span class="macdplus-grade grade-${gradeCls}">${esc(gradeChar)} 級</span>
-            <span class="daytrade-v2-dir-badge is-${dir}">${dirIcon(dir)} ${dirLabel(dir)}</span>
-            <strong class="macdplus-code">${esc(item.code)}</strong>
-            <span class="macdplus-name">${esc(item.name)}</span>
-            <span class="macdplus-mkt">${esc(item.market === 'TPEX' ? '上櫃' : '上市')}${item.industry ? `｜${esc(item.industry)}` : ''}</span>
+            <span class="momentum-badge ${gradeCls}">${esc(gradeChar)}級｜${Number(ev.final_score).toFixed(1)} 分</span>
+            <strong class="momentum-name">${esc(item.code)} ${esc(item.name)}</strong>
+            <span class="macdplus-tag">${esc(item.market === 'TPEX' || item.market === 'TPEx' ? '上櫃' : '上市')}${item.industry ? `・${esc(item.industry)}` : ''}</span>
+            <span class="macdplus-tag macdplus-cap-tag">${dirIcon(dir)} ${dirLabel(dir)} ${verTag}</span>
             ${tagPills}
           </div>
-          <div class="daytrade-v2-head-right">
-            <span class="daytrade-v2-score">${verTag} <strong>${Number(ev.final_score).toFixed(1)}</strong> 分</span>
-            <button type="button" class="mini-btn macdplus-open-btn" data-open-code="${esc(item.code)}">🔎 查個股詳情</button>
+          <button type="button" class="mini-btn macdplus-jump-btn" data-open-code="${esc(item.code)}">🔎 查個股詳情</button>
+        </div>
+        <div class="macdplus-metrics-grid">
+          <div class="momentum-metric">
+            <div class="k">最新收盤</div>
+            <div class="v">${fmtPrice(item.close)} <small class="${pctCls}">${pctText}</small></div>
+            <div class="macdplus-sub">ATR(5) ${Number(item.atr5Pct || 0).toFixed(2)}%｜${esc(ev.grade)}</div>
+          </div>
+          <div class="momentum-metric">
+            <div class="k">${prevKeyLabel} / ${hvnLabel}</div>
+            <div class="v">${fmtPrice(prevKeyVal)} / ${esc(typeof hvnRaw === 'number' ? fmtPrice(hvnRaw) : '真空')}</div>
+            <div class="macdplus-sub">${esc(hvnText)}｜空間 ${esc(spaceText)}</div>
+          </div>
+          <div class="momentum-metric">
+            <div class="k">${isShort ? '0.6×ATR 停損與部位' : 'V5 停損(1~2.2%)與 +1.5R 目標'}</div>
+            <div class="v">${Number(stopPts).toFixed(2)} 點（${fmtPrice(refStop)}）</div>
+            <div class="macdplus-sub">${esc(v4StopSub)}</div>
+          </div>
+          <div class="momentum-metric">
+            <div class="k">成交額 / 量比</div>
+            <div class="v">${Number(item.turnoverYi || 0).toFixed(1)} 億（${Number(item.volRatio || 0).toFixed(2)}x）</div>
+            <div class="macdplus-sub">5日均量 ${Math.round(item.volMa5Lots || 0).toLocaleString('zh-TW')} 張｜上限 ${maxLots} 張</div>
           </div>
         </div>
-        <div class="macdplus-metrics">
-          <div class="macdplus-metric">
-            <span class="k">最新收盤 / 日 ATR(5)</span>
-            <span class="v">${fmtPrice(item.close)} <em class="${pctCls}">${pctText}</em></span>
-            <span class="s">ATR(5) ${Number(item.atr5Pct || 0).toFixed(2)}%｜${esc(ev.grade)}</span>
-          </div>
-          <div class="macdplus-metric">
-            <span class="k">${prevKeyLabel} / ${hvnLabel}</span>
-            <span class="v">${fmtPrice(prevKeyVal)} / ${esc(typeof hvnRaw === 'number' ? fmtPrice(hvnRaw) : '真空')}</span>
-            <span class="s">${esc(hvnText)}｜空間 ${esc(spaceText)}</span>
-          </div>
-          <div class="macdplus-metric">
-            <span class="k">${isShort ? '0.6×ATR 停損與部位' : 'V4 停損(1~2.2%)與 +1.5R 目標'}</span>
-            <span class="v">${Number(stopPts).toFixed(2)} 點（參考 ${fmtPrice(refStop)}）</span>
-            <span class="s">${v4StopSub}</span>
-          </div>
-          <div class="macdplus-metric">
-            <span class="k">成交額 / 量比 / 5日均量</span>
-            <span class="v">${Number(item.turnoverYi || 0).toFixed(1)} 億（${Number(item.volRatio || 0).toFixed(2)}x）</span>
-            <span class="s">5日均量 ${Math.round(item.volMa5Lots || 0).toLocaleString('zh-TW')} 張</span>
-          </div>
-        </div>
-        <div class="daytrade-v2-breakdown">
+        <div class="macdplus-score-pills">
           ${dimHtml}${bonusHtml}${penaltyHtml}
         </div>
+        <div class="macdplus-summary">${esc(summaryText)}</div>
       </article>
     `;
   }
@@ -255,22 +258,44 @@
     const dir = report.direction === 'short' ? 'short' : 'long';
     const isShort = dir === 'short';
 
-    const titleEl = section.querySelector(':scope > section.panel > .section-title');
+    const titleEl = $('dayTradeHeroTitle') || section.querySelector(':scope > section.panel > .section-title');
     if (titleEl) {
       titleEl.textContent = isShort
-        ? '📉 當沖空｜V2 放空盤前評分候選排行'
-        : '📈 當沖多｜V4 高動能母池＋淨盈虧比盤前排行';
+        ? '📉 當沖空 V5｜核心盯盤 Top 3（S1隔日沖避雷針／S2破線轉空）'
+        : '📈 當沖多 V5｜核心盯盤 Top 3（L1突破／L2回測收斂）';
     }
 
     const metaEl = $('dayTradeMeta');
     if (metaEl) {
       const counts = report.gradeCounts || { S: 0, A: 0, B: 0 };
-      const verLabel = isShort ? 'V2' : 'V4';
+      const verLabel = 'V5';
       const regimeStr =
         isShort && report.marketRegime
           ? `｜大盤空方濾網：${report.marketRegime.level}（${report.marketRegime.advice}）`
           : '';
-      metaEl.textContent = `行情基準：${report.tradeDateIso || report.tradeDate}｜${dirIcon(dir)} ${dirLabel(dir)} ${verLabel}｜初篩 ${report.preFiltered} 檔 → 深入評估 ${report.deepScanned} 檔 → 入選 ${report.totalQualified} 檔（S ${counts.S} / A ${counts.A} / B ${counts.B}，顯示前 ${report.top.length} 名）${regimeStr}`;
+      metaEl.textContent = `行情基準：${report.tradeDateIso || report.tradeDate}｜${dirIcon(dir)} ${dirLabel(dir)} ${verLabel}｜初選 ${report.totalQualified} 檔 → HVN≥2x 通過 ${report.passedRrCount ?? report.top.length} 檔 → 核心盯盤 ${report.top.length} 檔（S ${counts.S} / A ${counts.A} / B ${counts.B}）${regimeStr}`;
+    }
+
+    const setVal = (id, val) => {
+      const el = $(id);
+      if (el) el.textContent = String(val);
+    };
+    setVal('dayTradeUniverseCount', report.totalUniverse ?? '—');
+    setVal('dayTradePreFilterCount', report.preFiltered ?? '—');
+    setVal('dayTradeScannedCount', report.deepScanned ?? '—');
+    setVal('dayTradeQualifiedCount', report.totalQualified ?? 0);
+
+    const auditEl = $('dayTradeAudit');
+    if (auditEl) {
+      const counts = report.gradeCounts || { S: 0, A: 0, B: 0 };
+      const rejectStr = report.rejectCounts
+        ? Object.entries(report.rejectCounts)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 8)
+            .map(([k, v]) => `${k}：${v} 檔`)
+            .join('｜')
+        : '';
+      auditEl.textContent = `全市場 ${report.totalUniverse ?? '—'} 檔 → 流動性初篩 ${report.preFiltered ?? '—'} 檔 → 深入評估 ${report.deepScanned ?? '—'} 檔 → 入選 ${report.totalQualified ?? 0} 檔（S ${counts.S} / A ${counts.A} / B ${counts.B}）。${rejectStr ? `\n淘汰統計：${rejectStr}` : ''}`;
     }
 
     const listEl = $('dayTradeList');
@@ -283,8 +308,8 @@
           : '';
       listEl.innerHTML = `
         <div class="macdplus-empty">
-          本交易日（${esc(report.tradeDateIso || report.tradeDate)}）沒有符合「${dirLabel(dir)} V2（S/A/B 級）」條件之標的。${extraHint}<br>
-          本策略維持嚴格 V2 評分門檻，不會為了湊足名額而放寬條件。
+          本交易日（${esc(report.tradeDateIso || report.tradeDate)}）沒有同時通過「${isShort ? '當沖空 V5（共同母池＋S1 隔日沖／避雷針／S2 帶量破線轉空＋HVN≥2x）' : '當沖多 V5（共同母池＋L1 強勢突破／L2 縮量回測＋HVN≥2x）'}」條件之標的。${extraHint}<br>
+          本策略維持嚴格量化門檻，不會為了湊足名額而放寬條件；可展開上方「查看全市場篩選與淘汰原因統計」檢視當日漏斗。
         </div>
       `;
     } else {
@@ -345,18 +370,20 @@
     setProgress(5, `正在載入全市場行情、法人籌碼與研究日 K 清單（${dirLabel(dir)} V2）...`);
 
     try {
-      const [marketDoc, exclusionsDoc, chipsDoc, manifestDoc, taiexDoc] = await Promise.all([
+      const [marketDoc, exclusionsDoc, chipsDoc, manifestDoc, taiexDoc, capitalDoc] = await Promise.all([
         fetchJsonNoStore('./data/market/latest.json'),
         fetchJsonNoStore('./data/market/scan-exclusions.json').catch(() => ({})),
         fetchJsonNoStore('./data/chips/stocks-latest.json').catch(() => ({ stocks: {} })),
         fetchJsonNoStore('./data/research/manifest.json'),
         fetchJsonNoStore('./data/index/TAIEX.json').catch(() => ({ dailySeries: [] })),
+        fetchJsonNoStore('./data/market/company-capital.json').catch(() => ({ companies: {} })),
       ]);
 
       const rows = Array.isArray(marketDoc?.rows) ? marketDoc.rows : Object.values(marketDoc?.rows || {});
       const tradeDate = String(marketDoc?.tradeDate || '').replace(/-/g, '');
       const tradeDateIso = marketDoc?.tradeDateIso || (tradeDate.length === 8 ? `${tradeDate.slice(0, 4)}-${tradeDate.slice(4, 6)}-${tradeDate.slice(6, 8)}` : tradeDate);
       const chipsMap = chipsDoc?.stocks || {};
+      const capitalMap = capitalDoc?.companies || {};
       const manifestStocks = manifestDoc?.stocks || {};
 
       const fullDeliverySet = new Set([
@@ -367,46 +394,85 @@
         (Array.isArray(exclusionsDoc?.specialCodes) ? exclusionsDoc.specialCodes : []).map(String)
       );
 
-      // 統計同族群漲 >=3% / 跌 <=-3% 家數
+      // 全市場成交值排名（用於共同母池：成交值 >= 5億 或 前 100 名）
+      const rankedByTv = rows
+        .filter((r) => /^[1-9]\d{3}$/.test(String(r?.code || '')) && !String(r?.code || '').startsWith('91'))
+        .map((r) => ({
+          code: String(r.code),
+          tv: Number(r?.tradeValue || r?.officialTradeValue || r?.estimatedTradeValue || Number(r?.close || 0) * Number(r?.volume || 0) || 0),
+        }))
+        .sort((a, b) => b.tv - a.tv);
+      const turnoverRankMap = new Map();
+      rankedByTv.forEach((x, idx) => turnoverRankMap.set(x.code, idx + 1));
+
+      // 統計同細分族群強勢／轉弱家數（L1 須強勢 >= 2 檔、S2 須轉弱 >= 2 檔）
       const peersUp3ByInd = new Map();
       const peersDown3ByInd = new Map();
+      const sectorStrongByInd = new Map();
+      const sectorWeakByInd = new Map();
       for (const r of rows) {
         const code = String(r?.code || '');
         if (!/^[1-9]\d{3}$/.test(code)) continue;
         const ind = String(r?.industryName || r?.industry || chipsMap[code]?.ind || '').trim();
         if (!ind) continue;
         const pct = Number(r?.pct);
+        const tv = Number(r?.tradeValue || r?.officialTradeValue || 0);
         if (!Number.isFinite(pct)) continue;
         if (pct >= 3.0) peersUp3ByInd.set(ind, (peersUp3ByInd.get(ind) || 0) + 1);
         if (pct <= -3.0) peersDown3ByInd.set(ind, (peersDown3ByInd.get(ind) || 0) + 1);
+        if (pct >= 1.5 && tv >= 5e7) sectorStrongByInd.set(ind, (sectorStrongByInd.get(ind) || 0) + 1);
+        if (pct <= -1.5 && tv >= 5e7) sectorWeakByInd.set(ind, (sectorWeakByInd.get(ind) || 0) + 1);
       }
 
       const marketRegime = computeMarketRegime(Engine, taiexDoc, rows);
 
-      // 初篩：排除 ETF/特殊股/全額交割/金融生技，且成交額 >= 1.5 億（或成交量 >= 1,500 張）並具備研究日 K
+      // 初篩：多空通用共同母池快速初篩（收盤>=20、量>=1000/3000張、成交值>=5億或前100名、排除處置／全額／ETF／DR）
       const candidates = [];
+      const rejectCounts = {};
+      const addReject = (reason) => {
+        const key = String(reason || '未達標');
+        rejectCounts[key] = (rejectCounts[key] || 0) + 1;
+      };
       for (const r of rows) {
         const code = String(r?.code || '');
         if (!/^[1-9]\d{3}$/.test(code)) continue;
         if (code.startsWith('91')) continue; // DR
-        if (fullDeliverySet.has(code) || specialSet.has(code)) continue;
+        if (fullDeliverySet.has(code) || specialSet.has(code)) {
+          addReject('處置／全額交割排除');
+          continue;
+        }
         const ind = String(r?.industryName || r?.industry || chipsMap[code]?.ind || '').trim();
-        if (EXCLUDED_INDUSTRIES.has(ind)) continue;
 
-        const tv = Number(r?.tradeValue || r?.officialTradeValue || r?.estimatedTradeValue || 0);
+        const closePx = Number(r?.close || 0);
+        const tv = Number(r?.tradeValue || r?.officialTradeValue || r?.estimatedTradeValue || closePx * Number(r?.volume || 0) || 0);
         const volShares = Number(r?.volume || 0);
-        if (tv < 1.5e8 && volShares < 1500000) continue;
+        const lots = volShares / 1000;
+        const tvRank = turnoverRankMap.get(code) || 9999;
+
+        if (closePx < 20) {
+          addReject('收盤價低於20元');
+          continue;
+        }
+        const minLots = closePx >= 100 ? 1000 : 3000;
+        if (lots < minLots) {
+          addReject(`成交量低於${minLots}張`);
+          continue;
+        }
+        if (tv < 5e8 && tvRank > 100) {
+          addReject('成交值低於5億且未進前100名');
+          continue;
+        }
 
         const mEntry = manifestStocks[code];
         if (!mEntry || !mEntry.path || mEntry.ready === false) continue;
 
-        candidates.push({ row: r, code, ind, manifestPath: mEntry.path });
+        candidates.push({ row: r, code, ind, tvRank, manifestPath: mEntry.path });
       }
 
       // 依成交額由高到低排，優先掃描流動性最佳的標的
       candidates.sort((a, b) => Number(b.row?.tradeValue || 0) - Number(a.row?.tradeValue || 0));
 
-      setProgress(15, `全市場 ${rows.length} 檔 → 流動性初篩 ${candidates.length} 檔，開始計算 ${dirLabel(dir)} V2 評分...`);
+      setProgress(15, `全市場 ${rows.length} 檔 → 共同母池初篩 ${candidates.length} 檔，開始計算 ${dirLabel(dir)} V5 評分...`);
 
       const BATCH_SIZE = 18;
       const qualified = [];
@@ -426,16 +492,40 @@
               if (series.length < 25) return null;
 
               const chipEntry = chipsMap[c.code] || null;
-              const evalResult = Engine.extractAndEvaluate({
-                direction: dir,
-                quote: c.row,
-                dailySeries: series,
-                chipEntry,
-                sectorPeersUp3: peersUp3ByInd.get(c.ind) || 0,
-                sectorPeersDown3: peersDown3ByInd.get(c.ind) || 0,
-                isDisposition: fullDeliverySet.has(c.code),
-                marketRegime,
-              });
+              const evalResult =
+                dir === 'long' && typeof Engine.evaluateDaytradeLongV5 === 'function'
+                  ? Engine.evaluateDaytradeLongV5({
+                      quote: c.row,
+                      dailySeries: series,
+                      chipEntry,
+                      capitalEntry: capitalMap[c.code] || null,
+                      turnoverRank: c.tvRank,
+                      sectorStrongCount: sectorStrongByInd.get(c.ind) || 1,
+                      isDisposition: fullDeliverySet.has(c.code),
+                      isFullCash: fullDeliverySet.has(c.code),
+                    })
+                  : dir === 'short' && typeof Engine.evaluateDaytradeShortV5 === 'function'
+                  ? Engine.evaluateDaytradeShortV5({
+                      quote: c.row,
+                      dailySeries: series,
+                      chipEntry,
+                      capitalEntry: capitalMap[c.code] || null,
+                      turnoverRank: c.tvRank,
+                      sectorWeakCount: sectorWeakByInd.get(c.ind) || 1,
+                      isDisposition: fullDeliverySet.has(c.code),
+                      isFullCash: fullDeliverySet.has(c.code),
+                      marketRegime,
+                    })
+                  : Engine.extractAndEvaluate({
+                      direction: dir,
+                      quote: c.row,
+                      dailySeries: series,
+                      chipEntry,
+                      sectorPeersUp3: peersUp3ByInd.get(c.ind) || 0,
+                      sectorPeersDown3: peersDown3ByInd.get(c.ind) || 0,
+                      isDisposition: fullDeliverySet.has(c.code),
+                      marketRegime,
+                    });
               if (!evalResult) return null;
 
               const lastBar = series[series.length - 1];
@@ -446,15 +536,16 @@
               const prev5AvgLots =
                 prev5.reduce((s, b) => s + Number(b?.volume || 0) / 1000, 0) / Math.max(1, prev5.length);
               const lastLots = Number(lastBar?.volume || 0) / 1000;
-              const volRatio = prev5AvgLots > 0 ? lastLots / prev5AvgLots : 1;
+              const volRatio = evalResult.metricsV5?.volMed5Ratio ?? (prev5AvgLots > 0 ? lastLots / prev5AvgLots : 1);
               const tv = Number(c.row?.tradeValue || c.row?.officialTradeValue || 0);
               const turnoverYi = tv > 0 ? tv / 1e8 : (Number(c.row?.close || 0) * Number(c.row?.volume || 0)) / 1e8;
               const levels = dir === 'short' ? evalResult.premarket_short_key_levels : evalResult.premarket_key_levels;
               const closePx = Number(c.row?.close || lastBar?.close || 0);
               const atr5Pct =
-                closePx > 0 && levels && Number.isFinite(levels['3_stop_loss_pts_06atr'])
+                evalResult.metricsV5?.atr14Pct ??
+                (closePx > 0 && levels && Number.isFinite(levels['3_stop_loss_pts_06atr'])
                   ? ((levels['3_stop_loss_pts_06atr'] / 0.6) / closePx) * 100
-                  : 0;
+                  : 0);
 
               return {
                 code: c.code,
@@ -482,30 +573,34 @@
             qualified.push(item);
             const g = item.evalResult.gradeChar;
             if (g === 'S' || g === 'A' || g === 'B') gradeCounts[g] += 1;
+          } else if (item.evalResult.rejectReason) {
+            addReject(item.evalResult.rejectReason);
           }
         }
 
         const done = Math.min(candidates.length, i + BATCH_SIZE);
         const pct = 15 + Math.round((done / Math.max(1, candidates.length)) * 82);
-        setProgress(pct, `${dirLabel(dir)} V2 掃描中：${done} / ${candidates.length} 檔（已入選 ${qualified.length} 檔）`);
+        setProgress(pct, `${dirLabel(dir)} ${dir === 'short' ? 'V2' : 'V5'} 掃描中：${done} / ${candidates.length} 檔（已入選 ${qualified.length} 檔）`);
       }
 
       if (state.abortRequested) {
-        setProgress(0, `${dirLabel(dir)} V2 掃描已手動停止。`);
+        setProgress(0, `${dirLabel(dir)} 掃描已手動停止。`);
         return;
       }
 
-      qualified.sort((a, b) => {
-        const scoreDiff = Number(b.evalResult.final_score) - Number(a.evalResult.final_score);
-        if (Math.abs(scoreDiff) > 0.001) return scoreDiff;
-        const tvDiff = Number(b.turnoverYi || 0) - Number(a.turnoverYi || 0);
-        if (Math.abs(tvDiff) > 0.01) return tvDiff;
-        return Number(b.atr5Pct || 0) - Number(a.atr5Pct || 0);
-      });
+      // 四、名單收斂排序（HVN 空間 >= 2x 停損 → 族群共振優先 → 距離關鍵價最近 → 核心 Top 3）
+      const converged =
+        typeof Engine.convergeDaytradeCoreV5 === 'function'
+          ? Engine.convergeDaytradeCoreV5(qualified, dir, 3)
+          : { core: qualified.slice(0, 3), allPassedRr: qualified, rrRejected: [] };
+      if (converged.rrRejected.length) {
+        rejectCounts['HVN空間未達預估停損2倍'] =
+          (rejectCounts['HVN空間未達預估停損2倍'] || 0) + converged.rrRejected.length;
+      }
 
-      const verLabel = dir === 'short' ? 'V2' : 'V4';
+      const verLabel = 'V5';
       const report = {
-        schema: dir === 'short' ? Engine.SCHEMA_SHORT : Engine.SCHEMA_LONG_V4,
+        schema: dir === 'short' ? Engine.SCHEMA_SHORT_V5 : Engine.SCHEMA_LONG_V5,
         direction: dir,
         tradeDate,
         tradeDateIso,
@@ -513,15 +608,17 @@
         preFiltered: candidates.length,
         deepScanned,
         totalQualified: qualified.length,
+        passedRrCount: converged.allPassedRr.length,
         gradeCounts,
+        rejectCounts,
         marketRegime,
-        top: qualified.slice(0, 12),
+        top: converged.core,
         completed: true,
       };
 
       state.lastReports[dir] = report;
       renderResult(report);
-      setProgress(100, `✅ ${dirLabel(dir)} ${verLabel} 完成（${tradeDateIso}）：入選 ${qualified.length} 檔（S ${gradeCounts.S} / A ${gradeCounts.A} / B ${gradeCounts.B}）`);
+      setProgress(100, `✅ ${dirLabel(dir)} ${verLabel} 完成（${tradeDateIso}）：入選 ${qualified.length} 檔 → HVN≥2x 收斂核心 ${converged.core.length} 檔`);
 
       if (cache) {
         const info = await cache.save(cacheKey, report, {
@@ -616,7 +713,7 @@
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.fillText(
-      isShort ? '孫悟空STOCK 9.2LX｜📉 當沖空 V2 盤前評分排行' : '孫悟空STOCK 9.2LX｜📈 當沖多 V4 高動能母池排行',
+      isShort ? '孫悟空STOCK V9.3｜📉 當沖空 V5（S1隔日沖／S2破線）排行' : '孫悟空STOCK V9.3｜📈 當沖多 V5（L1突破／L2回測）排行',
       44,
       62
     );
