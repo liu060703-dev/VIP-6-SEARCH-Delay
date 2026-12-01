@@ -268,7 +268,7 @@ html body.ui-polish-v1 .up-nav {
 html body.ui-polish-v1 .up-nav-links {
   padding: 10px 6px !important;
   display: grid !important;
-  grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
   gap: 8px !important;
 }
 html body.ui-polish-v1 .up-nav-links a {
@@ -851,7 +851,7 @@ section[data-future-export-kind="stock"] p {
 /* ============================================================================
  * Scanner Tabs (主升段 / 當沖標的 / 強勢飆股 / MACD+)
  * ============================================================================ */
-html body.ui-polish-v1 :is(.momentum-shortcut, .daytrade-shortcut, .strong-stock-shortcut, .macdplus-shortcut) {
+html body.ui-polish-v1 :is(.momentum-shortcut, .daytrade-shortcut, .strong-stock-shortcut, .macdplus-shortcut, .aiscreener-shortcut) {
   background: linear-gradient(165deg, rgba(28, 34, 68, 0.94), rgba(18, 22, 46, 0.97)) !important;
   border: 1px solid rgba(201, 162, 63, 0.28) !important;
   border-left: 3px solid var(--gold-main) !important;
@@ -863,7 +863,8 @@ html body.ui-polish-v1 :is(.momentum-shortcut, .daytrade-shortcut, .strong-stock
 html body.ui-polish-v1 .daytrade-shortcut { border-left-color: var(--tw-bear) !important; }
 html body.ui-polish-v1 .strong-stock-shortcut { border-left-color: var(--gold-bright) !important; }
 html body.ui-polish-v1 .macdplus-shortcut { border-left-color: var(--gold-light) !important; }
-html body.ui-polish-v1 :is(.momentum-shortcut, .daytrade-shortcut, .strong-stock-shortcut, .macdplus-shortcut) > .section-title {
+html body.ui-polish-v1 .aiscreener-shortcut { border-left-color: #38bdf8 !important; }
+html body.ui-polish-v1 :is(.momentum-shortcut, .daytrade-shortcut, .strong-stock-shortcut, .macdplus-shortcut, .aiscreener-shortcut) > .section-title {
   color: var(--washi-ink) !important;
   font-size: 19px !important;
   margin-bottom: 6px !important;
@@ -873,10 +874,17 @@ html body.ui-polish-v1 .ui-strategy-summary {
   font-size: 13.5px !important;
   margin-bottom: 14px !important;
 }
-html body.ui-polish-v1 :is(.momentum-progress-bar, #strongStockProgressBar, #macdPlusProgressBar) {
+html body.ui-polish-v1 :is(.momentum-progress-bar, #strongStockProgressBar, #macdPlusProgressBar, #aiScreenerProgressBar) {
   background: linear-gradient(90deg, #a98229, #f6e2a1) !important;
 }
-#macdPlusResult { display: none; }
+#macdPlusResult,
+#aiScreenerResult { display: none; }
+.ai-v2-notes {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #fcd34d;
+  line-height: 1.5;
+}
 .macdplus-disclaimer {
   margin: 0 0 14px;
   padding: 10px 14px;

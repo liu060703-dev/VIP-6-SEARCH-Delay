@@ -92,9 +92,11 @@
   }
 
   function closeAllSheets() {
+    const marketSheet = doc.getElementById('mobileMarketSheetV90');
     const stratSheet = doc.getElementById('mobileStrategySheetV90');
     const chipsSheet = doc.getElementById('mobileChipsSheetV90');
     const backdrop = doc.getElementById('mobileSheetBackdropV90');
+    if (marketSheet) marketSheet.hidden = true;
     if (stratSheet) stratSheet.hidden = true;
     if (chipsSheet) chipsSheet.hidden = true;
     if (backdrop) backdrop.hidden = true;
@@ -124,19 +126,28 @@
     if (!dock) return;
     const tab = doc.body?.dataset?.workspaceV831 || 'market';
     const filter = doc.body?.dataset?.workspaceFilterV831 || '';
-    const isChipsGroup = tab === 'filters' && ['chips', 'etf', 'sentiment'].includes(filter);
-    const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'macdplus'].includes(filter);
+    const isMarketGroup = tab === 'market' || (tab === 'filters' && filter === 'sentiment');
+    const isChipsGroup = tab === 'filters' && ['chips', 'etf'].includes(filter);
+    const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'macdplus', 'aiscreener'].includes(filter);
 
     dock.querySelectorAll('[data-mdock]').forEach((btn) => {
       const k = btn.dataset.mdock;
       let active = false;
-      if (k === 'market') active = tab === 'market';
+      if (k === 'market') active = isMarketGroup;
       else if (k === 'stock') active = tab === 'stock';
       else if (k === 'chips') active = isChipsGroup;
       else if (k === 'strategies') active = isStrategyGroup;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-current', active ? 'page' : 'false');
     });
+
+    const marketSheet = doc.getElementById('mobileMarketSheetV90');
+    if (marketSheet) {
+      marketSheet.querySelectorAll('[data-msheet-market]').forEach((btn) => {
+        const mode = btn.dataset.msheetMarket;
+        btn.classList.toggle('is-active', mode === 'market' ? tab === 'market' : tab === 'filters' && filter === 'sentiment');
+      });
+    }
 
     for (const id of ['mobileChipsSheetV90', 'mobileStrategySheetV90']) {
       const sheet = doc.getElementById(id);
@@ -156,6 +167,26 @@
     backdrop.hidden = true;
     backdrop.addEventListener('click', closeAllSheets);
 
+    const marketSheet = doc.createElement('div');
+    marketSheet.id = 'mobileMarketSheetV90';
+    marketSheet.className = 'mobile-strategy-sheet';
+    marketSheet.hidden = true;
+    marketSheet.setAttribute('role', 'dialog');
+    marketSheet.setAttribute('aria-label', '大盤與情緒波動切換');
+    marketSheet.innerHTML = `
+      <div class="mobile-sheet-head">
+        <span>大盤與情緒波動</span>
+        <button type="button" class="mobile-sheet-close" aria-label="關閉">✕</button>
+      </div>
+      <div class="mobile-sheet-grid">
+        <button type="button" data-msheet-market="market"><strong>📈 大盤分析</strong><small>加權趨勢與20日模型</small></button>
+        <button type="button" data-msheet-market="sentiment"><strong>🌡️ 情緒波動</strong><small>多空情緒與波動率監控</small></button>
+      </div>
+    `;
+    marketSheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeAllSheets);
+    marketSheet.querySelector('[data-msheet-market="market"]')?.addEventListener('click', () => selectTab('market'));
+    marketSheet.querySelector('[data-msheet-market="sentiment"]')?.addEventListener('click', () => selectTab('filters', 'sentiment'));
+
     const chipsSheet = doc.createElement('div');
     chipsSheet.id = 'mobileChipsSheetV90';
     chipsSheet.className = 'mobile-strategy-sheet';
@@ -170,7 +201,6 @@
       <div class="mobile-sheet-grid">
         <button type="button" data-msheet-filter="chips"><strong>💰 籌碼板塊</strong><small>三大法人板塊泡泡圖</small></button>
         <button type="button" data-msheet-filter="etf"><strong>🏦 ETF持股</strong><small>ETF每日新買/加減碼/出清</small></button>
-        <button type="button" data-msheet-filter="sentiment"><strong>🌡️ 情緒波動</strong><small>多空情緒與VIX風險監控</small></button>
       </div>
     `;
     chipsSheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeAllSheets);
@@ -194,6 +224,7 @@
         <button type="button" data-msheet-filter="daytrade"><strong>⚡ 當沖標的</strong><small>明日當沖盤前適配</small></button>
         <button type="button" data-msheet-filter="strong"><strong>🔥 強勢飆股</strong><small>強勢飆股篩選</small></button>
         <button type="button" data-msheet-filter="macdplus"><strong>📊 MACD+</strong><small>強化 MACD+黃金交叉</small></button>
+        <button type="button" data-msheet-filter="aiscreener"><strong>🤖 AI篩選</strong><small>雙軌蓄勢＋強勢初動 v2</small></button>
       </div>
     `;
     sheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeAllSheets);
@@ -212,12 +243,12 @@
       <button type="button" data-mdock="strategies"><i>🎯</i><span>策略</span></button>
     `;
 
-    dock.querySelector('[data-mdock="market"]')?.addEventListener('click', () => selectTab('market'));
+    dock.querySelector('[data-mdock="market"]')?.addEventListener('click', () => toggleSheet('mobileMarketSheetV90'));
     dock.querySelector('[data-mdock="stock"]')?.addEventListener('click', () => selectTab('stock'));
     dock.querySelector('[data-mdock="chips"]')?.addEventListener('click', () => toggleSheet('mobileChipsSheetV90'));
     dock.querySelector('[data-mdock="strategies"]')?.addEventListener('click', () => toggleSheet('mobileStrategySheetV90'));
 
-    doc.body.append(backdrop, chipsSheet, sheet, dock);
+    doc.body.append(backdrop, marketSheet, chipsSheet, sheet, dock);
     syncMobileDockActive();
   }
 

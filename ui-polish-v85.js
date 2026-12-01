@@ -13,7 +13,8 @@ try{
   {label:'🚀 主升段',selector:'.momentum-shortcut',tab:'filters',filter:'momentum',fallback:'upMomentum'},
   {label:'⚡ 當沖標的',selector:'.daytrade-shortcut',tab:'filters',filter:'daytrade',fallback:'upDaytrade'},
   {label:'🔥 強勢飆股',selector:'#strongStockShortcut',tab:'filters',filter:'strong'},
-  {label:'📊 MACD+',selector:'#macdPlusShortcut',tab:'filters',filter:'macdplus'}
+  {label:'📊 MACD+',selector:'#macdPlusShortcut',tab:'filters',filter:'macdplus'},
+  {label:'🤖 AI篩選',selector:'#aiScreenerShortcut',tab:'filters',filter:'aiscreener'}
  ];
  const noteStates=new WeakMap(),exportStates=new WeakMap(),versionNodes=new WeakSet(),observedRoots=new WeakSet();
  const exportSelector='.momentum-image-actions,.daytrade-image-actions,.strong-stock-image-actions';

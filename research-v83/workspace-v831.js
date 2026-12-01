@@ -10,7 +10,8 @@ const filters=[
  {key:'momentum',label:'① 主升段'},
  {key:'daytrade',label:'② 明日當沖'},
  {key:'strong',label:'③ 強勢飆股'},
- {key:'macdplus',label:'④ 強化 MACD+'}
+ {key:'macdplus',label:'④ 強化 MACD+'},
+ {key:'aiscreener',label:'⑤ AI篩選'}
 ];
 let currentTab='market',currentFilter='momentum',lastFocus=null,openMode=null,observedCode='';
 let tabs=[],filterButtons=[];

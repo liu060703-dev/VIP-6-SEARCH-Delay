@@ -97,7 +97,7 @@ function loadWebsiteEvaluators() {
     if (srcM) {
       const file = srcM[1].replace(/^\.\//, '');
       if (
-        /ui-polish|ux-enhance|workspace-v831|market\.js|market-simple-report|kronos-future-report|elliott-wave-report|filter-unified|kronos-data|research-integration|daytrade-v2-|scan-result-cache|sentiment-risk-ui|etf-holdings-ui|chips-sector-ui|viewport-mode-v90/i.test(
+        /ui-polish|ux-enhance|workspace-v831|market\.js|market-simple-report|kronos-future-report|elliott-wave-report|filter-unified|kronos-data|research-integration|daytrade-v2-|scan-result-cache|sentiment-risk-ui|etf-holdings-ui|chips-sector-ui|viewport-mode-v90|ai-screener-v2-/i.test(
           file
         )
       ) {
@@ -227,7 +227,11 @@ async function build() {
       monthlyPass: false,
     };
     const sealed = Contract.seal(raw, { evidence, snapshotVerified: true });
-    ctx.ShitouSelectionDataV2.remember(sealed, code);
+    try {
+      ctx.ShitouSelectionDataV2.remember(sealed, code);
+    } catch (_) {
+      return null;
+    }
     return sealed;
   }
 
@@ -337,19 +341,21 @@ async function build() {
       a.code.localeCompare(b.code)
   );
 
-  // 4. 強化 MACD+ (MACD 12/26/9 剛金叉 + 量 2,000~10,000 張 + 官方股本 < 50 億)
+  // 4. MACD+ v2 (strategy_macd_plus.py：近3日金叉或零軸二次翻紅 + 量 1,000~25,000 張 + 股本 ≤ 80 億)
   const capPath = path.join(ROOT, 'data/market/company-capital.json');
-  const calPath = path.join(ROOT, 'data/market/research-calendar.json');
+  const chipsPath = path.join(ROOT, 'data/chips/stocks-latest.json');
+  const taiexPath = path.join(ROOT, 'data/index/TAIEX.json');
   const capDoc = fs.existsSync(capPath) ? JSON.parse(fs.readFileSync(capPath, 'utf8')) : { companies: {} };
-  const calDoc = fs.existsSync(calPath) ? JSON.parse(fs.readFileSync(calPath, 'utf8')) : { dates: [] };
-  const marketCalendarDates = Array.isArray(calDoc.dates) ? calDoc.dates : [];
+  const chipsDoc = fs.existsSync(chipsPath) ? JSON.parse(fs.readFileSync(chipsPath, 'utf8')) : { stocks: {} };
+  const taiexDoc = fs.existsSync(taiexPath) ? JSON.parse(fs.readFileSync(taiexPath, 'utf8')) : null;
+  const macdRegime = MacdPlus.detectMacdPlusRegime(taiexDoc?.dailySeries || taiexDoc?.bars || taiexDoc?.data || []);
   const macdPlusRaw = [];
   const macdRejectCounts = {};
   let macdPreFiltered = 0;
   let macdDeepScanned = 0;
   for (const [code, q] of map) {
     const capEntry = capDoc.companies?.[code] || null;
-    const pre = MacdPlus.checkCapitalAndVolumePreFilter(q, capEntry);
+    const pre = MacdPlus.checkPreFilterV2(q, capEntry);
     if (!pre.pass) {
       macdRejectCounts[pre.reason] = (macdRejectCounts[pre.reason] || 0) + 1;
       continue;
@@ -361,11 +367,12 @@ async function build() {
       continue;
     }
     macdDeepScanned++;
-    const res = MacdPlus.evaluateMacdPlus({
+    const res = MacdPlus.evaluateMacdPlusV2({
       quote: q,
       capital: capEntry,
       dailySeries: src.dailySeries || [],
-      marketCalendarDates,
+      chipEntry: chipsDoc.stocks?.[code] || null,
+      regime: macdRegime,
     });
     if (res.eligible) {
       macdPlusRaw.push(res);
@@ -373,7 +380,7 @@ async function build() {
       macdRejectCounts[res.rejectReason] = (macdRejectCounts[res.rejectReason] || 0) + 1;
     }
   }
-  const macdRanked = MacdPlus.rankMacdPlusCandidates(macdPlusRaw, 8);
+  const macdRanked = MacdPlus.rankMacdPlusV2(macdPlusRaw, 8);
 
   const output = {
     schema: 'shitou-telegram-strategies-v1',

@@ -210,3 +210,101 @@ test('強化 MACD+ allows newly listed stocks with >= 50 complete verified bars 
   assert.equal(oldStock.eligible, false);
   assert.equal(oldStock.rejectReason, 'INSUFFICIENT_BARS');
 });
+
+test('MACD+ v2 (strategy_macd_plus.py) widens volume to 1,000~25,000 lots, capital to <= 80億, warns on missing capital, and excludes finance/construction/biotech', () => {
+  const dates = makeTradingDates(100);
+  const bars = makeFreshGoldenCrossBars(dates, { lastLots: 1200, prevLots: 800 });
+  const last = bars.at(-1);
+
+  // 1,200 lots + 75億 capital passes v2
+  const okRes = MacdPlus.evaluateMacdPlusV2({
+    quote: { code: '2383', name: '台光電測試', market: 'TWSE', close: last.close, volume: 1200 * 1000, industryName: '電子零組件業' },
+    capital: { paidInCapitalNtd: 7_500_000_000 },
+    dailySeries: bars,
+    chipEntry: { f1: 300, t1: 120, tot1: 420 },
+    regime: { regime: 'GREEN', label: '🟢 綠燈', risk_per_trade: 0.01 },
+  });
+  assert.equal(okRes.eligible, true);
+  assert.equal(okRes.sub_track, 'MACD_FRESH_CROSS_3D');
+  assert.equal(okRes.paidInCapitalYi, 75);
+  assert.ok(okRes.totalScore >= 60);
+  assert.ok(['S', 'A', 'B'].includes(okRes.grade));
+
+  // Missing capital is warned, not hard-rejected
+  const missingCap = MacdPlus.evaluateMacdPlusV2({
+    quote: { code: '3017', name: '缺股本測試', market: 'TWSE', close: last.close, volume: 3000 * 1000, industryName: '電腦及週邊設備業' },
+    capital: null,
+    dailySeries: makeFreshGoldenCrossBars(dates, { lastLots: 3000, prevLots: 1500 }),
+    chipEntry: { f1: 200, t1: 80, tot1: 280 },
+    regime: { regime: 'GREEN', label: '🟢 綠燈', risk_per_trade: 0.01 },
+  });
+  assert.equal(missingCap.eligible, true);
+  assert.equal(missingCap.paidInCapitalYi, null);
+  assert.ok(missingCap.notes.some((n) => n.includes('股本缺值')));
+
+  // Capital > 80億 rejected
+  const overCap = MacdPlus.checkPreFilterV2(
+    { code: '2330', name: '權值測試', close: 100, volume: 3000 * 1000, industryName: '半導體業' },
+    { paidInCapitalNtd: 8_100_000_000 }
+  );
+  assert.equal(overCap.pass, false);
+
+  // Excluded sectors (金融/營建/生技) rejected in v2
+  for (const ind of ['金融保險', '建材營造', '生技醫療']) {
+    const r = MacdPlus.checkPreFilterV2(
+      { code: '2881', name: '排除產業', close: 50, volume: 3000 * 1000, industryName: ind },
+      { paidInCapitalNtd: 3_000_000_000 }
+    );
+    assert.equal(r.pass, false);
+  }
+
+  // Volume 18,000 lots allowed in v2 (<= 25,000 lots) instead of rejected
+  const hiVolBars = makeFreshGoldenCrossBars(dates, { lastLots: 18000, prevLots: 9000 });
+  const hiVolRes = MacdPlus.evaluateMacdPlusV2({
+    quote: { code: '2345', name: '高量測試', market: 'TWSE', close: hiVolBars.at(-1).close, volume: 18000 * 1000, industryName: '通信網路業' },
+    capital: { paidInCapitalNtd: 3_500_000_000 },
+    dailySeries: hiVolBars,
+    chipEntry: { f1: 500, t1: 200, tot1: 700 },
+    regime: { regime: 'GREEN', label: '🟢 綠燈', risk_per_trade: 0.01 },
+  });
+  assert.equal(hiVolRes.eligible, true);
+  assert.equal(hiVolRes.lots, 18000);
+});
+
+test('MACD+ v2 detects above-zero second red-bar expansion (MACD_SECOND_EXPAND) and ranks Top 8 by score desc', () => {
+  const dates = makeTradingDates(100);
+  const closes = [];
+  for (let i = 0; i < dates.length; i++) {
+    if (i < 65) closes.push(50);
+    else if (i < 96) closes.push(closes[i - 1] + 0.25); // strong uptrend -> dif > 0, dea > 0
+    else if (i < 99) closes.push(closes[i - 1] + 0.1); // mild pause -> osc contracts while staying > 0
+    else closes.push(closes[i - 1] + 1.2); // re-expansion -> osc[t] > osc[t-1] && osc[t-1] <= osc[t-2]
+  }
+  const bars = dates.map((date, i) => ({
+    date,
+    open: Number((closes[i] * 0.985).toFixed(2)),
+    high: Number((closes[i] * 1.02).toFixed(2)),
+    low: Number((closes[i] * 0.98).toFixed(2)),
+    close: Number(closes[i].toFixed(2)),
+    volume: (i === dates.length - 1 ? 4500 : 2500) * 1000,
+  }));
+  const res = MacdPlus.evaluateMacdPlusV2({
+    quote: { code: '6187', name: '二次翻紅測試', market: 'TPEx', close: bars.at(-1).close, volume: 4500 * 1000, industryName: '半導體業' },
+    capital: { paidInCapitalNtd: 1_500_000_000 },
+    dailySeries: bars,
+    chipEntry: { f1: 400, t1: 150, tot1: 550 },
+    regime: { regime: 'GREEN', label: '🟢 綠燈', risk_per_trade: 0.01 },
+  });
+  assert.equal(res.eligible, true);
+  assert.equal(res.sub_track, 'MACD_SECOND_EXPAND');
+
+  const ranked = MacdPlus.rankMacdPlusV2([
+    { eligible: true, code: '1111', totalScore: 72, rr_ratio: 1.5 },
+    { eligible: true, code: '2222', totalScore: 84, rr_ratio: 2.1 },
+    { eligible: true, code: '3333', totalScore: 72, rr_ratio: 2.4 },
+  ], 2);
+  assert.deepEqual(
+    ranked.top.map((x) => x.code),
+    ['2222', '3333']
+  );
+});

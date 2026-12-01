@@ -610,12 +610,25 @@
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    const isV2 = report?.schema === SCHEMA_V2;
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '700 24px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('入選口徑：MACD(12,26,9) 剛黃金交叉｜成交量 2,000～10,000 張｜官方股本 < 50 億元', M + 26, 276);
+    ctx.fillText(
+      isV2
+        ? '入選口徑：MACD+ v2｜近3日金叉或零軸二次翻紅｜量 1,000～25,000 張｜股本 ≤ 80 億元'
+        : '入選口徑：MACD(12,26,9) 剛黃金交叉｜成交量 2,000～10,000 張｜官方股本 < 50 億元',
+      M + 26,
+      276
+    );
     ctx.fillStyle = '#DCE0EA';
     ctx.font = '500 22px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('權重：MACD 動能 35%｜月線趨勢 25%｜成交量增強 25%｜突破與追高風險 15%（隔日～5日參考）', M + 26, 320);
+    ctx.fillText(
+      isV2
+        ? '評分 100 分：MACD與均線 30｜量能與OBV 25｜籌碼純度 25｜位階與RR 20｜異常扣分上限 -15'
+        : '權重：MACD 動能 35%｜月線趨勢 25%｜成交量增強 25%｜突破與追高風險 15%（隔日～5日參考）',
+      M + 26,
+      320
+    );
 
     let y = headerH;
     if (!items.length) {
@@ -626,7 +639,13 @@
       ctx.stroke();
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '700 32px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-      ctx.fillText('本交易日無同時符合 MACD 剛金叉、量 2,000～10,000 張與股本 < 50 億之標的', M + 32, y + 92);
+      ctx.fillText(
+        isV2
+          ? '本交易日無符合 MACD+ v2（量 1,000～25,000 張、股本 ≤ 80 億、60 分以上）之標的'
+          : '本交易日無同時符合 MACD 剛金叉、量 2,000～10,000 張與股本 < 50 億之標的',
+        M + 32,
+        y + 92
+      );
     } else {
       items.forEach((item, idx) => {
         roundRect(M, y, W - M * 2, cardH, 20);
@@ -648,10 +667,11 @@
         ctx.fillText(`#${idx + 1}  ${item.code} ${item.name}`, M + 36, y + 58);
 
         // Industry + Market tag
+        const capLabel = item.paidInCapitalYi != null ? `${item.paidInCapitalYi} 億` : '未取得';
         ctx.fillStyle = '#DCE0EA';
         ctx.font = '600 24px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
         ctx.fillText(
-          `${item.market === 'TPEx' ? '上櫃' : '上市'}${item.industry ? `・${item.industry}` : ''}｜股本 ${item.paidInCapitalYi} 億`,
+          `${item.market === 'TPEx' ? '上櫃' : '上市'}${item.industry ? `・${item.industry}` : ''}｜股本 ${capLabel}`,
           M + 36,
           y + 98
         );
@@ -682,15 +702,13 @@
           : `量 ${item.lots} 張（5日量比 ${item.volRatio5}x）`;
         ctx.fillText(`${volText}｜MA20 ${item.ma20}（${item.ma20BiasPct >= 0 ? '+' : ''}${item.ma20BiasPct}%）`, M + 380, y + 148);
 
-        // Row 2: MACD + 4-Factor Subscores (bright white-silver for max legibility)
+        // Row 2: MACD + Subscores
         ctx.fillStyle = '#E8ECF5';
         ctx.font = '600 21px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-        ctx.fillText(
-          `MACD 金叉：DIF ${item.macd.dif} / DEA ${item.macd.dea} / OSC +${item.macd.osc}  ｜  動能 ${item.scores.macd}・月線 ${item.scores.ma20}・量能 ${item.scores.volume}・風險 ${item.scores.breakoutRisk}（追高：${item.riskLabel}）`,
-          M + 36,
-          y + 194,
-          W - M * 2 - 64
-        );
+        const row2Text = item.score_breakdown
+          ? `${item.sub_track === 'MACD_SECOND_EXPAND' ? '零軸二次翻紅' : '近3日金叉'}｜觸發 ${item.trigger_price} / 停損 ${item.stop_loss}（RR ${item.rr_ratio}x）｜MACD ${item.score_breakdown['MACD與均線(30)']}・量能 ${item.score_breakdown['量能與OBV(25)']}・籌碼 ${item.score_breakdown['籌碼純度(25)']}・RR ${item.score_breakdown['位階與RR(20)']}（${item.action_tag}）`
+          : `MACD 金叉：DIF ${item.macd.dif} / DEA ${item.macd.dea} / OSC +${item.macd.osc}  ｜  動能 ${item.scores.macd}・月線 ${item.scores.ma20}・量能 ${item.scores.volume}・風險 ${item.scores.breakoutRisk}（追高：${item.riskLabel}）`;
+        ctx.fillText(row2Text, M + 36, y + 194, W - M * 2 - 64);
 
         y += cardH + 22;
       });
@@ -708,8 +726,376 @@
     return canvas;
   }
 
+  /* ============================================================================
+   * 修正版策略 2：MACD+ v2 (strategy_macd_plus.py)
+   * - 量能放寬至 1,000 ~ 25,000 張（15,000 ~ 25,000 張僅扣分不直接淘汰）
+   * - 股本上限放寬至 80 億元（排除金融/營建/生技；股本缺值改標警告不硬殺）
+   * - 訊號窗口：近 3 日 MACD 金叉翻正 OR 零軸上二次翻紅
+   * - 100 分評分：MACD與均線(30) + 量能與OBV(25) + 籌碼純度(25) + 位階與RR(20) + 異常扣分(-15)
+   * ============================================================================ */
+  const SCHEMA_V2 = 'shitou-macd-plus-v2';
+  const EXCLUDED_SECTOR_KEYWORDS_V2 = ['金融', '保險', '銀行', '證券', '營建', '建材', '生技', '醫療'];
+
+  function meanArr(arr) {
+    if (!arr || !arr.length) return 0;
+    return arr.reduce((s, x) => s + x, 0) / arr.length;
+  }
+
+  function medianArr(arr) {
+    if (!arr || !arr.length) return 0;
+    const s = [...arr].sort((a, b) => a - b);
+    const m = Math.floor(s.length / 2);
+    return s.length % 2 === 1 ? s[m] : (s[m - 1] + s[m]) / 2;
+  }
+
+  function isExcludedSectorV2(sectorText) {
+    const t = String(sectorText || '');
+    return EXCLUDED_SECTOR_KEYWORDS_V2.some((kw) => t.includes(kw));
+  }
+
+  function detectMacdPlusRegime(taiexBars) {
+    const valid = (Array.isArray(taiexBars) ? taiexBars : []).filter((b) => b && Number(b.close) > 0);
+    if (valid.length < 26) {
+      return { regime: 'YELLOW', label: '🟡 黃燈（震盪整理）', risk_per_trade: 0.0075 };
+    }
+    const closes = valid.map((b) => Number(b.close));
+    const n = closes.length;
+    const ma20Now = meanArr(closes.slice(n - 20, n));
+    const ma20Prev5 = meanArr(closes.slice(n - 25, n - 5));
+    const slope5 = ma20Prev5 > 0 ? (ma20Now - ma20Prev5) / ma20Prev5 : 0;
+    if (closes[n - 1] >= ma20Now && slope5 >= 0.001) {
+      return { regime: 'GREEN', label: '🟢 綠燈（多頭順勢）', risk_per_trade: 0.01 };
+    }
+    if (closes[n - 1] < ma20Now && slope5 < -0.001) {
+      return { regime: 'RED', label: '🔴 紅燈（防禦偏空）', risk_per_trade: 0.005 };
+    }
+    return { regime: 'YELLOW', label: '🟡 黃燈（震盪整理）', risk_per_trade: 0.0075 };
+  }
+
+  function estimateOverheadHvnV2(bars, lookback = 60, bins = 24) {
+    const recent = bars.slice(-Math.min(lookback, bars.length));
+    if (recent.length < 15) return null;
+    const lastClose = recent[recent.length - 1].close;
+    const maxHigh = Math.max(...recent.map((b) => b.high));
+    if (lastClose >= maxHigh * 0.995) return null;
+    const minLow = Math.min(...recent.map((b) => b.low));
+    const span = maxHigh - minLow;
+    if (!(span > 0)) return null;
+    const binSize = span / bins;
+    const volBins = new Array(bins).fill(0);
+    for (const b of recent) {
+      const tp = (b.high + b.low + b.close) / 3;
+      const idx = Math.max(0, Math.min(bins - 1, Math.floor((tp - minLow) / binSize)));
+      volBins[idx] += b.volume / 1000;
+    }
+    let bestPrice = null;
+    let bestVol = 0;
+    for (let i = 0; i < bins; i++) {
+      const center = minLow + (i + 0.5) * binSize;
+      if (center > lastClose * 1.015 && volBins[i] > bestVol) {
+        bestVol = volBins[i];
+        bestPrice = center;
+      }
+    }
+    return bestPrice !== null ? round(bestPrice, 2) : null;
+  }
+
+  function checkPreFilterV2(quote, capitalEntry) {
+    const code = String(quote?.code || quote?.stock || '').trim();
+    const name = String(quote?.name || '');
+    if (!/^[1-9]\d{3}$/.test(code) || code.startsWith('91')) {
+      return { pass: false, reason: '非一般普通股排除' };
+    }
+    if (quote?.fullDelivery === true || quote?.isDisposition === true) {
+      return { pass: false, reason: '全額交割/處置股排除' };
+    }
+    if (quote?.isEtf === true || /^00/.test(code) || /\bETF\b/i.test(name)) {
+      return { pass: false, reason: 'ETF 商品排除' };
+    }
+    const sectorText = `${quote?.industryName || ''} ${quote?.industry || ''}`;
+    if (isExcludedSectorV2(sectorText)) {
+      return { pass: false, reason: '排除金融/營建/生技族群' };
+    }
+    const capNtd = num(capitalEntry?.paidInCapitalNtd ?? quote?.paidInCapitalNtd);
+    const capBillion = capNtd !== null && capNtd > 0 ? round(capNtd / 1e8, 2) : null;
+    if (capBillion !== null && capBillion > 80.0) {
+      return { pass: false, reason: '股本超過80億上限' };
+    }
+    const rawVol = num(quote?.volume);
+    if (rawVol === null || rawVol <= 0) return { pass: false, reason: '成交量缺漏' };
+    const lots = rawVol / 1000;
+    if (lots < 1000.0 || lots > 25000.0) {
+      return { pass: false, reason: '成交量不在1,000~25,000張區間' };
+    }
+    const close = num(quote?.close);
+    if (close !== null && close < 10) {
+      return { pass: false, reason: '低於10元雞蛋水餃股排除' };
+    }
+    return { pass: true, reason: null, paidInCapitalYi: capBillion, lots: round(lots, 0) };
+  }
+
+  function evaluateMacdPlusV2({
+    quote,
+    capital = null,
+    dailySeries,
+    chipEntry = null,
+    regime = { regime: 'YELLOW', label: '🟡 黃燈', risk_per_trade: 0.0075 },
+    capitalEquity = 1000000,
+    eventVolDistortion = false,
+    highNextdayBroker = false,
+    dayTradeRatio = 0.32,
+    marginChgPct = 0.0,
+  }) {
+    const code = String(quote?.code || quote?.stock || '').trim();
+    const name = String(quote?.name || chipEntry?.n || code).trim();
+    const market = String(quote?.market || 'TWSE').toUpperCase() === 'TPEX' ? 'TPEx' : 'TWSE';
+    const industry = String(quote?.industryName || quote?.industry || chipEntry?.ind || '').trim();
+
+    const pre = checkPreFilterV2(quote, capital);
+    if (!pre.pass) {
+      return { eligible: false, stage: 'HARD_GATE', rejectReason: pre.reason, code, name, market, industry };
+    }
+
+    const bars = extractValidBars(dailySeries);
+    if (bars.length < 60) {
+      return { eligible: false, stage: 'HARD_GATE', rejectReason: 'K線資料不足60日', code, name, market, industry };
+    }
+
+    const n = bars.length;
+    const last = bars[n - 1];
+    const prev = bars[n - 2];
+    const pctChg = prev.close > 0 ? (last.close - prev.close) / prev.close : 0;
+    const range = last.high - last.low;
+    const closePos = range > 0 ? (last.close - last.low) / range : 0.5;
+    if (pctChg >= 0.095 && closePos >= 0.99) {
+      return { eligible: false, stage: 'HARD_GATE', rejectReason: '漲停鎖死排除', code, name, market, industry };
+    }
+
+    const closes = bars.map((b) => b.close);
+    const ma10 = meanArr(closes.slice(n - 10, n));
+    const ma20 = meanArr(closes.slice(n - 20, n));
+    if (!(last.close >= ma10 || last.close >= ma20)) {
+      return { eligible: false, stage: 'HARD_GATE', rejectReason: '未站上10MA或20MA', code, name, market, industry };
+    }
+
+    // ATR(14) & bias_atr
+    const tr = [];
+    for (let i = 0; i < n; i++) {
+      if (i === 0) tr.push(bars[i].high - bars[i].low);
+      else {
+        const pc = bars[i - 1].close;
+        tr.push(Math.max(bars[i].high - bars[i].low, Math.abs(bars[i].high - pc), Math.abs(bars[i].low - pc)));
+      }
+    }
+    const atr14 = meanArr(tr.slice(n - 14, n));
+    const biasAtr = atr14 > 0 ? (last.close - ma20) / atr14 : 0;
+    const biasCap = regime.regime !== 'RED' ? 1.8 : 1.2;
+    if (biasAtr > biasCap + 0.5) {
+      return { eligible: false, stage: 'HARD_GATE', rejectReason: '低位階轉折乖離過大', code, name, market, industry };
+    }
+
+    // 2. MACD(12, 26, 9) 近3日金叉翻正 OR 零軸上二次翻紅
+    const macd = computeMacd12269(closes);
+    if (!macd) {
+      return { eligible: false, stage: 'PATTERN', rejectReason: 'MACD無法計算', code, name, market, industry };
+    }
+    const osc = macd.osc;
+    const difNow = macd.latest.dif;
+    const deaNow = macd.latest.dea;
+    const oscNow = macd.latest.osc;
+    const oscPrev1 = osc[n - 2];
+    const oscPrev2 = osc[n - 3];
+    const oscPrev3 = osc[n - 4];
+
+    const isFreshCross3d =
+      oscNow > 0 &&
+      ((oscPrev1 !== null && oscPrev1 <= 0) ||
+        (oscPrev1 !== null && oscPrev1 > 0 && oscPrev2 !== null && oscPrev2 <= 0) ||
+        (oscPrev1 !== null && oscPrev1 > 0 && oscPrev2 !== null && oscPrev2 > 0 && oscPrev3 !== null && oscPrev3 <= 0));
+
+    const isSecondExpand =
+      difNow > 0 &&
+      deaNow > 0 &&
+      oscNow > 0 &&
+      oscPrev1 !== null &&
+      oscPrev2 !== null &&
+      oscPrev1 > 0 &&
+      oscNow > oscPrev1 &&
+      oscPrev1 <= oscPrev2;
+
+    if (!(isFreshCross3d || isSecondExpand)) {
+      return {
+        eligible: false,
+        stage: 'PATTERN',
+        rejectReason: '無近3日MACD翻正或零軸二次翻紅',
+        code,
+        name,
+        market,
+        industry,
+      };
+    }
+    const subTrack = isSecondExpand ? 'MACD_SECOND_EXPAND' : 'MACD_FRESH_CROSS_3D';
+
+    // 3. 100 分量化評分卡
+    const volLots = last.volume / 1000;
+    const prev5Lots = bars.slice(n - 6, n - 1).map((b) => b.volume / 1000);
+    const volMed5 = medianArr(prev5Lots);
+    const volMed5Ratio = volMed5 > 0 ? volLots / volMed5 : 1.0;
+
+    // OBV & OBV MA5
+    let obvAcc = 0;
+    const obvSeries = [0];
+    for (let i = 1; i < n; i++) {
+      const lotsI = bars[i].volume / 1000;
+      if (bars[i].close > bars[i - 1].close) obvAcc += lotsI;
+      else if (bars[i].close < bars[i - 1].close) obvAcc -= lotsI;
+      obvSeries.push(obvAcc);
+    }
+    const obvNow = obvSeries[n - 1];
+    const obvMa5 = meanArr(obvSeries.slice(n - 5, n));
+
+    const breakdown = {};
+    const notes = [];
+    if (pre.paidInCapitalYi === null) {
+      notes.push('股本缺值(未強制剔除，請人工確認)');
+    }
+
+    // (1) MACD 轉折品質與均線確認 (30)
+    const aboveZero = difNow > 0 && deaNow > 0;
+    const sMacd = subTrack === 'MACD_SECOND_EXPAND' ? 20.0 : aboveZero ? 18.0 : 13.0;
+    const sMa = last.close >= ma20 && last.close >= ma10 ? 10.0 : 6.0;
+    breakdown['MACD與均線(30)'] = sMacd + sMa;
+
+    // (2) 量能黃金帶與 OBV 驗證 (25)
+    let sVolZone = 10.0;
+    if (volLots >= 1500.0 && volLots <= 15000.0) {
+      sVolZone = 10.0;
+    } else if (volLots < 1500.0) {
+      sVolZone = 7.0;
+    } else {
+      sVolZone = 5.0;
+      notes.push('成交量逾1.5萬張(中大型放量小扣分)');
+    }
+    const sVolRatio = volMed5Ratio >= 1.2 && volMed5Ratio <= 3.0 ? 8.0 : 4.0;
+    const sObv = obvNow >= obvMa5 ? 7.0 : 2.0;
+    breakdown['量能與OBV(25)'] = sVolZone + sVolRatio + sObv;
+
+    // (3) 籌碼與中小型股乾淨度 (25)
+    const foreignNet = Number(chipEntry?.f1 || 0);
+    const trustNet = Number(chipEntry?.t1 || 0);
+    const instNet = Number(chipEntry?.tot1 ?? foreignNet + trustNet + Number(chipEntry?.d1 || 0));
+    const sInst = trustNet > 0 && foreignNet > 0 ? 15.0 : trustNet > 0 || instNet > 0 ? 10.0 : 3.0;
+    const sClean = dayTradeRatio < 0.35 && marginChgPct <= 0.01 ? 10.0 : dayTradeRatio <= 0.48 ? 6.0 : 2.0;
+    breakdown['籌碼純度(25)'] = sInst + sClean;
+
+    // (4) 低位階乖離與 RR 空間 (20)
+    const waitPullback = pctChg > 0.055 || biasAtr > biasCap;
+    const actionTag = waitPullback ? 'WAIT_PULLBACK' : 'BUY';
+    if (waitPullback) notes.push('起漲拉幅偏大，次日等回測紅K中值再切入');
+
+    const sBias = biasAtr >= -0.2 && biasAtr <= 0.9 ? 10.0 : biasAtr <= biasCap ? 6.0 : 2.0;
+    const redMid = (last.open + last.close) / 2.0;
+    const triggerPrice = round(waitPullback ? redMid : last.close, 2);
+    const stopLoss = round(Math.max(last.low, triggerPrice - 1.5 * atr14), 2);
+    const resistance = estimateOverheadHvnV2(bars);
+    const riskDist = Math.max(triggerPrice - stopLoss, 0.01);
+    let rrRatio, sRr;
+    if (resistance === null) {
+      rrRatio = round((3.0 * atr14) / riskDist, 2);
+      sRr = 8.0;
+      notes.push('創60日高無套牢壓(Blue-Sky)');
+    } else {
+      rrRatio = round(Math.max(resistance - triggerPrice, 0.0) / riskDist, 2);
+      sRr = rrRatio >= 2.0 ? 10.0 : rrRatio >= 1.4 ? 5.0 : 1.0;
+    }
+    breakdown['位階與RR(20)'] = sBias + sRr;
+
+    // (5) 異常扣分 (上限 -15)
+    let penalty = 0.0;
+    if (eventVolDistortion) {
+      penalty += 8.0;
+      notes.push('事件換股量能失真扣分');
+    }
+    if (highNextdayBroker) {
+      penalty += 8.0;
+      notes.push('隔日沖分點集中警戒');
+    }
+    if (volLots > 15000.0 && pctChg > 0.06) {
+      penalty += 4.0;
+      notes.push('爆量急漲追高扣分');
+    }
+    penalty = Math.min(penalty, 15.0);
+    breakdown['異常扣分'] = -penalty;
+
+    const totalScore = Math.max(0.0, round(Object.values(breakdown).reduce((s, v) => s + v, 0), 1));
+    const grade = totalScore >= 80 ? 'S' : totalScore >= 70 ? 'A' : totalScore >= 60 ? 'B' : 'DROP';
+    if (grade === 'DROP') {
+      return { eligible: false, stage: 'GRADE', rejectReason: '總分未滿60分(DROP)', code, name, market, industry };
+    }
+
+    const riskPerShare = triggerPrice - stopLoss;
+    const suggestedLots =
+      riskPerShare > 0 ? Math.max(0, Math.floor((capitalEquity * (regime.risk_per_trade || 0.0075)) / (riskPerShare * 1000))) : 0;
+    const ma20BiasPct = ma20 > 0 ? round(((last.close - ma20) / ma20) * 100, 2) : 0;
+
+    const trackLabel = subTrack === 'MACD_SECOND_EXPAND' ? '零軸上二次翻紅' : '近3日金叉翻正';
+    const summaryParts = [
+      `MACD(12,26,9) ${trackLabel}（DIF ${round(difNow, 2)} / DEA ${round(deaNow, 2)}）`,
+      `觸發 ${triggerPrice} / 停損 ${stopLoss}（RR ${rrRatio}x）`,
+      `量 ${Math.round(volLots).toLocaleString('en-US')} 張（5日中位比 ${round(volMed5Ratio, 2)}x）`,
+      pre.paidInCapitalYi !== null ? `股本 ${pre.paidInCapitalYi} 億` : '股本缺值(請確認)',
+      ...notes,
+    ];
+
+    return {
+      eligible: true,
+      rejectReason: null,
+      code,
+      name,
+      market,
+      industry,
+      tradeDate: last.date,
+      close: round(last.close, 2),
+      pct: round(pctChg * 100, 2),
+      lots: Math.round(volLots),
+      paidInCapitalYi: pre.paidInCapitalYi,
+      sub_track: subTrack,
+      action_tag: actionTag,
+      macd: { dif: round(difNow, 3), dea: round(deaNow, 3), osc: round(oscNow, 3) },
+      ma10: round(ma10, 2),
+      ma20: round(ma20, 2),
+      ma20BiasPct,
+      bias_atr: round(biasAtr, 2),
+      volRatio5: round(volMed5Ratio, 2),
+      vol_med5_ratio: round(volMed5Ratio, 2),
+      trigger_price: triggerPrice,
+      stop_loss: stopLoss,
+      resistance,
+      rr_ratio: rrRatio,
+      suggested_lots: suggestedLots,
+      suggested_shares: suggestedLots * 1000,
+      score_breakdown: breakdown,
+      notes,
+      totalScore,
+      score: totalScore,
+      grade,
+      summary: summaryParts.join('｜'),
+    };
+  }
+
+  function rankMacdPlusV2(candidates, topLimit = 8) {
+    const valid = (Array.isArray(candidates) ? candidates : []).filter((c) => c && c.eligible);
+    valid.sort((a, b) => {
+      if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+      if ((b.rr_ratio ?? 0) !== (a.rr_ratio ?? 0)) return (b.rr_ratio ?? 0) - (a.rr_ratio ?? 0);
+      return String(a.code).localeCompare(String(b.code));
+    });
+    return { all: valid, top: valid.slice(0, topLimit) };
+  }
+
   return Object.freeze({
     SCHEMA,
+    SCHEMA_V2,
     MAX_CAPITAL_NTD,
     MIN_LOTS,
     MAX_LOTS,
@@ -723,6 +1109,10 @@
     extractValidBars,
     evaluateMacdPlus,
     rankMacdPlusCandidates,
+    detectMacdPlusRegime,
+    checkPreFilterV2,
+    evaluateMacdPlusV2,
+    rankMacdPlusV2,
     renderMacdPlusInfographicCanvas,
   });
 });

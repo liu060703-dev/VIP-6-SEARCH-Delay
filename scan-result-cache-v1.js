@@ -303,7 +303,8 @@
     const map = {
       momentum: { key: 'momentum', resultId: 'momentumResult', fn: 'runMomentumScanV3769' },
       strong: { key: 'strong', resultId: 'strongStockResult', fn: 'runStrongStockScanV47' },
-      macdplus: { key: 'macdplus', resultId: 'macdPlusResult', fn: 'runMacdPlusScanV1' },
+      macdplus: { key: 'macdplus_v2', resultId: 'macdPlusResult', fn: 'runMacdPlusScanV1' },
+      aiscreener: { key: 'aiscreener', resultId: 'aiScreenerResult', fn: 'runAiScreenerScanV2' },
     };
     const spec = map[filter];
     if (!spec || autoChecked.has(spec.key)) return;
