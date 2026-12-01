@@ -20,7 +20,7 @@
     String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function cacheKeyFor(dir) {
-    return dir === 'short' ? 'daytrade_short' : 'daytrade_long';
+    return dir === 'short' ? 'daytrade_short' : 'daytrade_long_v4';
   }
 
   function dirLabel(dir) {
@@ -156,7 +156,14 @@
 
     const stopPts = levels['3_stop_loss_pts_06atr'];
     const refStop = levels.ref_stop_price_from_close;
-    const maxLots = levels.suggested_max_lots_3k_risk;
+    const maxLots = isShort
+      ? levels.suggested_max_lots_3k_risk
+      : (levels.suggested_max_lots_5k_risk ?? levels.suggested_max_lots_3k_risk);
+    const riskBudgetText = isShort ? '單筆 3,000 元風險上限' : '單筆 5,000 元 (0.5%) 風險上限';
+    const verTag = isShort ? 'V2' : 'V4';
+    const v4StopSub = !isShort && levels.target_1_half
+      ? `${riskBudgetText}：${maxLots} 張｜+1.5R ${fmtPrice(levels.target_1_half)} / 保本 ${fmtPrice(levels.breakeven_stop)}`
+      : `${riskBudgetText}：${maxLots} 張`;
 
     const bd = ev.breakdown || {};
     const d1 = bd['1_volatility_liquidity'] ?? 0;
@@ -207,7 +214,7 @@
             ${tagPills}
           </div>
           <div class="daytrade-v2-head-right">
-            <span class="daytrade-v2-score">V2 <strong>${Number(ev.final_score).toFixed(1)}</strong> 分</span>
+            <span class="daytrade-v2-score">${verTag} <strong>${Number(ev.final_score).toFixed(1)}</strong> 分</span>
             <button type="button" class="mini-btn macdplus-open-btn" data-open-code="${esc(item.code)}">🔎 查個股詳情</button>
           </div>
         </div>
@@ -223,9 +230,9 @@
             <span class="s">${esc(hvnText)}｜空間 ${esc(spaceText)}</span>
           </div>
           <div class="macdplus-metric">
-            <span class="k">0.6×ATR 停損與部位</span>
+            <span class="k">${isShort ? '0.6×ATR 停損與部位' : 'V4 停損(1~2.2%)與 +1.5R 目標'}</span>
             <span class="v">${Number(stopPts).toFixed(2)} 點（參考 ${fmtPrice(refStop)}）</span>
-            <span class="s">單筆 3,000 元風險上限：${maxLots} 張</span>
+            <span class="s">${v4StopSub}</span>
           </div>
           <div class="macdplus-metric">
             <span class="k">成交額 / 量比 / 5日均量</span>
@@ -252,17 +259,18 @@
     if (titleEl) {
       titleEl.textContent = isShort
         ? '📉 當沖空｜V2 放空盤前評分候選排行'
-        : '📈 當沖多｜V2 多方盤前評分候選排行';
+        : '📈 當沖多｜V4 高動能母池＋淨盈虧比盤前排行';
     }
 
     const metaEl = $('dayTradeMeta');
     if (metaEl) {
       const counts = report.gradeCounts || { S: 0, A: 0, B: 0 };
+      const verLabel = isShort ? 'V2' : 'V4';
       const regimeStr =
         isShort && report.marketRegime
           ? `｜大盤空方濾網：${report.marketRegime.level}（${report.marketRegime.advice}）`
           : '';
-      metaEl.textContent = `行情基準：${report.tradeDateIso || report.tradeDate}｜${dirIcon(dir)} ${dirLabel(dir)} V2｜初篩 ${report.preFiltered} 檔 → 深入評估 ${report.deepScanned} 檔 → 入選 ${report.totalQualified} 檔（S ${counts.S} / A ${counts.A} / B ${counts.B}，顯示前 ${report.top.length} 名）${regimeStr}`;
+      metaEl.textContent = `行情基準：${report.tradeDateIso || report.tradeDate}｜${dirIcon(dir)} ${dirLabel(dir)} ${verLabel}｜初篩 ${report.preFiltered} 檔 → 深入評估 ${report.deepScanned} 檔 → 入選 ${report.totalQualified} 檔（S ${counts.S} / A ${counts.A} / B ${counts.B}，顯示前 ${report.top.length} 名）${regimeStr}`;
     }
 
     const listEl = $('dayTradeList');
@@ -495,8 +503,9 @@
         return Number(b.atr5Pct || 0) - Number(a.atr5Pct || 0);
       });
 
+      const verLabel = dir === 'short' ? 'V2' : 'V4';
       const report = {
-        schema: dir === 'short' ? Engine.SCHEMA_SHORT : Engine.SCHEMA_LONG,
+        schema: dir === 'short' ? Engine.SCHEMA_SHORT : Engine.SCHEMA_LONG_V4,
         direction: dir,
         tradeDate,
         tradeDateIso,
@@ -512,7 +521,7 @@
 
       state.lastReports[dir] = report;
       renderResult(report);
-      setProgress(100, `✅ ${dirLabel(dir)} V2 完成（${tradeDateIso}）：入選 ${qualified.length} 檔（S ${gradeCounts.S} / A ${gradeCounts.A} / B ${gradeCounts.B}）`);
+      setProgress(100, `✅ ${dirLabel(dir)} ${verLabel} 完成（${tradeDateIso}）：入選 ${qualified.length} 檔（S ${gradeCounts.S} / A ${gradeCounts.A} / B ${gradeCounts.B}）`);
 
       if (cache) {
         const info = await cache.save(cacheKey, report, {
@@ -607,7 +616,7 @@
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.fillText(
-      isShort ? '孫悟空STOCK 9.2LX｜📉 當沖空 V2 盤前評分排行' : '孫悟空STOCK 9.2LX｜📈 當沖多 V2 盤前評分排行',
+      isShort ? '孫悟空STOCK 9.2LX｜📉 當沖空 V2 盤前評分排行' : '孫悟空STOCK 9.2LX｜📈 當沖多 V4 高動能母池排行',
       44,
       62
     );

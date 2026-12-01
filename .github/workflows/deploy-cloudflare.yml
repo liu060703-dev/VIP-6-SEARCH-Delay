@@ -15,6 +15,7 @@ on:
       - 'data/kronos-future/manifest.json'
       - 'cloudflare/site/**'
       - '.github/workflows/deploy-cloudflare.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

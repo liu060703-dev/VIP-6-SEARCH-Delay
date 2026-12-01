@@ -122,6 +122,12 @@ jobs:
     permissions: {contents: read, pages: write, id-token: write}
     uses: ./.github/workflows/deploy-data-pages.yml
     with: {artifact-name: market-pages}
+  deploy-cloudflare:
+    needs: [prepare, update-market-snapshot]
+    if: always() && needs.prepare.result == 'success' && (needs.prepare.outputs.action == 'DEPLOY' || needs.update-market-snapshot.result == 'success')
+    permissions: {contents: read}
+    uses: ./.github/workflows/deploy-cloudflare.yml
+    secrets: inherit
   verify:
     needs: [prepare, update-market-snapshot, forecast, future-forecast, deploy]
     if: always() && needs.prepare.result == 'success' && ((needs.prepare.outputs.action == 'DEPLOY' && needs.deploy.result == 'success') || (needs.future-forecast.result == 'success' && needs.forecast.result == 'success'))

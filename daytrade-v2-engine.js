@@ -869,63 +869,569 @@
       return { ...scored, meta: commonMeta };
     }
 
-    // Long (當沖多)
+    // Long (當沖多 V4：高動能當沖母池 + 扣成本淨盈虧比與 N 字回測參數)
     const keyLevels = calcPremarketKeyLevels(bars, {
       lookbackHvn: 20,
       atrPeriod: 5,
-      maxRiskTwd: 3000,
+      maxRiskTwd: 5000,
     });
     if (!keyLevels) return null;
 
-    const longFeat = {
+    let instNet3dLots = f1 + t1 + d1Chip;
+    if (Array.isArray(chipEntry?.s) && chipEntry.s.length > 0) {
+      const last3 = chipEntry.s.slice(-3);
+      instNet3dLots = last3.reduce((acc, row) => acc + Number(row?.[4] || 0), 0);
+    }
+
+    const rowV4 = {
       ticker: commonMeta.code,
       name: commonMeta.name,
-      turnover_yi: turnoverYi,
-      atr5_pct: keyLevels.atr_pct,
-      daytrade_ratio_5d_pct: 0,
-      vol_ma5_lots: volMa5Lots,
-      bb_squeeze_expanding: bbExpanding && last.close > ma20 && changePct > 0,
-      riding_bb_upper: last.close >= bbUpper * 0.985,
-      bullish_ma_5_10_20: ma5 > ma10 && ma10 > ma20,
-      above_ma5_rising: last.close > ma5 && ma5 > prevMa5,
-      bias_5ma_pct: bias5,
-      rsi5,
-      vol_ratio: volRatio,
-      close_pos: closePos,
-      change_pct: changePct,
-      obv_breakout_20d: obvBreakout20d,
-      breakout_key_level: last.close > prior20High,
-      near_neckline_2pct: last.close <= prior20High && last.close >= prior20High * 0.98 && changePct >= 0,
-      body_ratio: bodyRatio,
+      close: last.close,
+      prev_ret_pct: changePct,
+      atr: keyLevels.atr,
+      ma5,
+      ma20,
+      vol_5d_lots: volMa5Lots,
+      total_vol: currLots,
+      last_5m_vol: Number(params.last5mVol || 0),
+      is_disposition: isDisposition,
+      is_attention: Boolean(params.isAttention),
+      can_daytrade: params.canDaytrade !== false,
+      prev_high: keyLevels.prev_high,
+      hvn_above: keyLevels.overhead_hvn_price,
+      inst_net_3d_lots: instNet3dLots,
+      candle_body_ratio: bodyRatio,
       upper_shadow_ratio: upperShadowRatio,
-      trust_buy_ratio_pct: trustBuyRatioPct,
-      trust_consecutive_buy_days: stT > 0 ? stT : 0,
-      foreign_trust_both_buy: f1 > 0 && t1 > 0,
-      main_force_conc_5d_pct: 0,
-      broker_diff_3d_sum: 0,
-      cmf10,
-      cmf10_rising_2d: cmf10Rising2d,
-      sector_peers_up_3pct: sectorPeersUp3,
-      is_60d_high: is60dHigh,
-      ret_5d_pct: ret5dPct,
-      margin_slight_decrease: false,
-      margin_short_both_up: false,
-      nextday_broker_ratio_pct: null,
-      foreign_or_dealer_buy_ratio_pct: foreignOrDealerBuyRatioPct,
-      foreign_consecutive_buy_5d: stF >= 5,
-      daytrade_ratio_3d_pct: 0,
-      bias_20ma_pct: bias20,
-      is_limit_up: changePct >= 9.5,
-      turnover_rate_pct: 0,
     };
-    const scored = scoreDaytradeV2(longFeat, keyLevels);
-    return { ...scored, meta: commonMeta };
+
+    const scoredV4 = scoreDaytradeLongV4(rowV4, params.v4Config || DEFAULT_V4_CONFIG, Boolean(params.isRebalanceDay));
+    if (!scoredV4.eligible) {
+      return {
+        direction: 'long',
+        schema: SCHEMA_LONG_V4,
+        ticker: commonMeta.code,
+        name: commonMeta.name,
+        final_score: 0.0,
+        grade: `排除（${scoredV4.reason}）`,
+        gradeChar: 'REJECT',
+        eligible: false,
+        reason: scoredV4.reason,
+        tags: [],
+        meta: commonMeta,
+      };
+    }
+
+    const bdV4 = scoredV4.breakdown;
+    const gradeLabel =
+      scoredV4.grade === 'S'
+        ? 'S 級（V4 主攻）'
+        : scoredV4.grade === 'A'
+          ? 'A 級（V4 標準）'
+          : 'B 級（V4 備選）';
+    const tags = [`淨RR ${scoredV4.net_rr.toFixed(2)}R`];
+    if (scoredV4.net_rr >= 1.8) tags.push('✅ 達 1.8R 門檻');
+    if (instNet3dLots > 0) tags.push('法人3日淨買');
+    if (keyLevels.overhead_hvn_price === null) tags.push('上方真空無壓');
+
+    return {
+      direction: 'long',
+      schema: SCHEMA_LONG_V4,
+      ticker: commonMeta.code,
+      name: commonMeta.name,
+      final_score: scoredV4.score,
+      grade: gradeLabel,
+      gradeChar: scoredV4.grade,
+      eligible: true,
+      tags,
+      v4: scoredV4,
+      breakdown: {
+        '1_volatility_liquidity': bdV4['波動流動'],
+        '2_trend_bb_expansion': bdV4['趨勢強弱'],
+        '3_volume_price_tension': bdV4['量比動能'],
+        '4_breakout_hvn_space': bdV4['淨盈虧比'],
+        '5_chip_purity_cmf': bdV4['法人籌碼'],
+        bonus: 0,
+        penalty: 0,
+        penalty_detail: {},
+      },
+      premarket_key_levels: {
+        last_close: keyLevels.last_close,
+        '1_prev_high': keyLevels.prev_high,
+        '2_overhead_hvn_price': keyLevels.overhead_hvn_price ?? '籌碼真空(無20日HVN)',
+        overhead_space_pct: keyLevels.overhead_space_pct,
+        '3_stop_loss_pts_06atr': scoredV4.stop_pts,
+        ref_stop_price_from_close: scoredV4.ref_stop_price,
+        suggested_max_lots_3k_risk: scoredV4.max_lots,
+        suggested_max_lots_5k_risk: scoredV4.max_lots,
+        target_1_half: scoredV4.target_1_half,
+        breakeven_stop: scoredV4.breakeven_stop,
+        net_rr: scoredV4.net_rr,
+        stop_pct: scoredV4.stop_pct,
+        risk_budget_ntd: Math.round(
+          (params.v4Config?.account_equity ?? DEFAULT_V4_CONFIG.account_equity) *
+            (params.v4Config?.risk_per_trade_pct ?? DEFAULT_V4_CONFIG.risk_per_trade_pct)
+        ),
+      },
+      meta: commonMeta,
+    };
+  }
+
+  const SCHEMA_LONG_V4 = 'DAYTRADE_LONG_V4';
+  const DEFAULT_V4_CONFIG = Object.freeze({
+    account_equity: 1000000.0,
+    risk_per_trade_pct: 0.005,
+    max_daily_loss_pct: 0.01,
+    max_consecutive_losses: 2,
+    friction_cost_pct: 0.004,
+    min_stop_pct: 0.01,
+    max_stop_pct: 0.022,
+    min_net_rr: 1.8,
+  });
+
+  function mergeV4Cfg(cfg) {
+    return { ...DEFAULT_V4_CONFIG, ...(cfg || {}) };
+  }
+
+  function createDailyRiskStateV4() {
+    const state = {
+      realized_pnl: 0.0,
+      consecutive_losses: 0,
+      is_locked: false,
+      recordTrade(pnl, cfg) {
+        const c = mergeV4Cfg(cfg);
+        this.realized_pnl += Number(pnl || 0);
+        if (pnl < 0) this.consecutive_losses += 1;
+        else this.consecutive_losses = 0;
+        if (
+          this.consecutive_losses >= c.max_consecutive_losses ||
+          this.realized_pnl <= -(c.account_equity * c.max_daily_loss_pct)
+        ) {
+          this.is_locked = true;
+        }
+      },
+    };
+    return state;
+  }
+
+  function buildUnifiedWatchlistV4(row, isRebalanceDay = false) {
+    if (row.is_disposition || row.is_attention) {
+      return { passed: false, reason: 'REJECT_DISPOSITION_ATTENTION' };
+    }
+    if (row.can_daytrade === false) {
+      return { passed: false, reason: 'REJECT_NO_DAYTRADE' };
+    }
+    const close = Number(row.close);
+    if (!(close >= 35.0 && close <= 300.0)) {
+      return { passed: false, reason: 'REJECT_PRICE_BAND' };
+    }
+    const vol5d = Number(row.vol_5d_lots);
+    if (!(vol5d >= 5000)) {
+      return { passed: false, reason: 'REJECT_LOW_LIQUIDITY' };
+    }
+    const atr = Number(row.atr);
+    const atrPct = close > 0 ? (atr / close) * 100 : 0;
+    if (!(atrPct >= 3.5 && atrPct <= 8.0)) {
+      return { passed: false, reason: 'REJECT_ATR_BAND' };
+    }
+    const totalVol = Math.max(Number(row.total_vol || 0), 1);
+    const last5mVol = Number(row.last_5m_vol || 0);
+    const tailRatio = last5mVol / totalVol;
+    if (tailRatio > (isRebalanceDay ? 0.15 : 0.25)) {
+      return { passed: false, reason: 'REJECT_TAIL_DISTORTION' };
+    }
+    const regularVol = Math.max(Number(row.total_vol || 0) - last5mVol, 1);
+    if (regularVol / Math.max(vol5d, 1) < 1.2) {
+      return { passed: false, reason: 'REJECT_NO_HEAT' };
+    }
+    return { passed: true, reason: 'IN_UNIFIED_POOL' };
+  }
+
+  function scoreDaytradeLongV4(row, cfg, isRebalanceDay = false) {
+    const c = mergeV4Cfg(cfg);
+    const pre = buildUnifiedWatchlistV4(row, isRebalanceDay);
+    if (!pre.passed) {
+      return { eligible: false, reason: pre.reason, score: 0.0 };
+    }
+
+    const close = Number(row.close);
+    const atr = Number(row.atr);
+    const atrPct = (atr / close) * 100;
+    const vol5d = Number(row.vol_5d_lots);
+    const regularVol = Math.max(Number(row.total_vol || 0) - Number(row.last_5m_vol || 0), 1);
+    const volRatio = regularVol / Math.max(vol5d, 1);
+
+    // 盤前停損幅度受 V4 合理區間 [min_stop_pct, max_stop_pct] 約束
+    const rawStopPct = (atr * 0.6) / close;
+    const stopPct = Math.max(c.min_stop_pct, Math.min(c.max_stop_pct, rawStopPct));
+    const stopPts = Number((close * stopPct).toFixed(2));
+    const refStopPrice = Number((close - stopPts).toFixed(2));
+    const maxLots = Math.floor((c.account_equity * c.risk_per_trade_pct) / (stopPts * 1000));
+    if (maxLots < 1) {
+      return { eligible: false, reason: 'REJECT_ZERO_LOT_LIMIT', score: 0.0 };
+    }
+
+    // 扣 0.4% 成本淨盈虧比
+    const hvnAbove = row.hvn_above !== undefined && row.hvn_above !== null ? Number(row.hvn_above) : null;
+    const targetRef = hvnAbove && hvnAbove > close ? hvnAbove : close * 1.035;
+    const netRewardPct = (targetRef - close) / close - c.friction_cost_pct;
+    const netRiskPct = stopPct + c.friction_cost_pct;
+    const netRr = netRiskPct > 0 ? netRewardPct / netRiskPct : 0;
+
+    // 盤前五構面 100 分排序（用於母池依名次排列）
+    const d1 = (vol5d >= 8000 ? 10 : 7) + (atrPct >= 4.0 && atrPct <= 6.5 ? 10 : 7);
+    const d2 =
+      (close > Number(row.ma5) && Number(row.ma5) > Number(row.ma20) ? 12 : close > Number(row.ma5) ? 8 : 4) +
+      (Number(row.prev_ret_pct) >= 1.5 && Number(row.prev_ret_pct) <= 6.5 ? 8 : 4);
+    const d3 =
+      (volRatio >= 1.5 && volRatio <= 3.5 ? 12 : 8) +
+      (Number(row.candle_body_ratio || 0) >= 0.55 && Number(row.upper_shadow_ratio || 0) < 0.25 ? 8 : 4);
+    const d4 = netRr >= c.min_net_rr ? 20 : netRr >= 1.3 ? 12 : 5;
+    const d5 = Number(row.inst_net_3d_lots || 0) > 0 ? 18 : 10;
+
+    let totalScore = d1 + d2 + d3 + d4 + d5;
+    if (isRebalanceDay) totalScore = Math.max(0, totalScore - 10);
+    const grade = totalScore >= 82 && netRr >= c.min_net_rr ? 'S' : totalScore >= 70 ? 'A' : 'B';
+
+    return {
+      eligible: true,
+      grade,
+      score: Number(totalScore.toFixed(1)),
+      max_lots: maxLots,
+      stop_pts: stopPts,
+      stop_pct: Number((stopPct * 100).toFixed(2)),
+      ref_stop_price: refStopPrice,
+      target_1_half: Number((close + stopPts * 1.5).toFixed(2)),
+      breakeven_stop: Number((close * (1 + c.friction_cost_pct)).toFixed(2)),
+      net_rr: Number(netRr.toFixed(2)),
+      breakdown: {
+        波動流動: d1,
+        趨勢強弱: d2,
+        量比動能: d3,
+        淨盈虧比: d4,
+        法人籌碼: d5,
+      },
+    };
+  }
+
+  function evaluateIntradayNPullbackV4({ hhmm, txf_price, txf_vwap, stock, state, cfg }) {
+    const c = mergeV4Cfg(cfg);
+    if (state?.is_locked) {
+      return { action: 'LOCKED', reason: '觸發單日虧損或連虧熔斷，強制停機' };
+    }
+    if (!(hhmm >= 920 && hhmm <= 1045)) {
+      return { action: 'WAIT', reason: `非黃金開倉時段 (${hhmm})` };
+    }
+    const txfBiasPct = ((txf_price - txf_vwap) / txf_vwap) * 100;
+    let marketBias = null;
+    if (txfBiasPct >= 0.15) marketBias = 'LONG_ONLY';
+    else if (txfBiasPct <= -0.15) marketBias = 'SHORT_ONLY';
+    else return { action: 'WAIT', reason: '台指期於 VWAP 糾結無方向，空手觀望' };
+
+    const price = Number(stock.price);
+    const vwap = Number(stock.vwap);
+    const stockRet = ((price - Number(stock.prev_close)) / Number(stock.prev_close)) * 100;
+    const txfRet = Number(stock.txf_ret_pct || 0.0);
+    const rsDiff = stockRet - txfRet;
+
+    if (marketBias === 'LONG_ONLY') {
+      if (rsDiff < 1.5 || Number(stock.sector_ret_pct || 0) <= 0.3) {
+        return { action: 'WAIT', reason: '相對強度不足或非主流族群' };
+      }
+      const nearVwapSupport = stock.pullback_low >= vwap * 0.997 && stock.pullback_low <= vwap * 1.008;
+      const turningBullish = price > stock.prev_5m_open && price > vwap && price > stock.open;
+      const volConfirm = stock.curr_5m_vol >= stock.avg_5m_vol * 1.1;
+
+      if (nearVwapSupport && turningBullish && volConfirm) {
+        const stopPrice = Number((Math.min(stock.pullback_low, vwap) * 0.997).toFixed(2));
+        const stopPct = (price - stopPrice) / price;
+        if (!(stopPct >= c.min_stop_pct && stopPct <= c.max_stop_pct)) {
+          return { action: 'SKIP', reason: `停損幅度 ${(stopPct * 100).toFixed(2)}% 超出合理區間` };
+        }
+        const targetRef = stock.hvn_above ? Number(stock.hvn_above) : Math.max(Number(stock.day_high), price * 1.035);
+        const netRewardPct = (targetRef - price) / price - c.friction_cost_pct;
+        const netRiskPct = stopPct + c.friction_cost_pct;
+        const netRr = netRewardPct / netRiskPct;
+        if (netRr < c.min_net_rr) {
+          return { action: 'SKIP', reason: `扣成本淨盈虧比僅 ${netRr.toFixed(2)}R < ${c.min_net_rr}R` };
+        }
+        const maxLots = Math.floor((c.account_equity * c.risk_per_trade_pct) / ((price - stopPrice) * 1000));
+        if (maxLots < 1) {
+          return { action: 'SKIP', reason: '風控計算上限不足 1 張' };
+        }
+        return {
+          action: 'ENTRY_LONG',
+          entry: price,
+          stop: stopPrice,
+          target_1_half: Number((price + (price - stopPrice) * 1.5).toFixed(2)),
+          breakeven_stop: Number((price * (1 + c.friction_cost_pct)).toFixed(2)),
+          lots: maxLots,
+          net_rr: Number(netRr.toFixed(2)),
+        };
+      }
+    }
+
+    if (marketBias === 'SHORT_ONLY' && stock.can_short_daytrade !== false) {
+      if (rsDiff > -1.5 || stockRet < -5.0) {
+        return { action: 'WAIT', reason: '弱勢不足或已急殺近地板' };
+      }
+      const nearVwapResist = stock.pullback_high <= vwap * 1.003 && stock.pullback_high >= vwap * 0.992;
+      const turningBearish = price < stock.prev_5m_open && price < vwap && price < stock.open;
+      const volConfirm = stock.curr_5m_vol >= stock.avg_5m_vol * 1.1;
+
+      if (nearVwapResist && turningBearish && volConfirm) {
+        const stopPrice = Number((Math.max(stock.pullback_high, vwap) * 1.003).toFixed(2));
+        const stopPct = (stopPrice - price) / price;
+        if (!(stopPct >= c.min_stop_pct && stopPct <= c.max_stop_pct)) {
+          return { action: 'SKIP', reason: `停損幅度 ${(stopPct * 100).toFixed(2)}% 超出合理區間` };
+        }
+        const targetRef = stock.hvn_below ? Number(stock.hvn_below) : Math.min(Number(stock.day_low), price * 0.965);
+        const netRewardPct = (price - targetRef) / price - c.friction_cost_pct;
+        const netRiskPct = stopPct + c.friction_cost_pct;
+        const netRr = netRewardPct / netRiskPct;
+        if (netRr < c.min_net_rr) {
+          return { action: 'SKIP', reason: `扣成本淨盈虧比僅 ${netRr.toFixed(2)}R < ${c.min_net_rr}R` };
+        }
+        const maxLots = Math.floor((c.account_equity * c.risk_per_trade_pct) / ((stopPrice - price) * 1000));
+        if (maxLots < 1) {
+          return { action: 'SKIP', reason: '風控計算上限不足 1 張' };
+        }
+        return {
+          action: 'ENTRY_SHORT',
+          entry: price,
+          stop: stopPrice,
+          target_1_half: Number((price - (stopPrice - price) * 1.5).toFixed(2)),
+          breakeven_stop: Number((price * (1 - c.friction_cost_pct)).toFixed(2)),
+          lots: maxLots,
+          net_rr: Number(netRr.toFixed(2)),
+        };
+      }
+    }
+
+    return { action: 'WAIT', reason: '等待 N 字回測 VWAP 轉折確認' };
+  }
+
+  function managePositionV4({ hhmm, side, curr_price, ma10_5m, pos }) {
+    if (hhmm >= 1230) {
+      return { action: 'EXIT_ALL', reason: '12:30 時間停損強制平倉' };
+    }
+    if (side === 'LONG') {
+      if (curr_price <= pos.stop) {
+        return { action: 'EXIT_ALL', reason: '觸及停損價出場' };
+      }
+      if (!pos.partial_taken && curr_price >= pos.target_1_half) {
+        return {
+          action: 'TAKE_HALF_AND_BREAKEVEN',
+          new_stop: pos.breakeven_stop,
+          reason: '達 +1.5R 減碼 50%，停損上移至扣成本保本點',
+        };
+      }
+      if (pos.partial_taken && curr_price < ma10_5m) {
+        return { action: 'EXIT_ALL', reason: '跌破 5 分 K 10MA，剩餘部位移動停利' };
+      }
+    } else if (side === 'SHORT') {
+      if (curr_price >= pos.stop) {
+        return { action: 'EXIT_ALL', reason: '觸及停損價出場' };
+      }
+      if (!pos.partial_taken && curr_price <= pos.target_1_half) {
+        return {
+          action: 'TAKE_HALF_AND_BREAKEVEN',
+          new_stop: pos.breakeven_stop,
+          reason: '達 +1.5R 回補 50%，停損下移至扣成本保本點',
+        };
+      }
+      if (pos.partial_taken && curr_price > ma10_5m) {
+        return { action: 'EXIT_ALL', reason: '站上 5 分 K 10MA，剩餘部位移動停利' };
+      }
+    }
+    return { action: 'HOLD', reason: '結構維持，續抱觀察' };
+  }
+
+  const SCHEMA_LONG_V3 = 'DAYTRADE_LONG_V3';
+  const DEFAULT_RISK_CONFIG_V3 = Object.freeze({
+    account_equity: 1000000.0,
+    risk_per_trade_pct: 0.005,
+    atr_stop_mult: 0.6,
+    min_lots: 1,
+    is_rebalance_day: false,
+  });
+
+  function mergeRiskCfg(cfg) {
+    return { ...DEFAULT_RISK_CONFIG_V3, ...(cfg || {}) };
+  }
+
+  function calcPositionLimitV3(close, atr, cfg) {
+    const c = mergeRiskCfg(cfg);
+    const stopPts = Number((Number(atr) * c.atr_stop_mult).toFixed(2));
+    if (!Number.isFinite(stopPts) || stopPts <= 0) return { max_lots: 0, stop_pts: 0.0 };
+    const maxRiskNtd = c.account_equity * c.risk_per_trade_pct;
+    const maxLots = Math.floor(maxRiskNtd / (stopPts * 1000));
+    return { max_lots: maxLots, stop_pts: stopPts };
+  }
+
+  function hardPrefilterV3(row, cfg) {
+    const c = mergeRiskCfg(cfg);
+    if (row.is_disposition || row.is_attention) {
+      return { passed: false, reason: 'REJECT_DISPOSITION_OR_ATTENTION' };
+    }
+    if (row.can_daytrade === false) {
+      return { passed: false, reason: 'REJECT_NO_DAYTRADE' };
+    }
+    if (!(Number(row.vol_5d_lots) >= 3000)) {
+      return { passed: false, reason: 'REJECT_LOW_LIQUIDITY' };
+    }
+    const close = Number(row.close);
+    const atr = Number(row.atr);
+    const atrPct = close > 0 ? (atr / close) * 100 : 0;
+    if (!(atrPct >= 3.5)) {
+      return { passed: false, reason: 'REJECT_LOW_ATR_PCT' };
+    }
+    const { max_lots: maxLots } = calcPositionLimitV3(close, atr, c);
+    if (maxLots < c.min_lots) {
+      return { passed: false, reason: 'REJECT_ZERO_LOT_LIMIT' };
+    }
+    const ret = Number(row.prev_ret_pct);
+    if (!(ret >= 2.0 && ret <= 6.5)) {
+      return { passed: false, reason: 'REJECT_RET_OUT_OF_RANGE' };
+    }
+    const ma5 = Number(row.ma5);
+    const bias5ma = ma5 > 0 ? ((close - ma5) / ma5) * 100 : 999;
+    if (bias5ma >= 5.0) {
+      return { passed: false, reason: 'REJECT_OVEREXTENDED_5MA' };
+    }
+    const totalVol = Math.max(Number(row.total_vol || 0), 1);
+    const last5mVol = Number(row.last_5m_vol || 0);
+    const tailRatio = last5mVol / totalVol;
+    const maxTail = c.is_rebalance_day ? 0.15 : 0.25;
+    if (tailRatio > maxTail) {
+      return { passed: false, reason: 'REJECT_TAIL_VOLUME_DISTORTION' };
+    }
+    return { passed: true, reason: 'PASS' };
+  }
+
+  function scoreDaytradeV3(row, cfg) {
+    const c = mergeRiskCfg(cfg);
+    const pre = hardPrefilterV3(row, c);
+    if (!pre.passed) {
+      return { eligible: false, reason: pre.reason, score: 0.0 };
+    }
+    const close = Number(row.close);
+    const atr = Number(row.atr);
+    const { max_lots: maxLots, stop_pts: stopPts } = calcPositionLimitV3(close, atr, c);
+    const atrPct = (atr / close) * 100;
+    const ret = Number(row.prev_ret_pct);
+    const vol5d = Number(row.vol_5d_lots);
+
+    // 1. 波動流動 (20)
+    const sLiq = vol5d >= 3000 && vol5d <= 30000 ? 10 : 6;
+    const sVol = atrPct >= 3.5 && atrPct <= 6.5 ? 10 : 6;
+    const dimVolatilityLiq = sLiq + sVol;
+
+    // 2. 趨勢擴張 (20)
+    const sTrend = close > Number(row.ma5) && Number(row.ma5) > Number(row.ma20) ? 10 : 5;
+    const sRet = ret >= 2.5 && ret <= 5.5 ? 10 : 5;
+    const dimTrend = sTrend + sRet;
+
+    // 3. 量價張力 (20)
+    const regularVol = Math.max(Number(row.total_vol || 0) - Number(row.last_5m_vol || 0), 1);
+    const volRatio = regularVol / Math.max(vol5d, 1);
+    const sVr = volRatio >= 1.5 && volRatio <= 3.0 ? 12 : volRatio >= 1.2 && volRatio <= 4.0 ? 8 : 4;
+    const bodyRatio = row.candle_body_ratio !== undefined ? Number(row.candle_body_ratio) : 0.6;
+    const upperShadowPct = row.upper_shadow_pct !== undefined ? Number(row.upper_shadow_pct) : 1.0;
+    const sCandle = bodyRatio >= 0.6 && upperShadowPct < 2.0 ? 8 : 4;
+    const dimVolumePrice = sVr + sCandle;
+
+    // 4. 突破真空 (20)
+    const hvnAbove = row.hvn_above_price;
+    let dimVacuum = 20;
+    if (hvnAbove !== null && hvnAbove !== undefined && Number.isFinite(Number(hvnAbove))) {
+      const headroomAtr = (Number(hvnAbove) - close) / atr;
+      dimVacuum = headroomAtr >= 1.2 ? 20 : headroomAtr >= 0.8 ? 12 : 4;
+    }
+
+    // 5. 籌碼純度 (20)
+    const instNet3d = Number(row.inst_net_3d_lots ?? 0);
+    const daytradeRatio = row.daytrade_ratio_pct !== undefined ? Number(row.daytrade_ratio_pct) : 35.0;
+    const overnightBrokerPct = Number(row.overnight_broker_vol_pct ?? 0);
+    let dimChip = (instNet3d > 0 ? 10 : 4) + (daytradeRatio < 45.0 ? 10 : 4);
+    if (overnightBrokerPct > 10.0) {
+      dimChip = Math.max(0, dimChip - 12);
+    }
+
+    let totalScore = dimVolatilityLiq + dimTrend + dimVolumePrice + dimVacuum + dimChip;
+    if (c.is_rebalance_day) {
+      totalScore = Math.max(0, totalScore - 10);
+    }
+    const grade = totalScore >= 82 ? 'S' : totalScore >= 70 ? 'A' : 'B';
+
+    return {
+      eligible: true,
+      grade,
+      score: Number(totalScore.toFixed(1)),
+      max_lots: maxLots,
+      atr_stop_pts: stopPts,
+      ref_stop_price: Number((close - stopPts).toFixed(2)),
+      breakdown: {
+        波動流動: dimVolatilityLiq,
+        趨勢擴張: dimTrend,
+        量價張力: dimVolumePrice,
+        突破真空: dimVacuum,
+        籌碼純度: dimChip,
+      },
+    };
+  }
+
+  function intradayTriggerV3({
+    prev_close,
+    open_price,
+    curr_price,
+    vwap,
+    first_5m_high,
+    first_5m_low,
+    atr,
+    sector_strong_count,
+    cfg,
+  }) {
+    const c = mergeRiskCfg(cfg);
+    const openGapPct = ((open_price - prev_close) / prev_close) * 100;
+    if (openGapPct < 0.0) {
+      return { action: 'ABORT', reason: `開低 ${openGapPct.toFixed(2)}%，前日買盤轉套牢反壓` };
+    }
+    if (openGapPct > 3.5) {
+      return { action: 'ABORT', reason: `跳空過高 +${openGapPct.toFixed(2)}%，隔日沖倒貨風險高` };
+    }
+    if (sector_strong_count < 2) {
+      return { action: 'WAIT', reason: '非當日主流族群，暫不追價' };
+    }
+    if (curr_price > first_5m_high && curr_price > vwap && curr_price > open_price) {
+      const atrFloor = curr_price - atr * c.atr_stop_mult;
+      const dynamicStop = Number(Math.max(first_5m_low, vwap * 0.997, atrFloor).toFixed(2));
+      return {
+        action: 'ENTRY_LONG',
+        entry_ref: curr_price,
+        dynamic_stop: dynamicStop,
+        risk_pts: Number((curr_price - dynamicStop).toFixed(2)),
+      };
+    }
+    return { action: 'WAIT', reason: '尚未突破前 5 分 K 高點或未站穩 VWAP' };
   }
 
   return Object.freeze({
     SCHEMA_LONG,
+    SCHEMA_LONG_V3,
+    SCHEMA_LONG_V4,
     SCHEMA_SHORT,
+    DEFAULT_RISK_CONFIG_V3,
+    DEFAULT_V4_CONFIG,
     roundTwTick,
+    calcPositionLimitV3,
+    hardPrefilterV3,
+    scoreDaytradeV3,
+    intradayTriggerV3,
+    createDailyRiskStateV4,
+    buildUnifiedWatchlistV4,
+    scoreDaytradeLongV4,
+    evaluateIntradayNPullbackV4,
+    managePositionV4,
     calcPremarketKeyLevels,
     checkMarketShortRegime,
     calcShortPremarketKeyLevels,

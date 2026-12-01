@@ -33,7 +33,7 @@ const dataBase=new URL('../',new URL('research-v83/market.js',location.href));
 const LIVE_TAIEX_API='https://vip-6-market-api.liu060703.workers.dev/?market=TAIEX';
 async function fetchLiveTaiexFallback(staticHistory){
  try{
-  const live=await ShitouMarketFreshness.getJSON(LIVE_TAIEX_API,{attempts:2,timeout:18000});
+  const live=await ShitouMarketFreshness.getJSON(LIVE_TAIEX_API,{attempts:2,timeout:28000});
   if(!live||live.index!=='TAIEX'||!Array.isArray(live.dailySeries)||live.dailySeries.length<60||!live.closeDate)return null;
   if(staticHistory?.closeDate&&live.closeDate<=staticHistory.closeDate)return null;
   const cal=staticHistory?.tradingCalendar?{...staticHistory.tradingCalendar,end:live.closeDate}:null;

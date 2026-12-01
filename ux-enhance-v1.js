@@ -230,6 +230,30 @@
     }
   }
 
+  const LIVE_TAIEX_API = 'https://vip-6-market-api.liu060703.workers.dev/?market=TAIEX';
+
+  async function refreshLiveTaiexIfStale() {
+    try {
+      const stale = root.ShitouMarketFreshness?.historyStatus?.(state.taiexDoc)?.stale;
+      if (state.taiexDoc && stale === false) return;
+      const res = await fetch(LIVE_TAIEX_API, { cache: 'no-store', signal: AbortSignal.timeout(28000) });
+      if (!res.ok) return;
+      const live = await res.json();
+      if (!live || live.index !== 'TAIEX' || !Array.isArray(live.dailySeries) || !live.closeDate) return;
+      if (state.taiexDoc?.closeDate && live.closeDate <= state.taiexDoc.closeDate) return;
+      state.taiexDoc = {
+        ...(state.taiexDoc || {}),
+        closeDate: live.closeDate,
+        close: live.close,
+        dailySeries: live.dailySeries,
+      };
+      state.regime = S.evaluateMarketRegime(state.taiexDoc, state.marketDoc);
+      renderRegimeBanner();
+    } catch (_) {
+      /* keep static snapshot on timeout/network error */
+    }
+  }
+
   async function initData() {
     try {
       const [mktRes, taiexRes] = await Promise.all([
@@ -240,6 +264,7 @@
       if (taiexRes && taiexRes.ok) state.taiexDoc = await taiexRes.json();
       state.regime = S.evaluateMarketRegime(state.taiexDoc, state.marketDoc);
       renderRegimeBanner();
+      refreshLiveTaiexIfStale();
     } catch (_) {
       const badge = document.getElementById('uxRegimeBadge');
       if (badge) badge.textContent = '⚠️ 行情快照載入中（可直接使用下方查詢）';

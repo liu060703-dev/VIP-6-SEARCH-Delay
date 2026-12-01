@@ -100,3 +100,10 @@ jobs:
     uses: ./.github/workflows/deploy-data-pages.yml
     with:
       artifact-name: independent-index-pages
+  deploy-cloudflare:
+    needs: update
+    if: needs.update.outputs.updated == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-cloudflare.yml
+    secrets: inherit
