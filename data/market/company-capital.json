@@ -1,12 +1,12 @@
 {
   "schema": "shitou-company-capital-v1",
-  "generatedAt": "2026-12-01T14:12:59.307Z",
+  "generatedAt": "2026-12-02T07:06:34.077Z",
   "sources": {
     "twse": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
     "tpex": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
   },
   "sourceDates": {
-    "twse": "2026-11-30",
+    "twse": "2026-12-01",
     "tpex": "2026-12-01"
   },
   "counts": {
@@ -845,7 +845,7 @@
     "1560": {
       "name": "中砂",
       "market": "TWSE",
-      "paidInCapitalNtd": 1502894560,
+      "paidInCapitalNtd": 1519849200,
       "listingDate": "2005-01-31"
     },
     "1563": {
@@ -3317,7 +3317,7 @@
     "2890": {
       "name": "永豐金",
       "market": "TWSE",
-      "paidInCapitalNtd": 147921687210,
+      "paidInCapitalNtd": 154321687210,
       "listingDate": "2002-05-09"
     },
     "2891": {
@@ -3725,7 +3725,7 @@
     "3047": {
       "name": "訊舟",
       "market": "TWSE",
-      "paidInCapitalNtd": 2247616080,
+      "paidInCapitalNtd": 2247666080,
       "listingDate": "2002-08-26"
     },
     "3048": {
@@ -8771,7 +8771,7 @@
     "6515": {
       "name": "穎崴",
       "market": "TWSE",
-      "paidInCapitalNtd": 364447820,
+      "paidInCapitalNtd": 364786530,
       "listingDate": "2021-01-20"
     },
     "6516": {
@@ -9545,7 +9545,7 @@
     "6770": {
       "name": "力積電",
       "market": "TWSE",
-      "paidInCapitalNtd": 47120808560,
+      "paidInCapitalNtd": 47190671040,
       "listingDate": "2021-12-06"
     },
     "6771": {
@@ -10529,7 +10529,7 @@
     "7799": {
       "name": "禾榮科",
       "market": "TWSE",
-      "paidInCapitalNtd": 1582450000,
+      "paidInCapitalNtd": 1597385000,
       "listingDate": "2025-09-15"
     },
     "7803": {
@@ -10595,7 +10595,7 @@
     "7821": {
       "name": "神數",
       "market": "TWSE",
-      "paidInCapitalNtd": 1219133000,
+      "paidInCapitalNtd": 1223093000,
       "listingDate": "2026-04-20"
     },
     "7822": {
