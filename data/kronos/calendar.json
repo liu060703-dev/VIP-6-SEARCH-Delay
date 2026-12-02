@@ -486,9 +486,9 @@
     "2027-12-29",
     "2027-12-30"
   ],
-  "generatedAt": "2026-12-01T14:14:21.193Z",
+  "generatedAt": "2026-12-02T07:07:52.867Z",
   "futureSessionPolicy": "依目前公告交易日；臨時休市可能變更",
   "sourceSha256": "79b9c509a48ecb746e7936fda5aa1a956283a90368a7a7d1f1e1b53799e23787",
   "historicalSource": "https://www.twse.com.tw/exchangeReport/FMTQIK",
-  "historicalSnapshotHash": "eb026ff9fd09f0d3114c60980e94145638a2e2570da89107f4a65fc7600d060e"
+  "historicalSnapshotHash": "6dffddab0c6e6f68e3c9a5d185f7bfef97c1ad5f4d28ac4f8581ed0b7b801be0"
 }
