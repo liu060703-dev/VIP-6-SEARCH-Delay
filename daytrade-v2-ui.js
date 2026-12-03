@@ -742,7 +742,7 @@
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.fillText(
-      isShort ? '孫悟空STOCK V9.3｜📉 當沖空 V5（S1隔日沖／S2破線）排行' : '孫悟空STOCK V9.3｜📈 當沖多 V5（L1突破／L2回測）排行',
+      isShort ? '孫悟空STOCK V9.4｜📉 當沖空 V5（S1隔日沖／S2破線）排行' : '孫悟空STOCK V9.4｜📈 當沖多 V5（L1突破／L2回測）排行',
       44,
       62
     );

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * 孫悟空STOCK V9.3｜每日盤後「證交所官方資料 → 全版塊共享中心」統一建置腳本
+ * 孫悟空STOCK V9.4｜每日盤後「證交所官方資料 → 全版塊共享中心」統一建置腳本
  * ----------------------------------------------------------------------------
  * 讀取同一交易日之官方盤後資料：
  *   - data/market/latest.json           (TWSE / TPEx 全市場官方盤後行情)
@@ -616,7 +616,7 @@ function buildPostCloseHub() {
   // Write 1: data/market/postclose-hub.json (for website 8-module shared hub)
   const hubOutput = {
     schema: 'shitou-postclose-hub-v1',
-    version: 'V9.3',
+    version: 'V9.4',
     tradeDate,
     tradeDateIso,
     generatedAt: new Date().toISOString(),

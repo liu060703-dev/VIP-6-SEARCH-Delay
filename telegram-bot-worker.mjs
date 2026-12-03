@@ -27,7 +27,7 @@ let commandsSynced = false;
 const stockReportCache = new Map();
 
 const BOT_COMMANDS_V93 = [
-  { command: "start", description: "📋 開啟孫悟空STOCK V9.3 主選單" },
+  { command: "start", description: "📋 開啟孫悟空STOCK V9.4 主選單" },
   { command: "market", description: "📈 大盤分析（位階・法人・明日與20日推演）" },
   { command: "sentiment", description: "🌡️ 情緒波動（紅黃綠燈・HV20・建議倉位）" },
   { command: "chips", description: "💰 法人籌碼（現貨流向・四象限・板塊前5）" },
@@ -283,8 +283,8 @@ export function pickScreenCandidates(snapshot, mode = "momentum", limit = 5) {
 
 export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
   const text = [
-    "🐒 <b>孫悟空STOCK V9.3｜台股全功能查股與盤後推播機器人</b>",
-    "<i>與網頁版 V9.3 功能完全同步（從🪨石頭少爺Agent蹦出來的）</i>",
+    "🐒 <b>孫悟空STOCK V9.4｜台股全功能查股與盤後推播機器人</b>",
+    "<i>與網頁版 V9.4 功能完全同步（從🪨石頭少爺Agent蹦出來的）</i>",
     "",
     "直接傳送指令、點擊下方按鈕或輸入 4 碼代號／中文股名：",
     "• <code>/market</code>（<code>大盤</code>）— 大盤分析、三大法人與明日／20日 Kronos 推演",
@@ -297,7 +297,7 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
     "• <code>/strong</code>（<code>/飆股</code>）— 強勢飆股 v2.1（S_BUY／S_FLAG／S_WAIT）",
     "• <code>/macd</code>（<code>MACD+</code>）— MACD+ v2（近3日金叉／零軸二次翻紅）",
     "• <code>/ai</code>（<code>AI篩選</code>）— AI篩選 v2（雙軌蓄勢＋強勢初動 Top 8）",
-    "• <code>/daily</code>（<code>盤後日報</code>）— 完整 V9.3 盤後推播日報",
+    "• <code>/daily</code>（<code>盤後日報</code>）— 完整 V9.4 盤後推播日報",
     "• <code>/rt 2330</code>（<code>即時 2330</code>）— 證交所 MIS 即時五檔＋5分K 買進／賣出建議（持倉加輸入進場價，如 <code>/rt 2330 2300</code> 或 <code>/rt 2330 2300 dt</code>）",
     "• <code>/fetch</code>（<code>擷取盤後</code>）— 立即連線證交所／櫃買中心擷取最新盤後行情與三大法人",
     "• <code>2330</code> 或 <code>台積電</code> — 查詢個股盤後技術結構、三大法人與隔日計畫",
@@ -334,7 +334,7 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
       ],
       [
         { text: "🔔 訂閱每日推播", callback_data: "cmd:subscribe" },
-        { text: "🌐 開啟網頁版 V9.3", url: siteBase },
+        { text: "🌐 開啟網頁版 V9.4", url: siteBase },
       ],
     ],
   };
@@ -731,7 +731,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
   const date = strategies?.tradeDateIso || "最新交易日";
   if (strategies?.schema !== "shitou-telegram-strategies-v1") {
     return {
-      text: `⚠️ <b>每日盤後六大策略焦點（V9.3）</b>\n目前尚未取得已核對的正式策略掃描結果，請稍後再試或於網頁版執行掃描。`,
+      text: `⚠️ <b>每日盤後六大策略焦點（V9.4）</b>\n目前尚未取得已核對的正式策略掃描結果，請稍後再試或於網頁版執行掃描。`,
       reply_markup: { inline_keyboard: [[{ text: "🌐 開啟網頁版掃描", url: siteBase }]] },
     };
   }
@@ -747,8 +747,8 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
 
   const regimeStr = strategies.regime?.label ? `｜大盤 ${strategies.regime.label}` : "";
   const lines = [
-    `🎯 <b>孫悟空STOCK V9.3｜每日盤後六大策略總覽（${escapeHtml(date)}）</b>`,
-    `與網站 V9.3 引擎完全同步${escapeHtml(regimeStr)}`,
+    `🎯 <b>孫悟空STOCK V9.4｜每日盤後六大策略總覽（${escapeHtml(date)}）</b>`,
+    `與網站 V9.4 引擎完全同步${escapeHtml(regimeStr)}`,
   ];
   const seen = new Map();
 
@@ -789,7 +789,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
     });
   }
 
-  lines.push("", "<i>以上與孫悟空STOCK V9.3 網頁版正式掃描一致，僅供盤後研究參考，不構成買賣建議。</i>");
+  lines.push("", "<i>以上與孫悟空STOCK V9.4 網頁版正式掃描一致，僅供盤後研究參考，不構成買賣建議。</i>");
 
   const quickButtons = [...seen.values()].map((r) => ({
     text: `🔎 ${r.code} ${r.name}`,
@@ -805,7 +805,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
     { text: "🧺 ETF 持股", callback_data: "cmd:etf" },
   ]);
   keyboard.push([
-    { text: "🌐 開啟網頁版 V9.3", url: siteBase },
+    { text: "🌐 開啟網頁版 V9.4", url: siteBase },
     { text: "🔕 取消每日推播", callback_data: "cmd:unsubscribe" },
   ]);
 
@@ -1137,7 +1137,7 @@ export function formatScreenMessage(strategies, mode, siteBase = DEFAULT_SITE_BA
     { text: "🌡️ 情緒", callback_data: "cmd:sentiment" },
     { text: "📋 主選單", callback_data: "cmd:help" },
   ]);
-  rows.push([{ text: "🌐 開啟孫悟空STOCK V9.3 網頁版", url: siteBase }]);
+  rows.push([{ text: "🌐 開啟孫悟空STOCK V9.4 網頁版", url: siteBase }]);
 
   return { text: lines.join("\n"), reply_markup: { inline_keyboard: rows } };
 }
@@ -1205,7 +1205,7 @@ export function formatPostCloseFetchMessage(liveData, siteBase = DEFAULT_SITE_BA
         ],
         [
           { text: "🔄 再次擷取", callback_data: "cmd:fetch" },
-          { text: "🌐 開啟網頁版 V9.3", url: siteBase },
+          { text: "🌐 開啟網頁版 V9.4", url: siteBase },
         ],
       ],
     },
@@ -1217,6 +1217,7 @@ export function formatRealtimeSignalMessage({
   premarket,
   posMode = "none",
   entryPrice = null,
+  marketRegime = "YELLOW",
   nowTime = null,
   siteBase = DEFAULT_SITE_BASE,
 }) {
@@ -1224,77 +1225,80 @@ export function formatRealtimeSignalMessage({
   const code = String(mis.code || rtData?.code || "");
   const name = String(mis.name || rtData?.name || code);
   const pre = premarket || {
+    symbol: code,
+    market: mis.market === "TPEx" ? "otc" : "tse",
     asOfDate: "—",
-    N_HIGH: mis.high || mis.price || 0,
-    KEY_LOW: mis.low || mis.prevClose || 0,
-    HVN_SUPPORT: mis.low || mis.prevClose || 0,
-    HVN_RESIST: mis.high || mis.price || 0,
-    ATR14: Math.max(0.5, Math.round(((mis.high || mis.price || 100) - (mis.low || mis.price || 100)) * 100) / 100),
-    VOL_5D: mis.volumeLots || 1000,
-    BB_UPPER: mis.high || mis.price || 0,
-    BB_MID: mis.prevClose || mis.price || 0,
-    MA5: mis.prevClose || mis.price || 0,
+    n_high: mis.high || mis.price || 0,
+    key_low: mis.low || mis.prevClose || 0,
+    hvn_support: mis.low || mis.prevClose || 0,
+    hvn_resist: mis.high || mis.price || 0,
+    atr14: Math.max(0.5, Math.round(((mis.high || mis.price || 100) - (mis.low || mis.price || 100)) * 100) / 100),
+    vol_5d: mis.volumeLots || 1000,
+    ma5: mis.prevClose || mis.price || 0,
+    bb_mid: mis.prevClose || mis.price || 0,
+    bb_upper: mis.high || mis.price || 0,
   };
 
-  const derived = RealtimeSignal.deriveRealtimeAndBar5m({
+  const built = RealtimeSignal.buildSnapshotFromMisAnd5m({
     mis,
     bars5m: rtData?.bars5m || [],
     premarket: pre,
     nowTime,
   });
+  const snap = built.snap;
+  const regime = String(marketRegime || "YELLOW").toUpperCase();
   const effectiveEntry = Number.isFinite(Number(entryPrice)) && Number(entryPrice) > 0 ? Number(entryPrice) : mis.prevClose || mis.price;
-  const position =
-    posMode === "daytrade"
-      ? { entry_price: effectiveEntry, is_daytrade: true }
-      : posMode === "swing"
-      ? { entry_price: effectiveEntry, is_daytrade: false }
-      : null;
 
-  const sig = RealtimeSignal.evaluateRealtimeSignal({
-    now_time: nowTime,
-    premarket: pre,
-    rt: derived.rt,
-    bar5m: derived.bar5m,
-    position,
-  });
+  const dtStrat = new RealtimeSignal.DaytradeStrategy(RealtimeSignal.DEFAULT_DUAL_CONFIG.modes.DAYTRADE, regime);
+  const swStrat = new RealtimeSignal.SwingStrategy(RealtimeSignal.DEFAULT_DUAL_CONFIG.modes.SWING, regime);
+  const dtPos = posMode === "daytrade" ? { symbol: code, mode: "DAYTRADE", entry_price: effectiveEntry, held_minutes: 0 } : null;
+  const swPos = posMode === "swing" ? { symbol: code, mode: "SWING", entry_price: effectiveEntry } : null;
+
+  const sigDT = dtStrat.evaluate(snap, pre, dtPos);
+  const sigSW = swStrat.evaluate(snap, pre, swPos);
 
   const actionMeta = {
-    BUY_BREAKOUT: "🚀 買進・強勢突破 (BUY_BREAKOUT)",
+    BUY_DAYTRADE: "⚡ 買進・突破ORB (BUY_DAYTRADE)",
+    BUY_BREAKOUT: "🚀 買進・突破N字頸線 (BUY_BREAKOUT)",
     BUY_PULLBACK: "🎯 買進・回測轉強 (BUY_PULLBACK)",
+    TAKE_PROFIT: "💰 達1R買氣轉弱停利 (TAKE_PROFIT)",
+    TRIM: "✂️ 爆量長上影分批減碼 (TRIM)",
     HOLD: "🛡️ 續抱防守 (HOLD)",
-    TRIM: "✂️ 分批減碼 (TRIM)",
-    STOP_LOSS_SOFT: "⚠️ 警戒出場 (STOP_LOSS_SOFT)",
-    STOP_LOSS_HARD: "🛑 強制停損 (STOP_LOSS_HARD)",
-    WATCH: "👀 觀望留意 (WATCH)",
+    STOP_LOSS_SOFT: "⚠️ 軟停損警戒 (STOP_LOSS_SOFT)",
+    STOP_LOSS_HARD: "🛑 硬停損出場 (STOP_LOSS_HARD)",
+    FORCE_CLOSE: "🚨 13:15 強制平倉 (FORCE_CLOSE)",
+    WATCH: "👀 價差過寬觀望 (WATCH)",
     WAIT: "⏳ 等待觸發 (WAIT)",
-    DATA_STALE: "❌ 無有效成交價 (DATA_STALE)",
+    DATA_STALE: "❌ 連續無效報價 (DATA_STALE)",
   };
   const posLabel =
     posMode === "daytrade"
       ? `當沖持倉（進場 ${fmtNum(effectiveEntry)}｜0.6x ATR）`
       : posMode === "swing"
       ? `波段持倉（進場 ${fmtNum(effectiveEntry)}｜1.5x ATR）`
-      : "空手（買進判斷）";
-  const volRatio = pre.VOL_5D > 0 ? `${(derived.rt.est_vol / pre.VOL_5D).toFixed(2)}x` : "—";
-  const spreadPct = Number.isFinite(sig.spread_pct) ? `${(sig.spread_pct * 100).toFixed(2)}%` : "—";
-  const outerPct = `${(derived.rt.outer_ratio * 100).toFixed(1)}%`;
+      : "空手（雙模式進場判斷）";
+  const volRatio = pre.vol_5d > 0 ? `${(snap.est_vol / pre.vol_5d).toFixed(2)}x` : "—";
+  const spreadPct = `${(Number(snap.spread_pct || 0) * 100).toFixed(2)}%`;
+  const outerPct = `${(Number(snap.outer_ratio || 0) * 100).toFixed(1)}%`;
 
   const lines = [
-    `⚡ <b>證交所即時買賣建議｜${escapeHtml(name)}（${escapeHtml(code)}）</b>`,
-    `${mis.market === "TPEx" ? "上櫃" : "上市"}｜報價 ${escapeHtml(mis.date || "—")} ${escapeHtml(mis.time || "—")}｜${escapeHtml(rtData?.source || "TWSE MIS")}`,
-    `模式：<b>${posLabel}</b>`,
+    `⚡ <b>證交所雙模式即時買賣建議｜${escapeHtml(name)}（${escapeHtml(code)}）</b>`,
+    `${mis.market === "TPEx" ? "上櫃" : "上市"}｜大盤 ${escapeHtml(regime)}｜報價 ${escapeHtml(mis.date || "—")} ${escapeHtml(mis.time || "—")}`,
+    `倉位模式：<b>${posLabel}</b>`,
     "",
-    `🎯 <b>即時決策：${escapeHtml(actionMeta[sig.action] || sig.action)}</b>`,
-    `• 判定理由：${escapeHtml(sig.reason)}`,
-    `• 防守停損價 (stop_price)：<b>${sig.stop_price ? fmtNum(sig.stop_price) : "—"}</b>`,
+    `⚡ <b>【當沖模式 DAYTRADE】${escapeHtml(actionMeta[sigDT.action] || sigDT.action)}</b>${sigDT.priority === "CRITICAL" ? " 🔥CRITICAL" : ""}`,
+    `• 判定：${escapeHtml(sigDT.reason)}`,
+    `• 停損：<b>${sigDT.stop_price ? fmtNum(sigDT.stop_price) : "—"}</b>（0.6x ATR/ORB低 ${fmtNum(snap.orb_low)}）｜1R目標：<b>${sigDT.target_price ? fmtNum(sigDT.target_price) : "—"}</b>｜必平倉 13:15`,
     "",
-    `💹 <b>證交所即時行情與 5分K（${derived.bar5m.barCount} 根）</b>`,
-    `• 即時價：<b>${fmtNum(mis.price)}</b>（${Number.isFinite(mis.change) ? `${mis.change >= 0 ? "+" : ""}${mis.change}` : "—"} / ${fmtSignedPct(mis.pct)}）`,
-    `• 開／高／低：${fmtNum(mis.open)} ／ ${fmtNum(mis.high)} ／ ${fmtNum(mis.low)}（昨收 ${fmtNum(mis.prevClose)}）`,
-    `• 估計 VWAP：<b>${fmtNum(derived.rt.est_vwap)}</b>｜預估量 ${Math.round(derived.rt.est_vol).toLocaleString("en-US")} 張（${volRatio}）`,
-    `• 外盤力道：<b>${outerPct}</b>｜買一 ${fmtNum(derived.rt.bid1)} / 賣一 ${fmtNum(derived.rt.ask1)}（價差 ${spreadPct}）`,
-    `• 5分K狀態：收 ${fmtNum(derived.bar5m.close)}（${derived.bar5m.is_red ? "紅K" : "黑K"}）｜連破VWAP ${derived.bar5m.consec_below_vwap} 根｜回測支撐：${derived.bar5m.touched_support ? "是" : "否"}`,
-    `• 盤前結構 (${escapeHtml(pre.asOfDate)})：頸線 ${fmtNum(pre.N_HIGH)}｜關鍵低 ${fmtNum(pre.KEY_LOW)}｜MA5 ${fmtNum(pre.MA5)}｜ATR14 ${fmtNum(pre.ATR14)}`,
+    `📈 <b>【波段模式 SWING】${escapeHtml(actionMeta[sigSW.action] || sigSW.action)}</b>${sigSW.priority === "CRITICAL" ? " 🔥CRITICAL" : ""}`,
+    `• 判定：${escapeHtml(sigSW.reason)}`,
+    `• 防守停損價：<b>${sigSW.stop_price ? fmtNum(sigSW.stop_price) : "—"}</b>（KEY_LOW ${fmtNum(pre.key_low)} / 1.5x ATR）｜HVN壓力：<b>${sigSW.target_price ? fmtNum(sigSW.target_price) : "—"}</b>｜尾盤 MA5 ${fmtNum(pre.ma5)}`,
+    "",
+    `💹 <b>證交所即時行情與 5分K（${built.barCount} 根）</b>`,
+    `• 即時價：<b>${fmtNum(mis.price)}</b>（${Number.isFinite(mis.change) ? `${mis.change >= 0 ? "+" : ""}${mis.change}` : "—"} / ${fmtSignedPct(mis.pct)}）｜ORB ${fmtNum(snap.orb_high)} / ${fmtNum(snap.orb_low)}`,
+    `• 估計 VWAP：<b>${fmtNum(snap.est_vwap)}</b>｜U型預估量 ${Math.round(snap.est_vol).toLocaleString("en-US")} 張（${volRatio}）`,
+    `• 外盤力道：<b>${outerPct}</b>｜買一 ${fmtNum(snap.bid1)} / 賣一 ${fmtNum(snap.ask1)}（價差 ${spreadPct}）`,
+    `• 5分K：收 ${fmtNum(snap.bar5m_close)}（${snap.bar5m_is_red ? "紅K" : "黑K"}）｜連破VWAP ${snap.consec_below_vwap} 根｜回測支撐：${snap.touched_support ? "是" : "否"}`,
   ];
 
   const top3Book = [];
@@ -1308,7 +1312,7 @@ export function formatRealtimeSignalMessage({
   if (top3Book.length) {
     lines.push("", "📋 <b>即時五檔（前三檔）</b>", ...top3Book);
   }
-  lines.push("", "<i>規則引擎：evaluate_realtime_signal（與網頁版「⚡ 證交所即時買賣」完全同步）</i>");
+  lines.push("", "<i>雙模式引擎：DaytradeStrategy ＋ SwingStrategy（與網頁版完全同步）</i>");
 
   const refEp = Math.round((mis.prevClose || mis.price || 0) * 100) / 100;
   return {
@@ -1320,11 +1324,11 @@ export function formatRealtimeSignalMessage({
           { text: "📊 切換盤後分析", callback_data: `stock:${code}` },
         ],
         [
-          { text: posMode === "none" ? "• 空手判斷" : "空手判斷", callback_data: `rt:${code}:none` },
+          { text: posMode === "none" ? "• 空手雙模式" : "空手雙模式", callback_data: `rt:${code}:none` },
           { text: posMode === "daytrade" ? "• 當沖持倉" : "當沖持倉", callback_data: `rt:${code}:daytrade:${refEp}` },
           { text: posMode === "swing" ? "• 波段持倉" : "波段持倉", callback_data: `rt:${code}:swing:${refEp}` },
         ],
-        [{ text: "🌐 網頁版開啟即時五檔", url: `${siteBase}/?stock=${encodeURIComponent(code)}` }],
+        [{ text: "🌐 網頁版開啟雙模式即時", url: `${siteBase}/?stock=${encodeURIComponent(code)}` }],
       ],
     },
   };
@@ -1605,8 +1609,8 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
     const res = await addSubscriber(chatId, env);
     return {
       text: res.already
-        ? "✅ 這個對話已經在<b>每日盤後自動推播</b>名單中！\n每個交易日盤後（大盤日K、明日與 20 日 Kronos 模型更新完成後）將自動發送大盤預測與六大策略總覽（V9.3）。"
-        : "🔔 <b>訂閱成功！</b>\n之後每個交易日盤後（約 15:15～18:00，待資料與模型同日核對完成），會自動推播：\n1. 大盤位階、三大法人籌碼＋明日與未來 20 交易日 Kronos 推演\n2. 孫悟空STOCK V9.3 六大策略（主升段 v2.1／當沖多空 V5／強勢飆股 v2.1／MACD+ v2／AI篩選 v2）",
+        ? "✅ 這個對話已經在<b>每日盤後自動推播</b>名單中！\n每個交易日盤後（大盤日K、明日與 20 日 Kronos 模型更新完成後）將自動發送大盤預測與六大策略總覽（V9.4）。"
+        : "🔔 <b>訂閱成功！</b>\n之後每個交易日盤後（約 15:15～18:00，待資料與模型同日核對完成），會自動推播：\n1. 大盤位階、三大法人籌碼＋明日與未來 20 交易日 Kronos 推演\n2. 孫悟空STOCK V9.4 六大策略（主升段 v2.1／當沖多空 V5／強勢飆股 v2.1／MACD+ v2／AI篩選 v2）",
       reply_markup: {
         inline_keyboard: [
           [
@@ -1700,12 +1704,13 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
       }
     }
 
-    const [rtData, manifest] = await Promise.all([
+    const [rtData, manifest, hub] = await Promise.all([
       fetchMarketApiJson(`market=TWSE_REALTIME&code=${encodeURIComponent(code)}`, env, fetcher, { method: "GET" }).catch((err) => ({
         ok: false,
         error: String(err?.message || err),
       })),
       fetchSiteJson("data/research/manifest.json", env, fetcher).catch(() => null),
+      fetchSiteJson("data/market/postclose-hub.json", env, fetcher).catch(() => null),
     ]);
 
     if (!rtData || !rtData.ok) {
@@ -1740,6 +1745,7 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
       premarket,
       posMode: parsed.posMode || "none",
       entryPrice: parsed.entryPrice ?? null,
+      marketRegime: hub?.regime?.regime || "YELLOW",
       siteBase,
     });
   }
@@ -1911,7 +1917,7 @@ export default {
         JSON.stringify({
           ok: true,
           service: "vip-6-telegram-bot",
-          version: "V9.3",
+          version: "V9.4",
           webhookConfigured: Boolean(env.TELEGRAM_BOT_TOKEN),
           hasSiteAssetsBinding: Boolean(env.SITE_ASSETS),
           hasKvBinding: Boolean(env.TELEGRAM_BOT_KV),
@@ -1947,7 +1953,7 @@ export default {
         return new Response(
           JSON.stringify({
             ok: true,
-            version: "V9.3",
+            version: "V9.4",
             marketLen: m.text.length,
             sentimentLen: sent.text.length,
             chipsLen: ch.text.length,

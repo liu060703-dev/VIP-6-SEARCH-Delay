@@ -1,9 +1,11 @@
 /* ============================================================================
- * 孫悟空STOCK V9.3｜個股分頁「證交所即時 API＋買進賣出建議」互動模組 (realtime-signal-ui-v1.js)
+ * 孫悟空STOCK V9.3｜個股分頁「證交所即時買賣 — 雙模式 (當沖 DAYTRADE / 波段 SWING)」互動模組
  * ----------------------------------------------------------------------------
- * - 獨立掛載於「🔎 個股分析」搜尋列按鍵 (#stockRealtimeBtnV93)
- * - 串聯 vip-6-market-api (?market=TWSE_REALTIME&code=XXXX) 取得證交所 MIS 即時五檔＋當日 5分K
- * - 串接 ShitouRealtimeSignalV1.evaluateRealtimeSignal (1:1 Python 買進／賣出／減碼／停損規則)
+ * - 嚴格與「📊 盤後分析」互斥切換 (#stockModeTabsV93)
+ * - 內部拆分為兩大專業獨立模式：
+ *     1. ⚡ 當沖即時模式 (DAYTRADE)：ORB 09:00–09:15、U型量、0.6x ATR、30分時間停損、1R停利、13:15強制平倉
+ *     2. 📈 波段即時模式 (SWING)：N字頸線突破、支撐回測低接、1.5x ATR、13:10尾盤MA5/20MA、1.5ATR爆量減碼
+ * - 共用 ShitouRealtimeSignalV1 (IntradayAggregator + DaytradeStrategy + SwingStrategy + DualModeEngine)
  * ============================================================================ */
 (function (root) {
   'use strict';
@@ -14,29 +16,42 @@
   const STOCK_API_BASE = 'https://vip-6-stock-api.liu060703.workers.dev';
 
   const ACTION_META = {
-    BUY_BREAKOUT: { label: '買進・強勢突破', badge: 'BUY_BREAKOUT', tone: 'buy', icon: '🚀' },
-    BUY_PULLBACK: { label: '買進・回測轉強', badge: 'BUY_PULLBACK', tone: 'buy', icon: '🎯' },
+    BUY_DAYTRADE: { label: '當沖買進・突破ORB', badge: 'BUY_DAYTRADE', tone: 'buy', icon: '⚡' },
+    BUY_BREAKOUT: { label: '波段買進・突破N字頸線', badge: 'BUY_BREAKOUT', tone: 'buy', icon: '🚀' },
+    BUY_PULLBACK: { label: '波段買進・回測支撐轉強', badge: 'BUY_PULLBACK', tone: 'buy', icon: '🎯' },
+    TAKE_PROFIT: { label: '達1R目標・買氣轉弱獲利了結', badge: 'TAKE_PROFIT', tone: 'warn', icon: '💰' },
+    TRIM: { label: '波段達標爆量・分批減碼', badge: 'TRIM', tone: 'warn', icon: '✂️' },
     HOLD: { label: '續抱防守', badge: 'HOLD', tone: 'hold', icon: '🛡️' },
-    TRIM: { label: '分批減碼', badge: 'TRIM', tone: 'warn', icon: '✂️' },
-    STOP_LOSS_SOFT: { label: '警戒出場（軟停損）', badge: 'STOP_LOSS_SOFT', tone: 'sell', icon: '⚠️' },
-    STOP_LOSS_HARD: { label: '強制停損出場', badge: 'STOP_LOSS_HARD', tone: 'sell', icon: '🛑' },
-    WATCH: { label: '觀望留意', badge: 'WATCH', tone: 'warn', icon: '👀' },
-    WAIT: { label: '等待觸發', badge: 'WAIT', tone: 'wait', icon: '⏳' },
-    DATA_STALE: { label: '無有效成交價', badge: 'DATA_STALE', tone: 'err', icon: '❌' },
+    STOP_LOSS_SOFT: { label: '軟停損警戒出場', badge: 'STOP_LOSS_SOFT', tone: 'sell', icon: '⚠️' },
+    STOP_LOSS_HARD: { label: '硬停損強制出場', badge: 'STOP_LOSS_HARD', tone: 'sell', icon: '🛑' },
+    FORCE_CLOSE: { label: '當沖尾盤強制平倉', badge: 'FORCE_CLOSE', tone: 'sell', icon: '🚨' },
+    WATCH: { label: '價差過寬・觀望防滑價', badge: 'WATCH', tone: 'warn', icon: '👀' },
+    WAIT: { label: '等待觸發條件', badge: 'WAIT', tone: 'wait', icon: '⏳' },
+    DATA_STALE: { label: '連續無效報價', badge: 'DATA_STALE', tone: 'err', icon: '❌' },
+  };
+
+  const REGIME_LABELS = {
+    GREEN: '🟢 綠燈（多頭順風）',
+    YELLOW: '🟡 黃燈（震盪輪動）',
+    RED: '🔴 紅燈（防禦禁新倉）',
   };
 
   const state = {
     subtab: 'postclose', // 'postclose' | 'realtime'
+    activeStrategy: 'DAYTRADE', // 'DAYTRADE' | 'SWING'
     code: '',
     loading: false,
     autoPoll: false,
     pollTimer: null,
-    posMode: 'none', // 'none' | 'daytrade' | 'swing'
-    entryPrice: '',
+    hasPosition: { DAYTRADE: false, SWING: false },
+    entryPrice: { DAYTRADE: '', SWING: '' },
+    heldMinutes: 15,
     timeMode: 'live', // 'live' | 'quote' | 'custom'
     customTime: '10:30',
     lastPayload: null,
     lastPremarket: null,
+    aggregator: null,
+    lastAlertText: '',
   };
 
   const $ = (id) => doc.getElementById(id);
@@ -77,6 +92,12 @@
     }).format(new Date());
   }
 
+  function getCurrentMarketRegime() {
+    const raw = String(root.ShitouPostCloseHubV1?.getHubSync?.()?.regime?.regime || 'YELLOW').toUpperCase();
+    if (raw === 'GREEN' || raw === 'YELLOW' || raw === 'RED') return raw;
+    return 'YELLOW';
+  }
+
   async function fetchJson(url, timeoutMs = 12000) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -101,7 +122,6 @@
     const direct = raw.match(/([0-9A-Za-z]{4,6})/);
     if (direct && /^\d{4,6}[A-Za-z]?$/.test(direct[1])) return direct[1].toUpperCase();
 
-    // Lookup Chinese name via shared latest.json
     try {
       const latest = root.ShitouPostCloseHubV1?.getDataset
         ? await root.ShitouPostCloseHubV1.getDataset('data/market/latest.json')
@@ -117,11 +137,11 @@
     return '';
   }
 
-  async function loadPremarketForCode(code, excludeDate) {
+  async function loadPremarketForCode(code, market, excludeDate) {
     const Engine = root.ShitouRealtimeSignalV1;
     if (!Engine) return null;
+    const mktTag = market === 'TPEx' ? 'otc' : 'tse';
 
-    // 1. Check local research verified daily series first (fast & zero external latency)
     try {
       const manifest = root.ShitouPostCloseHubV1?.getDataset
         ? await root.ShitouPostCloseHubV1.getDataset('data/research/manifest.json')
@@ -132,22 +152,21 @@
         const res = await fetchJson(`./data/research/${rel}`, 8000);
         const series = res.data?.dailySeries || res.data?.bars || [];
         if (series.length >= 10) {
-          return Engine.computePremarketCache(series, { excludeDate, volumeInShares: true });
+          return Engine.computePremarketCache(series, { symbol: code, market: mktTag, excludeDate, volumeInShares: true });
         }
       }
     } catch {
-      /* fallback to stock worker */
+      /* fallback */
     }
 
-    // 2. Fallback to stock-api Worker (DAILY_ONLY)
     try {
       const res = await fetchJson(`${STOCK_API_BASE}/?stock=${encodeURIComponent(code)}&mode=DAILY_ONLY`, 12000);
       const series = res.data?.dailySeries || res.data?.canonicalBars || [];
       if (series.length >= 10) {
-        return Engine.computePremarketCache(series, { excludeDate, volumeInShares: true });
+        return Engine.computePremarketCache(series, { symbol: code, market: mktTag, excludeDate, volumeInShares: true });
       }
     } catch {
-      /* fallback null */
+      /* ignore */
     }
     return null;
   }
@@ -185,7 +204,7 @@
     host.id = 'stockRealtimeCardV93';
     host.className = 'rt-signal-card';
     host.hidden = true;
-    host.setAttribute('aria-label', '證交所即時報價與買進賣出建議');
+    host.setAttribute('aria-label', '證交所雙模式即時買賣建議');
     const anchor = searchRow.nextElementSibling;
     if (anchor) panel.insertBefore(host, anchor);
     else panel.appendChild(host);
@@ -209,15 +228,6 @@
       return state.customTime;
     }
     return getTaipeiHHMM();
-  }
-
-  function buildPositionObj(fallbackPrice) {
-    if (state.posMode === 'none') return null;
-    const ep = Number(state.entryPrice);
-    return {
-      entry_price: Number.isFinite(ep) && ep > 0 ? ep : Number(fallbackPrice) || 0,
-      is_daytrade: state.posMode === 'daytrade',
-    };
   }
 
   function renderOrderBookRows(bids, asks) {
@@ -246,85 +256,155 @@
     const payload = state.lastPayload;
     const mis = payload.mis || {};
     const pre = state.lastPremarket || {
+      symbol: mis.code,
+      market: mis.market === 'TPEx' ? 'otc' : 'tse',
       asOfDate: '—',
-      N_HIGH: mis.high || mis.price || 0,
-      KEY_LOW: mis.low || mis.prevClose || 0,
-      HVN_SUPPORT: mis.low || mis.prevClose || 0,
-      HVN_RESIST: mis.high || mis.price || 0,
-      ATR14: Math.max(0.5, Math.round(((mis.high || mis.price || 100) - (mis.low || mis.price || 100)) * 100) / 100),
-      VOL_5D: mis.volumeLots || 1000,
-      BB_UPPER: mis.high || mis.price || 0,
-      BB_MID: mis.prevClose || mis.price || 0,
-      MA5: mis.prevClose || mis.price || 0,
+      n_high: mis.high || mis.price || 0,
+      key_low: mis.low || mis.prevClose || 0,
+      hvn_support: mis.low || mis.prevClose || 0,
+      hvn_resist: mis.high || mis.price || 0,
+      atr14: Math.max(0.5, Math.round(((mis.high || mis.price || 100) - (mis.low || mis.price || 100)) * 100) / 100),
+      vol_5d: mis.volumeLots || 1000,
+      ma5: mis.prevClose || mis.price || 0,
+      bb_mid: mis.prevClose || mis.price || 0,
+      bb_upper: mis.high || mis.price || 0,
     };
 
     const evalTimeStr = getEvalTimeString(mis);
-    const derived = Engine.deriveRealtimeAndBar5m({
+    const built = Engine.buildSnapshotFromMisAnd5m({
       mis,
       bars5m: payload.bars5m || [],
       premarket: pre,
       nowTime: evalTimeStr,
+      aggregator: state.timeMode === 'live' ? state.aggregator : null,
     });
-    const position = buildPositionObj(mis.prevClose || mis.price);
-    const sig = Engine.evaluateRealtimeSignal({
-      now_time: evalTimeStr,
-      premarket: pre,
-      rt: derived.rt,
-      bar5m: derived.bar5m,
-      position,
-    });
+    if (state.timeMode === 'live') state.aggregator = built.aggregator;
+    const snap = built.snap;
 
-    const meta = ACTION_META[sig.action] || ACTION_META.WAIT;
+    const marketRegime = getCurrentMarketRegime();
+    const dtStrat = new Engine.DaytradeStrategy(Engine.DEFAULT_DUAL_CONFIG.modes.DAYTRADE, marketRegime);
+    const swStrat = new Engine.SwingStrategy(Engine.DEFAULT_DUAL_CONFIG.modes.SWING, marketRegime);
+
+    const buildPos = (modeKey) => {
+      if (!state.hasPosition[modeKey]) return null;
+      const ep = Number(state.entryPrice[modeKey]);
+      return {
+        symbol: mis.code,
+        mode: modeKey,
+        entry_price: Number.isFinite(ep) && ep > 0 ? ep : Number(mis.prevClose || mis.price || 0),
+        held_minutes: modeKey === 'DAYTRADE' ? Number(state.heldMinutes) || 0 : 0,
+      };
+    };
+
+    const sigDT = dtStrat.evaluate(snap, pre, buildPos('DAYTRADE'));
+    const sigSW = swStrat.evaluate(snap, pre, buildPos('SWING'));
+    const isDT = state.activeStrategy === 'DAYTRADE';
+    const activeSig = isDT ? sigDT : sigSW;
+    const otherSig = isDT ? sigSW : sigDT;
+    const activeStrat = isDT ? dtStrat : swStrat;
+    const alertObj = activeStrat.formatAlert(activeSig, snap, pre);
+    state.lastAlertText = alertObj.telegram_text;
+
+    const meta = ACTION_META[activeSig.action] || ACTION_META.WAIT;
+    const otherMeta = ACTION_META[otherSig.action] || ACTION_META.WAIT;
     const pctNum = Number(mis.pct);
     const pctCls = pctNum > 0 ? 'ux-up' : pctNum < 0 ? 'ux-down' : '';
     const pctTxt = Number.isFinite(pctNum) ? `${pctNum >= 0 ? '+' : ''}${pctNum.toFixed(2)}%` : '—';
     const chgTxt = Number.isFinite(Number(mis.change)) ? `${mis.change >= 0 ? '+' : ''}${mis.change}` : '—';
-    const spreadPctTxt = Number.isFinite(sig.spread_pct) ? `${(sig.spread_pct * 100).toFixed(2)}%` : '—';
-    const volRatio = pre.VOL_5D > 0 ? (derived.rt.est_vol / pre.VOL_5D).toFixed(2) : '—';
-    const outerPct = `${(derived.rt.outer_ratio * 100).toFixed(1)}%`;
-
+    const spreadPctTxt = `${(Number(snap.spread_pct || 0) * 100).toFixed(2)}%`;
+    const volRatio = pre.vol_5d > 0 ? (snap.est_vol / pre.vol_5d).toFixed(2) : '—';
+    const outerPct = `${(Number(snap.outer_ratio || 0) * 100).toFixed(1)}%`;
     const updatedLocal = new Date(payload.fetchedAt || Date.now()).toLocaleTimeString('zh-TW', { hour12: false });
 
+    const modeKey = state.activeStrategy;
+    const holding = Boolean(state.hasPosition[modeKey]);
+    const entryVal = state.entryPrice[modeKey] || mis.prevClose || mis.price || '';
+    const spreadLimitTxt = isDT ? '≤ 0.35%' : '≤ 0.50%';
+    const box4Html = isDT
+      ? `
+        <div class="momentum-metric">
+          <div class="k">ORB 開盤區間 (09:00–09:15)</div>
+          <div class="v">${fmtPrice(snap.orb_high)} / ${fmtPrice(snap.orb_low)}</div>
+          <div class="macdplus-sub">0.6x ATR=${fmtPrice(pre.atr14 * 0.6)}｜必平倉 ${esc(dtStrat.cfg.force_close_time)}｜時間停損 ${esc(dtStrat.cfg.time_stop_minutes)}分</div>
+        </div>
+      `
+      : `
+        <div class="momentum-metric">
+          <div class="k">日線 N字頸線 / 結構防守 (${esc(pre.asOfDate)})</div>
+          <div class="v">${fmtPrice(pre.n_high)} / ${fmtPrice(pre.key_low)}</div>
+          <div class="macdplus-sub">MA5 ${fmtPrice(pre.ma5)}｜20MA ${fmtPrice(pre.bb_mid)}｜HVN ${fmtPrice(pre.hvn_support)}~${fmtPrice(pre.hvn_resist)}</div>
+        </div>
+      `;
+
+    const ruleSummary = isDT
+      ? `DaytradeStrategy｜進場時窗 09:15–11:30（破ORB高＋站VWAP＋U型量≥1.8x＋外盤≥62%＋價差≤0.35%）；持倉優先 13:15強制平倉(CRITICAL) ＞ 0.6x ATR/ORB低硬停損(CRITICAL) ＞ 1R買氣轉弱停利 ＞ 30分時間停損 ＞ 連2根破VWAP。`
+      : `SwingStrategy｜突破時窗 09:20–11:30（破N字頸線＋U型量≥1.5x＋外盤≥60%）／回測時窗 10:00–13:15（觸支撐±0.5%＋5分K補量站VWAP）；持倉優先 破KEY_LOW / 1.5x ATR硬停損(CRITICAL) ＞ 13:10尾盤MA5/中軌 ＞ 連2根破VWAP ＞ 1.5ATR+2.5x量+3%回吐減碼。`;
+
     host.hidden = false;
+    host.className = `rt-signal-card ${isDT ? 'is-mode-daytrade' : 'is-mode-swing'}`;
     host.innerHTML = `
       <div class="rt-head">
         <div class="rt-head-left">
           <span class="rt-live-dot ${state.autoPoll ? 'is-live' : ''}"></span>
           <strong class="rt-title">${esc(mis.code)} ${esc(mis.name)}</strong>
           <span class="rt-tag">${mis.market === 'TPEx' ? '上櫃' : '上市'}</span>
-          <span class="rt-tag">${esc(payload.source || 'TWSE MIS')}</span>
+          <span class="rt-tag rt-regime-tag">${esc(REGIME_LABELS[marketRegime] || marketRegime)}</span>
           <span class="rt-meta">報價 ${esc(mis.date || '—')} ${esc(mis.time || '—')}｜抓取 ${esc(updatedLocal)}（${esc(payload.elapsedMs ?? '—')}ms）</span>
         </div>
         <div class="rt-head-actions">
           <button type="button" class="mini-btn rt-mini-btn" id="rtRefreshNowBtnV93">🔄 立即更新</button>
           <button type="button" class="mini-btn rt-mini-btn ${state.autoPoll ? 'is-active' : ''}" id="rtAutoPollBtnV93">${state.autoPoll ? '⏸ 停止10秒輪詢' : '⏱️ 每10秒監控'}</button>
-          <button type="button" class="mini-btn rt-close-btn" id="rtCloseCardBtnV93" aria-label="關閉即時視窗">✕</button>
+          <button type="button" class="mini-btn rt-mini-btn" id="rtCopyAlertBtnV93">📋 複製警示</button>
         </div>
+      </div>
+
+      <div class="rt-dual-bar">
+        <div class="rt-dual-tabs" role="tablist" aria-label="即時策略模式切換">
+          <button type="button" class="rt-dual-tab ${isDT ? 'is-active' : ''}" role="tab" aria-selected="${isDT ? 'true' : 'false'}" data-rt-strategy="DAYTRADE">⚡ 當沖即時模式 (DAYTRADE)</button>
+          <button type="button" class="rt-dual-tab ${!isDT ? 'is-active' : ''}" role="tab" aria-selected="${!isDT ? 'true' : 'false'}" data-rt-strategy="SWING">📈 波段即時模式 (SWING)</button>
+        </div>
+        <button type="button" class="rt-other-mode-pill is-${otherMeta.tone}" data-rt-strategy="${isDT ? 'SWING' : 'DAYTRADE'}" title="點擊切換檢視另一模式完整指標">
+          ${isDT ? '📈 波段同步判讀' : '⚡ 當沖同步判讀'}：<strong>${otherMeta.icon} ${esc(otherSig.action)}</strong>
+        </button>
       </div>
 
       <div class="rt-signal-banner is-${meta.tone}">
         <div class="rt-signal-main">
-          <span class="rt-signal-badge is-${meta.tone}">${meta.icon} ${esc(meta.label)} <small>${esc(meta.badge)}</small></span>
-          <div class="rt-signal-reason">${esc(sig.reason)}</div>
+          <span class="rt-signal-badge is-${meta.tone}">
+            ${meta.icon} ${esc(meta.label)}
+            <small>${esc(meta.badge)}</small>
+            ${activeSig.priority === 'CRITICAL' ? '<em class="rt-critical-pill">CRITICAL</em>' : ''}
+          </span>
+          <div class="rt-signal-reason">${esc(activeSig.reason)}</div>
         </div>
-        <div class="rt-signal-stop">
-          <span>防守停損參考 (stop_price)</span>
-          <strong>${sig.stop_price ? fmtPrice(sig.stop_price) : '—'}</strong>
+        <div class="rt-signal-levels">
+          <div class="rt-signal-stop">
+            <span>${isDT ? '當沖硬停損 (0.6x ATR/ORB)' : '波段結構停損 (KEY_LOW/1.5x ATR)'}</span>
+            <strong>${activeSig.stop_price ? fmtPrice(activeSig.stop_price) : '—'}</strong>
+          </div>
+          <div class="rt-signal-stop">
+            <span>${isDT ? '1R 目標價' : '上方 HVN 壓力目標'}</span>
+            <strong>${activeSig.target_price ? fmtPrice(activeSig.target_price) : '—'}</strong>
+          </div>
         </div>
       </div>
 
       <div class="rt-controls-bar">
         <div class="rt-ctrl-group">
-          <span class="rt-ctrl-label">持倉狀態</span>
-          <div class="rt-seg" role="group" aria-label="持倉模式切換">
-            <button type="button" class="${state.posMode === 'none' ? 'is-active' : ''}" data-rt-pos="none">空手（買進判斷）</button>
-            <button type="button" class="${state.posMode === 'daytrade' ? 'is-active' : ''}" data-rt-pos="daytrade">當沖持倉 (0.6x ATR)</button>
-            <button type="button" class="${state.posMode === 'swing' ? 'is-active' : ''}" data-rt-pos="swing">波段持倉 (1.5x ATR)</button>
+          <span class="rt-ctrl-label">${isDT ? '當沖倉位' : '波段倉位'}</span>
+          <div class="rt-seg" role="group">
+            <button type="button" class="${!holding ? 'is-active' : ''}" data-rt-hold="0">空手（買進監控）</button>
+            <button type="button" class="${holding ? 'is-active' : ''}" data-rt-hold="1">已持倉（停損／出場）</button>
           </div>
         </div>
         ${
-          state.posMode !== 'none'
-            ? `<label class="rt-ctrl-input"><span>進場價</span><input type="number" step="0.05" id="rtEntryPriceInputV93" value="${esc(state.entryPrice || mis.prevClose || mis.price || '')}"></label>`
+          holding
+            ? `<label class="rt-ctrl-input"><span>進場價</span><input type="number" step="0.05" id="rtEntryPriceInputV93" value="${esc(entryVal)}"></label>`
+            : ''
+        }
+        ${
+          holding && isDT
+            ? `<label class="rt-ctrl-input"><span>已持倉(分)</span><input type="number" min="0" max="270" step="5" id="rtHeldMinsInputV93" value="${esc(state.heldMinutes)}"></label>`
             : ''
         }
         <div class="rt-ctrl-group">
@@ -349,32 +429,28 @@
           <div class="macdplus-sub">開 ${fmtPrice(mis.open)}｜高 ${fmtPrice(mis.high)}｜低 ${fmtPrice(mis.low)}｜昨收 ${fmtPrice(mis.prevClose)}</div>
         </div>
         <div class="momentum-metric">
-          <div class="k">估計均價線 VWAP / 預估量</div>
-          <div class="v">${fmtPrice(derived.rt.est_vwap)} <small>${volRatio}x</small></div>
-          <div class="macdplus-sub">預估 ${fmtLots(derived.rt.est_vol)}｜累計 ${fmtLots(derived.rt.cum_vol)}｜5日均 ${fmtLots(pre.VOL_5D)}</div>
+          <div class="k">估計 VWAP / U型預估量</div>
+          <div class="v">${fmtPrice(snap.est_vwap)} <small>${volRatio}x</small></div>
+          <div class="macdplus-sub">U型預估 ${fmtLots(snap.est_vol)}｜累計 ${fmtLots(snap.cum_vol)}｜5日均 ${fmtLots(pre.vol_5d)}</div>
         </div>
         <div class="momentum-metric">
           <div class="k">外盤力道 / 五檔價差</div>
           <div class="v">${outerPct} <small>${spreadPctTxt}</small></div>
-          <div class="macdplus-sub">買一 ${fmtPrice(derived.rt.bid1)} / 賣一 ${fmtPrice(derived.rt.ask1)}（門檻 ≤ 0.50%）</div>
+          <div class="macdplus-sub">買一 ${fmtPrice(snap.bid1)} / 賣一 ${fmtPrice(snap.ask1)}（本模式門檻 ${spreadLimitTxt}）</div>
         </div>
-        <div class="momentum-metric">
-          <div class="k">盤前結構基準 (${esc(pre.asOfDate)})</div>
-          <div class="v">${fmtPrice(pre.N_HIGH)} / ${fmtPrice(pre.KEY_LOW)}</div>
-          <div class="macdplus-sub">MA5 ${fmtPrice(pre.MA5)}｜ATR14 ${fmtPrice(pre.ATR14)}｜HVN ${fmtPrice(pre.HVN_SUPPORT)}~${fmtPrice(pre.HVN_RESIST)}</div>
-        </div>
+        ${box4Html}
       </div>
 
       <div class="rt-bottom-grid">
         <div class="rt-bar5m-box">
-          <div class="rt-sub-title">📊 當日 5分K即時狀態（共 ${esc(derived.bar5m.barCount)} 根）</div>
+          <div class="rt-sub-title">📊 當日 5分K即時聚合狀態（共 ${esc(built.barCount)} 根）</div>
           <div class="rt-pill-row">
-            <span>5分K收盤：<strong>${fmtPrice(derived.bar5m.close)}</strong>（${derived.bar5m.is_red ? '紅K' : '黑K'}）</span>
-            <span>當根量 / 前3均量：<strong>${fmtLots(derived.bar5m.vol)} / ${fmtLots(derived.bar5m.avg_vol_3)}</strong></span>
-            <span>連破VWAP：<strong>${esc(derived.bar5m.consec_below_vwap)} 根</strong></span>
-            <span>回測支撐：<strong>${derived.bar5m.touched_support ? '是（有守）' : '否'}</strong></span>
+            <span>5分K收盤：<strong>${fmtPrice(snap.bar5m_close)}</strong>（${snap.bar5m_is_red ? '紅K' : '黑K'}）</span>
+            <span>當根量 / 前3均量：<strong>${fmtLots(snap.bar5m_vol)} / ${fmtLots(snap.bar5m_avg_vol3)}</strong></span>
+            <span>連破VWAP：<strong>${esc(snap.consec_below_vwap)} 根</strong></span>
+            <span>回測支撐(±0.5%)：<strong>${snap.touched_support ? '是（已觸及）' : '否'}</strong></span>
           </div>
-          <div class="rt-rule-hint">規則引擎：<code>evaluate_realtime_signal</code>｜空手進場時段 09:20–13:15（突破 ≤11:30、回測 ≥10:00）；持倉優先執行 KEY_LOW / ATR 移動停損 / 連2根破VWAP / 13:10失守MA5 / 1.5ATR爆量減碼。</div>
+          <div class="rt-rule-hint">${esc(ruleSummary)}</div>
         </div>
         <div class="rt-orderbook-box">
           <div class="rt-sub-title">📋 證交所即時五檔委買／委賣</div>
@@ -397,7 +473,7 @@
         state.autoPoll = true;
         renderEvaluatedCard();
         state.pollTimer = setInterval(() => {
-          if (!state.code || host.hidden) {
+          if (!state.code || host.hidden || state.subtab !== 'realtime') {
             stopAutoPoll();
             return;
           }
@@ -405,22 +481,45 @@
         }, 10000);
       }
     });
-    host.querySelector('#rtCloseCardBtnV93')?.addEventListener('click', () => {
-      stopAutoPoll();
-      host.hidden = true;
+    host.querySelector('#rtCopyAlertBtnV93')?.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      if (navigator?.clipboard?.writeText && state.lastAlertText) {
+        navigator.clipboard.writeText(state.lastAlertText).then(() => {
+          btn.textContent = '✅ 已複製';
+          setTimeout(() => {
+            btn.textContent = '📋 複製警示';
+          }, 2000);
+        });
+      }
     });
 
-    host.querySelectorAll('[data-rt-pos]').forEach((btn) => {
+    host.querySelectorAll('[data-rt-strategy]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.posMode = btn.getAttribute('data-rt-pos') || 'none';
-        if (state.posMode !== 'none' && !state.entryPrice) {
-          state.entryPrice = String(mis.prevClose || mis.price || '');
+        const next = btn.getAttribute('data-rt-strategy');
+        if (next === 'DAYTRADE' || next === 'SWING') {
+          state.activeStrategy = next;
+          renderEvaluatedCard();
+        }
+      });
+    });
+
+    host.querySelectorAll('[data-rt-hold]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isHold = btn.getAttribute('data-rt-hold') === '1';
+        state.hasPosition[modeKey] = isHold;
+        if (isHold && !state.entryPrice[modeKey]) {
+          state.entryPrice[modeKey] = String(mis.prevClose || mis.price || '');
         }
         renderEvaluatedCard();
       });
     });
+
     host.querySelector('#rtEntryPriceInputV93')?.addEventListener('change', (e) => {
-      state.entryPrice = e.target.value;
+      state.entryPrice[modeKey] = e.target.value;
+      renderEvaluatedCard();
+    });
+    host.querySelector('#rtHeldMinsInputV93')?.addEventListener('change', (e) => {
+      state.heldMinutes = Math.max(0, Number(e.target.value) || 0);
       renderEvaluatedCard();
     });
     host.querySelectorAll('[data-rt-time]').forEach((btn) => {
@@ -439,10 +538,11 @@
     const host = ensureCardHost();
     if (!host) return;
     host.hidden = false;
+    host.className = 'rt-signal-card';
     host.innerHTML = `
       <div class="rt-idle-box">
-        <strong>⚡ 證交所即時買賣建議（TWSE MIS 即時五檔＋5分K）</strong>
-        <p>請在上方輸入股票代號或中文名稱（例如 <code>2330</code> 或 <code>台積電</code>），點擊「⚡ 證交所即時買賣」即可即時連線證交所取得五檔委買賣、估計 VWAP、當日 5分K，並依 <code>evaluate_realtime_signal</code> 規則輸出即時買進／賣出／減碼／停損建議。</p>
+        <strong>⚡ 證交所雙模式即時買賣建議（當沖 DAYTRADE ｜ 波段 SWING）</strong>
+        <p>請在上方輸入股票代號或中文名稱（例如 <code>2330</code> 或 <code>台積電</code>），點擊「⚡ 證交所即時買賣」即可即時連線證交所取得五檔委買賣、U 型預估量、ORB 開盤區間與 5分K，並分別以 <strong>當沖模式（0.6x ATR／時間停損／13:15強制平倉）</strong> 與 <strong>波段模式（N字頸線／1.5x ATR／13:10尾盤MA5確認）</strong> 輸出即時決策。</p>
       </div>
     `;
   }
@@ -500,7 +600,6 @@
       });
     }
 
-    // Enter key inside #stockInput respects active subtab
     const input = $('stockInput');
     if (input && !input.dataset.rtEnterBound) {
       input.dataset.rtEnterBound = '1';
@@ -517,7 +616,6 @@
       );
     }
 
-    // Wrap analyzeStock so any post-close analysis trigger switches to postclose subtab cleanly
     if (typeof root.analyzeStock === 'function' && !root.analyzeStock.__rtSubtabWrapped) {
       const origAnalyze = root.analyzeStock;
       const wrapped = function (...args) {
@@ -528,7 +626,6 @@
       root.analyzeStock = wrapped;
     }
 
-    // Stop polling automatically when leaving the stock workspace tab
     new root.MutationObserver(() => {
       const ws = doc.body.getAttribute('data-workspace-v831');
       if (ws && ws !== 'stock' && state.autoPoll) {
@@ -556,8 +653,10 @@
     }
 
     if (state.code !== code) {
-      state.entryPrice = '';
+      state.entryPrice = { DAYTRADE: '', SWING: '' };
+      state.hasPosition = { DAYTRADE: false, SWING: false };
       state.lastPremarket = null;
+      state.aggregator = null;
     }
     state.code = code;
     state.loading = true;
@@ -569,14 +668,14 @@
     }
     if (!opts.quiet) {
       host.hidden = false;
-      host.innerHTML = `<div class="rt-loading-box">⏳ 正在串聯證交所 MIS 即時五檔 API 與 5分K，計算 <strong>${esc(code)}</strong> 即時買進／賣出建議…</div>`;
+      host.innerHTML = `<div class="rt-loading-box">⏳ 正在串聯證交所 MIS 即時五檔 API 與 5分K，執行 <strong>${esc(code)}</strong> 當沖／波段雙模式診斷…</div>`;
     }
 
     try {
       const rtData = await fetchTwseRealtime(code);
       const excludeDate = rtData?.mis?.date || '';
       if (!state.lastPremarket || state.lastPayload?.code !== code) {
-        state.lastPremarket = await loadPremarketForCode(code, excludeDate);
+        state.lastPremarket = await loadPremarketForCode(code, rtData?.mis?.market || 'TWSE', excludeDate);
       }
       state.lastPayload = rtData;
       renderEvaluatedCard();

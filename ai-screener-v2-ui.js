@@ -456,7 +456,7 @@
 
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('孫悟空STOCK V9.3｜🤖 AI篩選 v2 雙軌候選排行', 44, 60);
+    ctx.fillText('孫悟空STOCK V9.4｜🤖 AI篩選 v2 雙軌候選排行', 44, 60);
 
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '20px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
@@ -535,7 +535,7 @@
       return;
     }
     const lines = [
-      `🤖 孫悟空STOCK V9.3｜AI篩選 v2 Top ${report.top.length}（${report.tradeDateIso}）`,
+      `🤖 孫悟空STOCK V9.4｜AI篩選 v2 Top ${report.top.length}（${report.tradeDateIso}）`,
       `大盤燈號：${report.regime?.label || '—'}｜符合 ${report.totalQualified} 檔`,
       '',
     ];
