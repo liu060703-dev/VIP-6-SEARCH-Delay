@@ -3,18 +3,10 @@
   "symbol": "TAIEX",
   "market": "TWSE_INDEX",
   "name": "臺灣加權股價指數",
-  "closeDate": "2026-12-02",
-  "close": 41252.01,
+  "closeDate": "2026-12-03",
+  "close": 42043.09,
   "completed": true,
   "dailySeries": [
-    {
-      "date": "2026-06-09",
-      "open": 43687.62,
-      "high": 44821.71,
-      "low": 43687.62,
-      "close": 44704.44,
-      "volume": 14106451926
-    },
     {
       "date": "2026-06-10",
       "open": 44581.45,
@@ -965,7 +957,15 @@
       "high": 42655.36,
       "low": 40884.15,
       "close": 41252.01,
-      "volume": 12365861881
+      "volume": 12388029881
+    },
+    {
+      "date": "2026-12-03",
+      "open": 41212.15,
+      "high": 42212.98,
+      "low": 41034.21,
+      "close": 42043.09,
+      "volume": 10093949570
     }
   ],
   "dailySeriesMeta": {
@@ -973,10 +973,10 @@
     "requestedBars": 120,
     "minRecommendedBars": 60,
     "returnedBars": 120,
-    "taiexOhlcRowsAvailable": 464,
-    "fmtqikVolumeRowsAvailable": 146,
-    "firstDate": "2026-06-09",
-    "lastDate": "2026-12-02",
+    "taiexOhlcRowsAvailable": 465,
+    "fmtqikVolumeRowsAvailable": 147,
+    "firstDate": "2026-06-10",
+    "lastDate": "2026-12-03",
     "ascending": true,
     "onlyCompletedBars": true,
     "readyForTrident": true,
@@ -1482,16 +1482,16 @@
       "2027-12-29",
       "2027-12-30"
     ],
-    "generatedAt": "2026-12-02T07:07:52.867Z",
+    "generatedAt": "2026-12-03T08:59:38.184Z",
     "futureSessionPolicy": "依目前公告交易日；臨時休市可能變更",
     "sourceSha256": "79b9c509a48ecb746e7936fda5aa1a956283a90368a7a7d1f1e1b53799e23787",
     "historicalSource": "https://www.twse.com.tw/exchangeReport/FMTQIK",
-    "historicalSnapshotHash": "6dffddab0c6e6f68e3c9a5d185f7bfef97c1ad5f4d28ac4f8581ed0b7b801be0"
+    "historicalSnapshotHash": "02a4779d9938e171041a1402b034654cb23a5f38b9b76b911ddce88dbf738cd2"
   },
   "sourceReceipt": {
     "url": "https://vip-6-market-api.liu060703.workers.dev/?market=TAIEX",
     "officialRecovery": null,
-    "retrievedAt": "2026-12-02T07:07:52.868Z",
-    "sha256": "cfb9d899271e2ea7df66b1668aa57e895c066d156e1111c439ed6652a9c9076f"
+    "retrievedAt": "2026-12-03T08:59:38.185Z",
+    "sha256": "efcd490ebbef555533ccfee65dee15261197a9036f5daeff11bfbf282443b717"
   }
 }
