@@ -1214,7 +1214,12 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
   <section class="panel">
 
-    <div class="section-title">🔎 輸入股票代號或中文名稱</div>
+    <div id="stockModeTabsV93" class="rt-mode-tabs" role="tablist" aria-label="個股功能分頁切換">
+      <button type="button" class="rt-mode-tab is-active" role="tab" aria-selected="true" data-stock-subtab="postclose">📊 盤後分析</button>
+      <button type="button" class="rt-mode-tab" role="tab" aria-selected="false" data-stock-subtab="realtime">⚡ 證交所即時買賣</button>
+    </div>
+
+    <div id="stockPanelHeadingV93" class="section-title">🔎 輸入股票代號或中文名稱</div>
 
     <div class="search-row">
 
@@ -1224,6 +1229,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
 
       <div class="search-row-actions">
         <button id="searchButton" class="btn" type="button" onclick="analyzeStock()">開始分析</button>
+        <button id="stockRealtimeBtnV93" class="btn rt-action-btn" type="button" onclick="runStockRealtimeSignalV1()" title="即時串聯證交所 MIS API 與 5分K，執行盤中買進／賣出建議">⚡ 證交所即時買賣</button>
         <button id="clearInputButton" class="mini-btn" type="button" onclick="clearStockInput()" title="清除股票輸入欄位">✕ 清除輸入</button>
       </div>
 
@@ -29886,7 +29892,7 @@ const buildDayTradeTextReportV1_V40_BASE=buildDayTradeTextReportV1;
 buildDayTradeTextReportV1=function(scan){return finalizeReportTextV40(buildDayTradeTextReportV1_V40_BASE(scan));};
 
 function upgradeTextNodeV40(node){
-  if(node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93"))return;
+  if(node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93,#postCloseFetchBtnV93,#postCloseToastV93,#stockRealtimeBtnV93,#stockRealtimeCardV93,#stockModeTabsV93,#stockPanelHeadingV93"))return;
   if(!node||node.nodeType!==Node.TEXT_NODE||!node.parentElement)return;
   if(node.parentElement.closest("script,style,.current-price-v40,.version-pill,footer strong"))return;
   const source=plainLanguageV40(node.nodeValue||"");
@@ -33669,7 +33675,7 @@ function v53248HumanizeNode(root){
   while(walker.nextNode())nodes.push(walker.currentNode);
   for(const node of nodes){
     const p=node.parentElement;
-    if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest(".version-pill,footer strong,#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93"))continue;
+    if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest(".version-pill,footer strong,#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93,#postCloseFetchBtnV93,#postCloseToastV93,#stockRealtimeBtnV93,#stockRealtimeCardV93,#stockModeTabsV93,#stockPanelHeadingV93"))continue;
     const next=v53248PlainText(node.nodeValue);
     if(next!==node.nodeValue)node.nodeValue=next;
   }
@@ -34368,7 +34374,7 @@ function v532410PolishNode(root){
   if(!root||typeof document==="undefined")return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let n;
   while((n=walker.nextNode()))nodes.push(n);
-  for(const node of nodes){const p=node.parentElement?.tagName;if(p==="SCRIPT"||p==="STYLE"||node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93"))continue;const x=v532410PlainText(node.nodeValue);if(x!==node.nodeValue)node.nodeValue=x;}
+  for(const node of nodes){const p=node.parentElement?.tagName;if(p==="SCRIPT"||p==="STYLE"||node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93,#postCloseFetchBtnV93,#postCloseToastV93,#stockRealtimeBtnV93,#stockRealtimeCardV93,#stockModeTabsV93,#stockPanelHeadingV93"))continue;const x=v532410PlainText(node.nodeValue);if(x!==node.nodeValue)node.nodeValue=x;}
 }
 function v532410PolishDayTradeUi(){
   ["dayTradeResult","shitoAssistantV47","industryEtfContextV47"].forEach(id=>v532410PolishNode(document.getElementById(id)));
@@ -35354,7 +35360,9 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./ui-polish-v85.js?v=9.2LX12" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
 <script src="./ux-enhance-v1.js?v=9.2LX8" defer></script>
-<script src="./postclose-shared-hub-v1.js?v=9.3.1"></script>
+<script src="./postclose-shared-hub-v1.js?v=9.3.2"></script>
+<script src="./realtime-signal-engine-v1.js?v=9.3.2"></script>
+<script src="./realtime-signal-ui-v1.js?v=9.3.2"></script>
 <script src="./main-uptrend-v21-engine.js?v=9.3"></script>
 <script src="./main-uptrend-v21-ui.js?v=9.3.1"></script>
 <script src="./strong-momentum-v21-engine.js?v=9.3"></script>

@@ -255,7 +255,9 @@
 
     try {
       const [marketDoc, exclusionsDoc, chipsDoc, manifestDoc, taiexDoc] = await Promise.all([
-        fetchJsonNoStore('./data/market/latest.json'),
+        root.ShitouPostCloseHubV1?.getDataset
+          ? root.ShitouPostCloseHubV1.getDataset('data/market/latest.json')
+          : fetchJsonNoStore('./data/market/latest.json'),
         fetchJsonNoStore('./data/market/scan-exclusions.json').catch(() => ({})),
         fetchJsonNoStore('./data/chips/stocks-latest.json').catch(() => ({ stocks: {} })),
         fetchJsonNoStore('./data/research/manifest.json'),

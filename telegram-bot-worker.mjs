@@ -9,9 +9,12 @@
 //   偵測新交易日大盤＋明日＆20日 Kronos 模型就緒後自動推播一次
 // ============================================================
 
+import RealtimeSignal from "./realtime-signal-engine-v1.js";
+
 const DEFAULT_SITE_BASE = "https://vip-6-search-delay.liu060703.workers.dev";
 const DEFAULT_DATA_FALLBACK = "https://liu060703-dev.github.io/VIP-6-SEARCH-Delay";
 const DEFAULT_STOCK_API_BASE = "https://vip-6-stock-api.liu060703.workers.dev";
+const DEFAULT_MARKET_API_BASE = "https://vip-6-market-api.liu060703.workers.dev";
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const KV_SUBSCRIBERS_KEY = "tg:subscribers:v1";
 const KV_LAST_BROADCAST_KEY = "tg:last_broadcast_date:v1";
@@ -36,6 +39,8 @@ const BOT_COMMANDS_V93 = [
   { command: "macd", description: "📊 MACD+ v2（近3日金叉／零軸二次翻紅）" },
   { command: "ai", description: "🤖 AI篩選 v2（雙軌蓄勢＋強勢初動）" },
   { command: "daily", description: "📰 今日盤後日報（大盤＋六大策略總覽）" },
+  { command: "rt", description: "⚡ 個股證交所即時買賣建議（例 /rt 2330）" },
+  { command: "fetch", description: "📡 手動即時擷取證交所最新盤後資料" },
   { command: "subscribe", description: "🔔 訂閱每日盤後自動推播" },
   { command: "unsubscribe", description: "🔕 取消每日盤後自動推播" },
 ];
@@ -173,6 +178,25 @@ export function parseUserInput(rawText) {
   if (/^\/(ai|aiscreener|ai篩選)$/.test(lower) || /^(ai篩選|ai選股|ai)$/i.test(normalized)) {
     return { type: "screen", mode: "aiScreener" };
   }
+  if (/^\/(fetch|sync|擷取盤後|手動擷取)$/.test(lower) || /^(擷取盤後|手動擷取盤後|更新盤後)$/.test(normalized)) {
+    return { type: "postclose_fetch" };
+  }
+
+  // Real-time TWSE buy/sell signal command:
+  // /rt 2330 | /rt 台積電 | /rt 2330 2300 (swing) | /rt 2330 2300 dt (daytrade) | 即時 2330
+  const rtMatch = normalized.match(/^(?:\/(?:rt|realtime|即時|買賣)|(?:即時|即時買賣|買賣建議))\s+(.+)$/i);
+  if (rtMatch) {
+    const tokens = rtMatch[1].trim().split(/\s+/).filter(Boolean);
+    const target = tokens[0] || "";
+    const entryPrice = tokens[1] && Number.isFinite(Number(tokens[1])) ? Number(tokens[1]) : null;
+    const third = String(tokens[2] || "").toLowerCase();
+    const posMode = entryPrice
+      ? /^(dt|day|daytrade|當沖)$/.test(third)
+        ? "daytrade"
+        : "swing"
+      : "none";
+    return { type: "realtime", query: target, posMode, entryPrice };
+  }
 
   // Explicit stock command: /s 2330, /stock 2330, /查 台積電, /2330
   const cmdStock = normalized.match(/^\/(?:s|stock|q|查)\s+(.+)$/i);
@@ -274,7 +298,9 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
     "• <code>/macd</code>（<code>MACD+</code>）— MACD+ v2（近3日金叉／零軸二次翻紅）",
     "• <code>/ai</code>（<code>AI篩選</code>）— AI篩選 v2（雙軌蓄勢＋強勢初動 Top 8）",
     "• <code>/daily</code>（<code>盤後日報</code>）— 完整 V9.3 盤後推播日報",
-    "• <code>2330</code> 或 <code>台積電</code> — 查詢個股技術結構、三大法人與隔日計畫",
+    "• <code>/rt 2330</code>（<code>即時 2330</code>）— 證交所 MIS 即時五檔＋5分K 買進／賣出建議（持倉加輸入進場價，如 <code>/rt 2330 2300</code> 或 <code>/rt 2330 2300 dt</code>）",
+    "• <code>/fetch</code>（<code>擷取盤後</code>）— 立即連線證交所／櫃買中心擷取最新盤後行情與三大法人",
+    "• <code>2330</code> 或 <code>台積電</code> — 查詢個股盤後技術結構、三大法人與隔日計畫",
     "• <code>/subscribe</code> ／ <code>/unsubscribe</code> — 訂閱或取消每日盤後自動推播",
     "",
     "<i>註：本機器人僅提供盤後公開行情與結構化研究參考，不構成買賣建議。</i>",
@@ -304,9 +330,12 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
       ],
       [
         { text: "📰 今日盤後日報", callback_data: "cmd:daily" },
-        { text: "🔔 訂閱每日推播", callback_data: "cmd:subscribe" },
+        { text: "📡 擷取證交所盤後", callback_data: "cmd:fetch" },
       ],
-      [{ text: "🌐 開啟孫悟空STOCK V9.3 網頁版", url: siteBase }],
+      [
+        { text: "🔔 訂閱每日推播", callback_data: "cmd:subscribe" },
+        { text: "🌐 開啟網頁版 V9.3", url: siteBase },
+      ],
     ],
   };
 
@@ -1008,10 +1037,13 @@ export function formatStockMessage(report, snapshotRow = null, siteBase = DEFAUL
     reply_markup: {
       inline_keyboard: [
         [
+          { text: "⚡ 證交所即時買賣", callback_data: `rt:${code}:none` },
           { text: `🔄 重查 ${name === code ? code : `${name} ${code}`}`, callback_data: `stock_refresh:${code}` },
-          { text: "📈 看大盤", callback_data: "cmd:market" },
         ],
-        [{ text: "🌐 開啟網頁版完整圖表", url: `${siteBase}/?stock=${encodeURIComponent(code)}` }],
+        [
+          { text: "📈 看大盤", callback_data: "cmd:market" },
+          { text: "🌐 網頁版完整圖表", url: `${siteBase}/?stock=${encodeURIComponent(code)}` },
+        ],
       ],
     },
   };
@@ -1108,6 +1140,194 @@ export function formatScreenMessage(strategies, mode, siteBase = DEFAULT_SITE_BA
   rows.push([{ text: "🌐 開啟孫悟空STOCK V9.3 網頁版", url: siteBase }]);
 
   return { text: lines.join("\n"), reply_markup: { inline_keyboard: rows } };
+}
+
+export async function fetchMarketApiJson(queryString, env, fetcher = fetch, { method = "GET" } = {}) {
+  const qs = String(queryString || "").replace(/^\?/, "");
+  if (env.MARKET_API && typeof env.MARKET_API.fetch === "function") {
+    const res = await env.MARKET_API.fetch(`https://market-api.internal/?${qs}`, {
+      method,
+      headers: { Accept: "application/json" },
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok && !data) throw new Error(`MARKET_API HTTP ${res.status}`);
+    return data;
+  }
+  const base = (env.MARKET_API_BASE_URL || DEFAULT_MARKET_API_BASE).replace(/\/$/, "");
+  const res = await fetcher(`${base}/?${qs}`, {
+    method,
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(20000),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok && !data) throw new Error(`MARKET_API HTTP ${res.status}`);
+  return data;
+}
+
+export function formatPostCloseFetchMessage(liveData, siteBase = DEFAULT_SITE_BASE) {
+  if (!liveData || !liveData.ok) {
+    return {
+      text: `❌ <b>手動擷取證交所盤後資料失敗</b>\n${escapeHtml(liveData?.error || (liveData?.sourceErrors || []).join("；") || "證交所暫時無回應，請稍後再試。")}`,
+      reply_markup: {
+        inline_keyboard: [[{ text: "🔄 重試擷取", callback_data: "cmd:fetch" }, { text: "📈 看大盤", callback_data: "cmd:market" }]],
+      },
+    };
+  }
+  const taiexTxt = liveData.taiex
+    ? `${fmtNum(liveData.taiex.close)}（${fmtSignedPct(liveData.taiex.pct)}）`
+    : "—";
+  const mc = liveData.marketChips;
+  const mcTxt = mc
+    ? `合計 <b>${fmtSignedYi(mc.totalYi)}</b>（外資 ${fmtSignedYi(mc.foreignYi)}｜投信 ${fmtSignedYi(mc.trustYi)}｜自營 ${fmtSignedYi(mc.dealerYi)}）`
+    : "尚未公告";
+  const sec = Number.isFinite(liveData.elapsedMs) ? `${(liveData.elapsedMs / 1000).toFixed(1)} 秒` : "—";
+
+  const lines = [
+    `📡 <b>證交所盤後資料手動擷取完成｜${escapeHtml(liveData.tradeDateIso || "最新")}</b>`,
+    `耗時 ${sec}${liveData.fromCache ? "（快取）" : ""}`,
+    "",
+    `• 📈 全市場收盤：<b>${liveData.counts?.total ?? 0}</b> 檔（上市 ${liveData.counts?.twse ?? 0}＋上櫃 ${liveData.counts?.tpex ?? 0}）`,
+    `• 🏛️ 加權指數 (TAIEX)：<b>${taiexTxt}</b>`,
+    `• 💰 三大法人：${mcTxt}`,
+    `• 🧾 個股法人買賣超：<b>${liveData.counts?.chipsCount ?? 0}</b> 檔`,
+    "",
+    `<i>已同步最新盤後行情與法人籌碼，可立即點選下方查大盤、籌碼或六大策略。</i>`,
+  ];
+
+  return {
+    text: lines.join("\n"),
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: "📈 大盤分析", callback_data: "cmd:market" },
+          { text: "💰 法人籌碼", callback_data: "cmd:chips" },
+          { text: "📰 盤後日報", callback_data: "cmd:daily" },
+        ],
+        [
+          { text: "🔄 再次擷取", callback_data: "cmd:fetch" },
+          { text: "🌐 開啟網頁版 V9.3", url: siteBase },
+        ],
+      ],
+    },
+  };
+}
+
+export function formatRealtimeSignalMessage({
+  rtData,
+  premarket,
+  posMode = "none",
+  entryPrice = null,
+  nowTime = null,
+  siteBase = DEFAULT_SITE_BASE,
+}) {
+  const mis = rtData?.mis || {};
+  const code = String(mis.code || rtData?.code || "");
+  const name = String(mis.name || rtData?.name || code);
+  const pre = premarket || {
+    asOfDate: "—",
+    N_HIGH: mis.high || mis.price || 0,
+    KEY_LOW: mis.low || mis.prevClose || 0,
+    HVN_SUPPORT: mis.low || mis.prevClose || 0,
+    HVN_RESIST: mis.high || mis.price || 0,
+    ATR14: Math.max(0.5, Math.round(((mis.high || mis.price || 100) - (mis.low || mis.price || 100)) * 100) / 100),
+    VOL_5D: mis.volumeLots || 1000,
+    BB_UPPER: mis.high || mis.price || 0,
+    BB_MID: mis.prevClose || mis.price || 0,
+    MA5: mis.prevClose || mis.price || 0,
+  };
+
+  const derived = RealtimeSignal.deriveRealtimeAndBar5m({
+    mis,
+    bars5m: rtData?.bars5m || [],
+    premarket: pre,
+    nowTime,
+  });
+  const effectiveEntry = Number.isFinite(Number(entryPrice)) && Number(entryPrice) > 0 ? Number(entryPrice) : mis.prevClose || mis.price;
+  const position =
+    posMode === "daytrade"
+      ? { entry_price: effectiveEntry, is_daytrade: true }
+      : posMode === "swing"
+      ? { entry_price: effectiveEntry, is_daytrade: false }
+      : null;
+
+  const sig = RealtimeSignal.evaluateRealtimeSignal({
+    now_time: nowTime,
+    premarket: pre,
+    rt: derived.rt,
+    bar5m: derived.bar5m,
+    position,
+  });
+
+  const actionMeta = {
+    BUY_BREAKOUT: "🚀 買進・強勢突破 (BUY_BREAKOUT)",
+    BUY_PULLBACK: "🎯 買進・回測轉強 (BUY_PULLBACK)",
+    HOLD: "🛡️ 續抱防守 (HOLD)",
+    TRIM: "✂️ 分批減碼 (TRIM)",
+    STOP_LOSS_SOFT: "⚠️ 警戒出場 (STOP_LOSS_SOFT)",
+    STOP_LOSS_HARD: "🛑 強制停損 (STOP_LOSS_HARD)",
+    WATCH: "👀 觀望留意 (WATCH)",
+    WAIT: "⏳ 等待觸發 (WAIT)",
+    DATA_STALE: "❌ 無有效成交價 (DATA_STALE)",
+  };
+  const posLabel =
+    posMode === "daytrade"
+      ? `當沖持倉（進場 ${fmtNum(effectiveEntry)}｜0.6x ATR）`
+      : posMode === "swing"
+      ? `波段持倉（進場 ${fmtNum(effectiveEntry)}｜1.5x ATR）`
+      : "空手（買進判斷）";
+  const volRatio = pre.VOL_5D > 0 ? `${(derived.rt.est_vol / pre.VOL_5D).toFixed(2)}x` : "—";
+  const spreadPct = Number.isFinite(sig.spread_pct) ? `${(sig.spread_pct * 100).toFixed(2)}%` : "—";
+  const outerPct = `${(derived.rt.outer_ratio * 100).toFixed(1)}%`;
+
+  const lines = [
+    `⚡ <b>證交所即時買賣建議｜${escapeHtml(name)}（${escapeHtml(code)}）</b>`,
+    `${mis.market === "TPEx" ? "上櫃" : "上市"}｜報價 ${escapeHtml(mis.date || "—")} ${escapeHtml(mis.time || "—")}｜${escapeHtml(rtData?.source || "TWSE MIS")}`,
+    `模式：<b>${posLabel}</b>`,
+    "",
+    `🎯 <b>即時決策：${escapeHtml(actionMeta[sig.action] || sig.action)}</b>`,
+    `• 判定理由：${escapeHtml(sig.reason)}`,
+    `• 防守停損價 (stop_price)：<b>${sig.stop_price ? fmtNum(sig.stop_price) : "—"}</b>`,
+    "",
+    `💹 <b>證交所即時行情與 5分K（${derived.bar5m.barCount} 根）</b>`,
+    `• 即時價：<b>${fmtNum(mis.price)}</b>（${Number.isFinite(mis.change) ? `${mis.change >= 0 ? "+" : ""}${mis.change}` : "—"} / ${fmtSignedPct(mis.pct)}）`,
+    `• 開／高／低：${fmtNum(mis.open)} ／ ${fmtNum(mis.high)} ／ ${fmtNum(mis.low)}（昨收 ${fmtNum(mis.prevClose)}）`,
+    `• 估計 VWAP：<b>${fmtNum(derived.rt.est_vwap)}</b>｜預估量 ${Math.round(derived.rt.est_vol).toLocaleString("en-US")} 張（${volRatio}）`,
+    `• 外盤力道：<b>${outerPct}</b>｜買一 ${fmtNum(derived.rt.bid1)} / 賣一 ${fmtNum(derived.rt.ask1)}（價差 ${spreadPct}）`,
+    `• 5分K狀態：收 ${fmtNum(derived.bar5m.close)}（${derived.bar5m.is_red ? "紅K" : "黑K"}）｜連破VWAP ${derived.bar5m.consec_below_vwap} 根｜回測支撐：${derived.bar5m.touched_support ? "是" : "否"}`,
+    `• 盤前結構 (${escapeHtml(pre.asOfDate)})：頸線 ${fmtNum(pre.N_HIGH)}｜關鍵低 ${fmtNum(pre.KEY_LOW)}｜MA5 ${fmtNum(pre.MA5)}｜ATR14 ${fmtNum(pre.ATR14)}`,
+  ];
+
+  const top3Book = [];
+  for (let i = 0; i < 3; i++) {
+    const b = mis.bids?.[i];
+    const a = mis.asks?.[i];
+    if (b || a) {
+      top3Book.push(`檔${i + 1}：買 ${b ? `${fmtNum(b.price)}(${b.vol})` : "—"} ｜ 賣 ${a ? `${fmtNum(a.price)}(${a.vol})` : "—"}`);
+    }
+  }
+  if (top3Book.length) {
+    lines.push("", "📋 <b>即時五檔（前三檔）</b>", ...top3Book);
+  }
+  lines.push("", "<i>規則引擎：evaluate_realtime_signal（與網頁版「⚡ 證交所即時買賣」完全同步）</i>");
+
+  const refEp = Math.round((mis.prevClose || mis.price || 0) * 100) / 100;
+  return {
+    text: lines.join("\n"),
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: "🔄 立即更新即時", callback_data: `rt:${code}:${posMode}:${entryPrice || ""}` },
+          { text: "📊 切換盤後分析", callback_data: `stock:${code}` },
+        ],
+        [
+          { text: posMode === "none" ? "• 空手判斷" : "空手判斷", callback_data: `rt:${code}:none` },
+          { text: posMode === "daytrade" ? "• 當沖持倉" : "當沖持倉", callback_data: `rt:${code}:daytrade:${refEp}` },
+          { text: posMode === "swing" ? "• 波段持倉" : "波段持倉", callback_data: `rt:${code}:swing:${refEp}` },
+        ],
+        [{ text: "🌐 網頁版開啟即時五檔", url: `${siteBase}/?stock=${encodeURIComponent(code)}` }],
+      ],
+    },
+  };
 }
 
 // Fetch static JSON safely:
@@ -1446,6 +1666,84 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
     return formatScreenMessage(strategies, parsed.mode, siteBase);
   }
 
+  if (parsed.type === "postclose_fetch") {
+    const liveData = await fetchMarketApiJson("market=POSTCLOSE_LIVE_FETCH&force=1", env, fetcher, { method: "POST" }).catch((err) => ({
+      ok: false,
+      error: String(err?.message || err),
+    }));
+    return formatPostCloseFetchMessage(liveData, siteBase);
+  }
+
+  if (parsed.type === "realtime") {
+    let code = "";
+    const q = String(parsed.query || "").trim();
+    if (/^[1-9]\d{3}$/.test(q)) {
+      code = q;
+    } else {
+      const snapshot = await getSnapshot(env, fetcher).catch(() => null);
+      const resolved = resolveStockFromSnapshot(q, snapshot);
+      if (resolved.exact?.code) {
+        code = String(resolved.exact.code);
+      } else if (resolved.matches.length > 1) {
+        return {
+          text: `找到多檔符合「<b>${escapeHtml(q)}</b>」的股票，請點選要查即時買賣的標的：`,
+          reply_markup: {
+            inline_keyboard: resolved.matches.map((m) => [
+              { text: `⚡ ${m.code} ${m.name}（${fmtNum(m.close)}）`, callback_data: `rt:${m.code}:none` },
+            ]),
+          },
+        };
+      } else {
+        return {
+          text: `⚠️ 找不到「<b>${escapeHtml(q)}</b>」對應的台股代號，請輸入例如 <code>/rt 2330</code>。`,
+        };
+      }
+    }
+
+    const [rtData, manifest] = await Promise.all([
+      fetchMarketApiJson(`market=TWSE_REALTIME&code=${encodeURIComponent(code)}`, env, fetcher, { method: "GET" }).catch((err) => ({
+        ok: false,
+        error: String(err?.message || err),
+      })),
+      fetchSiteJson("data/research/manifest.json", env, fetcher).catch(() => null),
+    ]);
+
+    if (!rtData || !rtData.ok) {
+      return {
+        text: `⚠️ 無法取得 <code>${escapeHtml(code)}</code> 證交所即時報價：${escapeHtml(rtData?.error || "請稍後再試")}`,
+        reply_markup: {
+          inline_keyboard: [[{ text: "🔄 重試即時", callback_data: `rt:${code}:none` }, { text: "📊 改看盤後分析", callback_data: `stock:${code}` }]],
+        },
+      };
+    }
+
+    let premarket = null;
+    try {
+      const entry = manifest?.stocks?.[code];
+      const rel = typeof entry === "string" ? entry : entry?.path;
+      if (rel) {
+        const stockDoc = await fetchSiteJson(`data/research/${rel}`, env, fetcher).catch(() => null);
+        const series = stockDoc?.dailySeries || stockDoc?.bars || [];
+        if (series.length >= 10) {
+          premarket = RealtimeSignal.computePremarketCache(series, {
+            excludeDate: rtData?.mis?.date || "",
+            volumeInShares: true,
+          });
+        }
+      }
+    } catch {
+      /* fallback inside formatter */
+    }
+
+    return formatRealtimeSignalMessage({
+      rtData,
+      premarket,
+      posMode: parsed.posMode || "none",
+      entryPrice: parsed.entryPrice ?? null,
+      siteBase,
+    });
+  }
+
   if (parsed.type === "stock_code" || parsed.type === "stock_query") {
     let code = parsed.code;
     let snapRow = null;
@@ -1520,10 +1818,20 @@ export async function processTelegramUpdate(update, env, fetcher = fetch) {
     else if (data === "cmd:chips") parsed = { type: "chips" };
     else if (data === "cmd:etf") parsed = { type: "etf" };
     else if (data === "cmd:daily") parsed = { type: "daily" };
+    else if (data === "cmd:fetch") parsed = { type: "postclose_fetch" };
     else if (data === "cmd:subscribe") parsed = { type: "subscribe" };
     else if (data === "cmd:unsubscribe") parsed = { type: "unsubscribe" };
     else if (data === "cmd:help") parsed = { type: "help" };
     else if (data.startsWith("cmd:screen:")) parsed = { type: "screen", mode: data.split(":")[2] || "momentum" };
+    else if (data.startsWith("rt:")) {
+      const parts = data.split(":");
+      parsed = {
+        type: "realtime",
+        query: parts[1] || "",
+        posMode: parts[2] || "none",
+        entryPrice: parts[3] && Number.isFinite(Number(parts[3])) ? Number(parts[3]) : null,
+      };
+    }
     else if (data.startsWith("stock_refresh:")) parsed = { type: "stock_code", code: data.slice(14), refresh: true };
     else if (data.startsWith("stock:")) parsed = { type: "stock_code", code: data.slice(6) };
     else parsed = { type: "help" };

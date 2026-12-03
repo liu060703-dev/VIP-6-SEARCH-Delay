@@ -283,3 +283,99 @@ test('formatStockMessage prefers Chinese company name over English API fallback 
     '聯發科'
   );
 });
+
+test('Telegram Bot V9.3 supports /rt realtime buy/sell signal and /fetch live TWSE post-close fetch via MARKET_API', async () => {
+  const bot = await import(workerUrl);
+
+  assert.deepEqual(bot.parseUserInput('/rt 2330'), {
+    type: 'realtime',
+    query: '2330',
+    posMode: 'none',
+    entryPrice: null,
+  });
+  assert.deepEqual(bot.parseUserInput('/rt 2330 2300 dt'), {
+    type: 'realtime',
+    query: '2330',
+    posMode: 'daytrade',
+    entryPrice: 2300,
+  });
+  assert.deepEqual(bot.parseUserInput('/rt 台積電 2250'), {
+    type: 'realtime',
+    query: '台積電',
+    posMode: 'swing',
+    entryPrice: 2250,
+  });
+  assert.deepEqual(bot.parseUserInput('/fetch'), { type: 'postclose_fetch' });
+  assert.deepEqual(bot.parseUserInput('擷取盤後'), { type: 'postclose_fetch' });
+
+  const env = {
+    SITE_ASSETS: createSiteAssetsBinding(),
+    MARKET_API: {
+      async fetch(url) {
+        const u = new URL(String(url));
+        const market = u.searchParams.get('market');
+        if (market === 'TWSE_REALTIME') {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              type: 'TWSE_REALTIME',
+              code: '2330',
+              name: '台積電',
+              market: 'TWSE',
+              source: 'TWSE MIS 官方即時報價＋當日5分K',
+              mis: {
+                code: '2330',
+                name: '台積電',
+                market: 'TWSE',
+                date: '2026-12-03',
+                time: '10:30:00',
+                price: 2315,
+                prevClose: 2310,
+                open: 2300,
+                high: 2330,
+                low: 2280,
+                change: 5,
+                pct: 0.22,
+                volumeLots: 23665,
+                bids: [{ price: 2315, vol: 401 }],
+                asks: [{ price: 2320, vol: 736 }],
+              },
+              bars5m: [
+                { time: '10:20', open: 2305, high: 2312, low: 2300, close: 2310, volumeLots: 300 },
+                { time: '10:25', open: 2310, high: 2318, low: 2308, close: 2315, volumeLots: 420 },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        if (market === 'POSTCLOSE_LIVE_FETCH') {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              type: 'POSTCLOSE_LIVE_FETCH',
+              tradeDateIso: '2026-12-03',
+              elapsedMs: 2800,
+              counts: { twse: 1084, tpex: 871, total: 1955, chipsCount: 1830 },
+              taiex: { close: 42043.09, pct: 1.92 },
+              marketChips: { foreignYi: 344, trustYi: 92.3, dealerYi: 72.3, totalYi: 508 },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response('not found', { status: 404 });
+      },
+    },
+  };
+
+  const rtSwing = await bot.handleCommand({ type: 'realtime', query: '2330', posMode: 'swing', entryPrice: 2250 }, 123, env);
+  assert.match(rtSwing.text, /證交所即時買賣建議｜台積電（2330）/);
+  assert.match(rtSwing.text, /波段持倉/);
+  assert.match(rtSwing.text, /防守停損價/);
+  assert.match(rtSwing.text, /即時五檔/);
+
+  const liveFetch = await bot.handleCommand({ type: 'postclose_fetch' }, 123, env);
+  assert.match(liveFetch.text, /證交所盤後資料手動擷取完成｜2026-12-03/);
+  assert.match(liveFetch.text, /1955/);
+  assert.match(liveFetch.text, /42,043\.09/);
+  assert.match(liveFetch.text, /\+508億/);
+});

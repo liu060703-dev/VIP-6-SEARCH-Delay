@@ -288,7 +288,9 @@
     try {
       setProgress(6, '載入最新盤後快照、加權指數與法人籌碼…');
       const [marketDoc, manifestDoc, chipsDoc] = await Promise.all([
-        fetchJson('./data/market/latest.json', 15000),
+        root.ShitouPostCloseHubV1?.getDataset
+          ? root.ShitouPostCloseHubV1.getDataset('data/market/latest.json')
+          : fetchJson('./data/market/latest.json', 15000),
         fetchJson('./data/research/manifest.json', 15000),
         fetchJson('./data/chips/stocks-latest.json', 15000).catch(() => ({ stocks: {} })),
       ]);

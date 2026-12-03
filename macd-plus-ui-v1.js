@@ -251,7 +251,9 @@
 
       setProgress(8, '正在載入最新盤後行情、官方資本額、三大法人籌碼與大盤燈號…');
       const [latest, excl, capitalDoc, chipsDoc, taiexDoc, manifest] = await Promise.all([
-        fetchJsonNoStore('./data/market/latest.json'),
+        root.ShitouPostCloseHubV1?.getDataset
+          ? root.ShitouPostCloseHubV1.getDataset('data/market/latest.json')
+          : fetchJsonNoStore('./data/market/latest.json'),
         fetchJsonNoStore('./data/market/scan-exclusions.json'),
         fetchJsonNoStore('./data/market/company-capital.json'),
         fetchJsonNoStore('./data/chips/stocks-latest.json').catch(() => ({ stocks: {} })),

@@ -4200,3 +4200,479 @@ body.viewport-mobile .sr-sep { display: none; }
   margin-top: 6px;
   padding-top: 6px;
 }
+
+/* Header Manual Post-Close Fetch Pill & Modal */
+.pchub-header-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 30px !important;
+  padding: 4px 12px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(201, 162, 63, 0.48) !important;
+  background: rgba(201, 162, 63, 0.14) !important;
+  color: #f6e2a1 !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  cursor: pointer;
+  white-space: nowrap !important;
+  transition: all 0.16s ease;
+}
+.pchub-header-btn:hover:not(:disabled) {
+  background: rgba(201, 162, 63, 0.28) !important;
+  border-color: rgba(246, 226, 161, 0.8) !important;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+.pchub-header-btn:disabled,
+.pchub-header-btn.is-busy {
+  opacity: 0.72 !important;
+  cursor: wait !important;
+}
+.pchub-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 9990;
+  max-width: min(520px, calc(100vw - 36px));
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(16, 20, 42, 0.96);
+  border: 1px solid rgba(201, 162, 63, 0.48);
+  color: #f4f1ea;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.pchub-toast.is-show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.pchub-toast.is-ok {
+  border-color: rgba(69, 196, 150, 0.6);
+  color: #d1fae5;
+}
+.pchub-toast.is-warn {
+  border-color: rgba(246, 226, 161, 0.65);
+  color: #fef3c7;
+}
+.pchub-toast.is-err {
+  border-color: rgba(232, 106, 122, 0.65);
+  color: #fecdd3;
+}
+body.viewport-mobile .pchub-header-btn {
+  padding: 4px 9px !important;
+  font-size: 11.5px !important;
+}
+body.viewport-mobile .pchub-toast {
+  bottom: 76px;
+  right: 12px;
+  left: 12px;
+  max-width: none;
+  font-size: 12px;
+}
+
+/* ============================================================================
+ * V9.3 個股分頁「盤後分析 vs 證交所即時買賣」雙獨立分頁互斥切換
+ * ============================================================================ */
+body.workspace-v831:not([data-workspace-v831="stock"]) #stockModeTabsV93,
+body.workspace-v831:not([data-workspace-v831="stock"]) #stockRealtimeCardV93 {
+  display: none !important;
+}
+html body.ui-polish-v1[data-stock-subtab="postclose"] #stockRealtimeBtnV93,
+body[data-stock-subtab="postclose"] #stockRealtimeCardV93 {
+  display: none !important;
+}
+html body.ui-polish-v1[data-stock-subtab="realtime"] #searchButton,
+body[data-stock-subtab="realtime"] #result,
+body[data-stock-subtab="realtime"] #workspaceStockActionsSlot,
+body[data-stock-subtab="realtime"] #stockReportActionsPanel,
+body[data-stock-subtab="realtime"] #loading,
+body[data-stock-subtab="realtime"] #error,
+body[data-stock-subtab="realtime"] .quick-actions,
+body[data-stock-subtab="realtime"] .quick-actions + .hint {
+  display: none !important;
+}
+html body.ui-polish-v1 .rt-mode-tabs {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  margin: 0 0 14px 0 !important;
+  border-radius: 999px !important;
+  background: rgba(10, 14, 30, 0.88) !important;
+  border: 1px solid rgba(201, 162, 63, 0.34) !important;
+  box-sizing: border-box !important;
+}
+html body.ui-polish-v1 .rt-mode-tab {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 18px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #b4bdd6 !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  white-space: nowrap !important;
+  transition: all 0.16s ease;
+}
+html body.ui-polish-v1 .rt-mode-tab:hover {
+  color: #ffffff !important;
+}
+html body.ui-polish-v1 .rt-mode-tab.is-active[data-stock-subtab="postclose"] {
+  background: linear-gradient(135deg, rgba(201, 162, 63, 0.30), rgba(201, 162, 63, 0.14)) !important;
+  border-color: rgba(246, 226, 161, 0.68) !important;
+  color: #f6e2a1 !important;
+}
+html body.ui-polish-v1 .rt-mode-tab.is-active[data-stock-subtab="realtime"] {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.30), rgba(14, 116, 144, 0.18)) !important;
+  border-color: rgba(125, 211, 252, 0.72) !important;
+  color: #e0f2fe !important;
+}
+.rt-idle-box {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: rgba(10, 14, 30, 0.62);
+  border: 1px dashed rgba(56, 189, 248, 0.36);
+  color: #cbd5e1;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.rt-idle-box strong {
+  display: block;
+  color: #bae6fd;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.rt-idle-box p { margin: 0; }
+.rt-idle-box code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+}
+
+/* ============================================================================
+ * V9.3 個股分頁「證交所即時 API＋買進賣出建議」獨立按鍵與診斷字卡
+ * ============================================================================ */
+html body.ui-polish-v1 #stockRealtimeBtnV93 {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-height: 46px !important;
+  padding: 10px 18px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(56, 189, 248, 0.56) !important;
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.34), rgba(15, 23, 42, 0.94)) !important;
+  color: #bae6fd !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+html body.ui-polish-v1 #stockRealtimeBtnV93:hover:not(:disabled) {
+  border-color: rgba(125, 211, 252, 0.9) !important;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.42), rgba(15, 23, 42, 0.96)) !important;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+html body.ui-polish-v1 #stockRealtimeBtnV93:disabled {
+  opacity: 0.68 !important;
+  cursor: wait !important;
+}
+.rt-signal-card[hidden] { display: none !important; }
+.rt-signal-card {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(165deg, rgba(19, 26, 58, 0.96), rgba(12, 16, 36, 0.98));
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  border-left: 4px solid #38bdf8;
+  box-shadow: 0 12px 30px rgba(4, 8, 22, 0.44);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rt-head-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rt-live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+}
+.rt-live-dot.is-live {
+  background: #4fe0a8;
+  box-shadow: 0 0 10px rgba(79, 224, 168, 0.95);
+}
+.rt-title {
+  font-size: 18px;
+  color: #f4f1ea;
+  letter-spacing: 0.02em;
+}
+.rt-tag {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  color: #bae6fd;
+}
+.rt-meta {
+  font-size: 12px;
+  color: #9ba4bf;
+}
+.rt-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.rt-mini-btn.is-active {
+  border-color: rgba(79, 224, 168, 0.65) !important;
+  background: rgba(79, 224, 168, 0.18) !important;
+  color: #a7f3d0 !important;
+}
+.rt-signal-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 162, 63, 0.3);
+  background: rgba(10, 14, 30, 0.74);
+}
+.rt-signal-banner.is-buy {
+  border-color: rgba(255, 117, 136, 0.55);
+  background: linear-gradient(135deg, rgba(255, 117, 136, 0.16), rgba(14, 18, 38, 0.92));
+}
+.rt-signal-banner.is-sell {
+  border-color: rgba(79, 224, 168, 0.55);
+  background: linear-gradient(135deg, rgba(79, 224, 168, 0.16), rgba(14, 18, 38, 0.92));
+}
+.rt-signal-banner.is-hold {
+  border-color: rgba(56, 189, 248, 0.48);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(14, 18, 38, 0.92));
+}
+.rt-signal-banner.is-warn {
+  border-color: rgba(246, 226, 161, 0.55);
+  background: linear-gradient(135deg, rgba(201, 162, 63, 0.16), rgba(14, 18, 38, 0.92));
+}
+.rt-signal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #f6e2a1;
+}
+.rt-signal-badge small {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+.rt-signal-badge.is-buy { color: #ff99a8; }
+.rt-signal-badge.is-sell { color: #6ee7b7; }
+.rt-signal-badge.is-hold { color: #7dd3fc; }
+.rt-signal-reason {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: #f4f1ea;
+  font-weight: 600;
+}
+.rt-signal-stop {
+  text-align: right;
+  min-width: 140px;
+}
+.rt-signal-stop span {
+  display: block;
+  font-size: 11.5px;
+  color: #9ba4bf;
+}
+.rt-signal-stop strong {
+  font-size: 20px;
+  color: #f6e2a1;
+  font-variant-numeric: tabular-nums;
+}
+.rt-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(10, 14, 30, 0.62);
+  border: 1px solid rgba(201, 162, 63, 0.18);
+}
+.rt-ctrl-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rt-ctrl-label {
+  font-size: 12px;
+  color: #9ba4bf;
+  font-weight: 700;
+}
+.rt-seg {
+  display: inline-flex;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(201, 162, 63, 0.28);
+  background: rgba(15, 20, 42, 0.9);
+}
+.rt-seg button {
+  border: 0;
+  background: transparent;
+  color: #cbd5e1;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rt-seg button.is-active {
+  background: rgba(201, 162, 63, 0.26);
+  color: #f6e2a1;
+  font-weight: 800;
+}
+.rt-ctrl-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #f6e2a1;
+  font-weight: 700;
+}
+.rt-ctrl-input input,
+.rt-time-input {
+  width: 96px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(201, 162, 63, 0.38);
+  background: rgba(12, 16, 36, 0.92);
+  color: #fff;
+  font-size: 12.5px;
+}
+.rt-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.rt-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 12px;
+}
+.rt-bar5m-box,
+.rt-orderbook-box {
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: rgba(10, 14, 30, 0.68);
+  border: 1px solid rgba(201, 162, 63, 0.18);
+}
+.rt-sub-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f6e2a1;
+  margin-bottom: 8px;
+}
+.rt-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+.rt-pill-row > span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(201, 162, 63, 0.2);
+}
+.rt-pill-row strong { color: #ffffff; }
+.rt-rule-hint {
+  font-size: 11.5px;
+  color: #9ba4bf;
+  line-height: 1.55;
+}
+.rt-ob-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rt-ob-table th,
+.rt-ob-table td {
+  padding: 3px 6px;
+  text-align: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+.rt-ob-table th { color: #9ba4bf; font-weight: 600; }
+.rt-ob-bid { color: #ff8a98; font-weight: 700; }
+.rt-ob-ask { color: #6ee7b7; font-weight: 700; }
+.rt-ob-lvl { color: #7f89a6; font-size: 11px; }
+.rt-ob-vol { color: #e2e8f0; }
+.rt-loading-box,
+.rt-error-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.rt-loading-box {
+  background: rgba(56, 189, 248, 0.1);
+  color: #bae6fd;
+}
+.rt-error-box {
+  background: rgba(232, 106, 122, 0.14);
+  color: #fecdd3;
+}
+body.viewport-mobile .rt-metrics-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+body.viewport-mobile .rt-bottom-grid {
+  grid-template-columns: 1fr;
+}
+body.viewport-mobile .rt-signal-stop {
+  text-align: left;
+}

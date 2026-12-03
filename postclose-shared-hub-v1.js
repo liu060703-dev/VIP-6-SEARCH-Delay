@@ -14,9 +14,32 @@
   'use strict';
   const doc = root.document;
 
+  const MARKET_API_BASE = 'https://vip-6-market-api.liu060703.workers.dev';
+  const GITHUB_ACTIONS_WORKFLOW_URL =
+    'https://github.com/liu060703-dev/VIP-6-SEARCH-Delay/actions/workflows/update-market-snapshot.yml';
+  const STRATEGY_CACHE_KEYS = [
+    'momentum_v21',
+    'daytrade_long_v2',
+    'daytrade_short_v2',
+    'strong_v21',
+    'macdplus_v2',
+    'aiscreener',
+  ];
+
   const datasetPromises = new Map();
   let hubPromise = null;
   let hubData = null;
+  let liveOverlay = null;
+  let toastTimer = null;
+  let manualFetching = false;
+
+  function isLocalHost() {
+    try {
+      return /^(localhost|127\.0\.0\.1)$/i.test(String(root.location?.hostname || ''));
+    } catch {
+      return false;
+    }
+  }
 
   function esc(v) {
     return String(v ?? '')
@@ -47,10 +70,17 @@
     if (!force && datasetPromises.has(clean)) {
       return datasetPromises.get(clean);
     }
-    const p = fetch(`./${clean}?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' })
+    const bust = force ? Date.now() : Math.floor(Date.now() / 60000);
+    const p = fetch(`./${clean}?t=${bust}`, { cache: 'no-store' })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status} (${clean})`);
         return res.json();
+      })
+      .then((data) => {
+        if (clean === 'data/market/latest.json' && liveOverlay?.ok && Array.isArray(liveOverlay.rows) && liveOverlay.rows.length >= 500) {
+          return mergeLiveRowsIntoLatest(data, liveOverlay);
+        }
+        return data;
       })
       .catch((err) => {
         datasetPromises.delete(clean);
@@ -58,6 +88,199 @@
       });
     datasetPromises.set(clean, p);
     return p;
+  }
+
+  function mergeLiveRowsIntoLatest(baseLatest, overlay) {
+    if (!baseLatest || !Array.isArray(baseLatest.rows) || !overlay?.rows?.length) return baseLatest;
+    const baseMap = new Map();
+    for (const r of baseLatest.rows) {
+      if (r?.code) baseMap.set(String(r.code), r);
+    }
+    const mergedRows = overlay.rows.map((lr) => {
+      const prev = baseMap.get(String(lr.code));
+      if (!prev) return lr;
+      return {
+        ...prev,
+        ...lr,
+        industry: prev.industry || lr.industry || '',
+        industryName: prev.industryName || prev.industry || lr.industryName || '',
+      };
+    });
+    return {
+      ...baseLatest,
+      tradeDate: overlay.tradeDate || baseLatest.tradeDate,
+      tradeDateIso: overlay.tradeDateIso || baseLatest.tradeDateIso,
+      liveManualFetchAt: overlay.fetchedAt,
+      rows: mergedRows,
+    };
+  }
+
+  function clearAllCaches() {
+    datasetPromises.clear();
+    hubPromise = null;
+    hubData = null;
+    const cache = root.ShitouScanCacheV1;
+    if (cache && typeof cache.clear === 'function') {
+      for (const k of STRATEGY_CACHE_KEYS) {
+        try {
+          cache.clear(k);
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  }
+
+  function applyLivePostCloseOverlay(payload) {
+    if (!payload || !payload.ok) return { applied: false, reason: 'invalid' };
+    // Never roll back newer site hub data with an older upstream OpenAPI cache date
+    const existingDate = String(hubData?.tradeDateIso || '');
+    const incomingDate = String(payload.tradeDateIso || '');
+    if (existingDate && incomingDate && incomingDate < existingDate) {
+      return { applied: false, reason: 'older_than_hub', existingDate, incomingDate };
+    }
+    liveOverlay = payload;
+    datasetPromises.delete('data/market/latest.json');
+    if (hubData && hubData.byStock && payload.chipsByCode) {
+      for (const [code, arr] of Object.entries(payload.chipsByCode)) {
+        if (!Array.isArray(arr) || arr.length < 4) continue;
+        const rec = hubData.byStock[code];
+        if (!rec) continue;
+        rec.chips = {
+          ...(rec.chips || {}),
+          f1: arr[0],
+          t1: arr[1],
+          d1: arr[2],
+          tot1: arr[3],
+        };
+      }
+      if (payload.marketChips) {
+        hubData.marketChips = payload.marketChips;
+      }
+    }
+    // Re-render cross-panel strips on visible cards so updated chips show immediately
+    if (doc) {
+      doc.querySelectorAll('.pchub-cross-strip').forEach((el) => el.remove());
+      doc.querySelectorAll('#stockSharedResonanceV93').forEach((el) => el.remove());
+      scheduleEnhance();
+    }
+    return { applied: true, existingDate, incomingDate };
+  }
+
+  async function fetchJsonEndpoint(url, options = {}, timeoutMs = 20000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { cache: 'no-store', ...options, signal: ctrl.signal });
+      const text = await res.text();
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = { ok: false, error: text.slice(0, 200) };
+      }
+      return { ok: res.ok, status: res.status, data };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function fetchCloudPostCloseStatus() {
+    const candidates = isLocalHost()
+      ? [`./__api/postclose-status?t=${Date.now()}`, `${MARKET_API_BASE}/?market=POSTCLOSE_STATUS&t=${Date.now()}`]
+      : [`${MARKET_API_BASE}/?market=POSTCLOSE_STATUS&t=${Date.now()}`];
+    for (const u of candidates) {
+      try {
+        const res = await fetchJsonEndpoint(u, { method: 'GET' }, 10000);
+        if (res.ok && res.data?.type === 'POSTCLOSE_STATUS') return res.data;
+      } catch {
+        /* try next */
+      }
+    }
+    return null;
+  }
+
+  async function fetchLiveTwsePostClose({ force = true } = {}) {
+    const q = force ? '&force=1' : '';
+    const candidates = isLocalHost()
+      ? [`./__api/postclose-live-fetch?t=${Date.now()}${q}`, `${MARKET_API_BASE}/?market=POSTCLOSE_LIVE_FETCH${q}&t=${Date.now()}`]
+      : [`${MARKET_API_BASE}/?market=POSTCLOSE_LIVE_FETCH${q}&t=${Date.now()}`];
+    let lastErr = '無法連線至證交所盤後擷取服務';
+    for (const u of candidates) {
+      try {
+        const res = await fetchJsonEndpoint(u, { method: 'POST' }, 25000);
+        if (res.data && res.data.type === 'POSTCLOSE_LIVE_FETCH') {
+          if (res.data.ok) {
+            const overlayStatus = applyLivePostCloseOverlay(res.data);
+            return { ...res.data, overlayStatus };
+          }
+          lastErr = (res.data.sourceErrors || []).join('；') || res.data.error || `HTTP ${res.status}`;
+        } else if (res.data?.error) {
+          lastErr = res.data.error;
+        }
+      } catch (e) {
+        lastErr = e?.name === 'AbortError' ? '證交所連線逾時，請稍後再試' : String(e?.message || e);
+      }
+    }
+    throw new Error(lastErr);
+  }
+
+  async function triggerCloudWorkflowRefresh({ force = false } = {}) {
+    const res = await fetchJsonEndpoint(
+      `${MARKET_API_BASE}/?market=POSTCLOSE_REFRESH`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ force: Boolean(force) }),
+      },
+      15000
+    );
+    return res.data || { ok: false, code: 'UNKNOWN', message: `HTTP ${res.status}`, actionsUrl: GITHUB_ACTIONS_WORKFLOW_URL };
+  }
+
+  async function reloadAllSharedSnapshots() {
+    clearAllCaches();
+    const freshHub = await loadHub({ force: true });
+    if (doc) {
+      doc.querySelectorAll('.pchub-cross-strip').forEach((el) => el.remove());
+      doc.querySelectorAll('#stockSharedResonanceV93').forEach((el) => el.remove());
+      doc.querySelectorAll('[data-pchub-board-done]').forEach((el) => {
+        delete el.dataset.pchubBoardDone;
+        el.querySelectorAll('.pchub-mini-wrap').forEach((w) => w.remove());
+      });
+      scheduleEnhance();
+    }
+    return freshHub;
+  }
+
+  function rescanActivePanel({ force = false } = {}) {
+    const st = root.ShitouWorkspaceV831?.getState?.();
+    if (!st || st.tab !== 'filters') return false;
+    const f = st.filter;
+    if (f === 'momentum' && typeof root.runMomentumScanV3769 === 'function') {
+      root.runMomentumScanV3769({ force });
+      return true;
+    }
+    if (f === 'strong' && typeof root.runStrongStockScanV47 === 'function') {
+      root.runStrongStockScanV47({ force });
+      return true;
+    }
+    if (f === 'daytrade' && typeof root.runDayTradeLongScanV2 === 'function') {
+      root.runDayTradeLongScanV2({ force });
+      return true;
+    }
+    if (f === 'macdplus' && typeof root.runMacdPlusScanV1 === 'function') {
+      root.runMacdPlusScanV1({ force });
+      return true;
+    }
+    if (f === 'aiscreener' && typeof root.runAiScreenerScanV2 === 'function') {
+      if (force && root.ShitouAiScreenerUiV2?.getState) {
+        root.ShitouAiScreenerUiV2.getState().forceRescan = true;
+      }
+      root.runAiScreenerScanV2();
+      return true;
+    }
+    return false;
   }
 
   async function loadHub({ force = false } = {}) {
@@ -291,9 +514,102 @@
     enhanceStockDetailPanel();
   }
 
+  function showToast(message, tone = 'ok', durationMs = 5500) {
+    if (!doc || !doc.body) return;
+    let toast = doc.getElementById('postCloseToastV93');
+    if (!toast) {
+      toast = doc.createElement('div');
+      toast.id = 'postCloseToastV93';
+      toast.className = 'pchub-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      doc.body.appendChild(toast);
+    }
+    toast.className = `pchub-toast is-${tone} is-show`;
+    toast.textContent = message;
+    if (toastTimer) clearTimeout(toastTimer);
+    if (durationMs > 0) {
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('is-show');
+      }, durationMs);
+    }
+  }
+
+  async function runOneClickManualFetch() {
+    if (manualFetching) return null;
+    manualFetching = true;
+    const btn = doc?.getElementById('postCloseFetchBtnV93');
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('is-busy');
+      btn.textContent = '⏳ 擷取中…';
+    }
+    showToast('⏳ 正在連線證交所／櫃買中心擷取最新盤後資料…', 'loading', 0);
+
+    try {
+      await loadHub().catch(() => null);
+      const data = await fetchLiveTwsePostClose({ force: true });
+      const mmdd = String(data.tradeDateIso || '').slice(5).replace('-', '/');
+      const taiexPart = data.taiex
+        ? `｜TAIEX ${Number(data.taiex.close).toLocaleString('en-US')} (${data.taiex.pct >= 0 ? '+' : ''}${data.taiex.pct}%)`
+        : '';
+      const chipsPart = data.marketChips ? `｜法人 ${fmtSignedYi(data.marketChips.totalYi)}` : '';
+      const isOlder = data.overlayStatus?.reason === 'older_than_hub';
+
+      if (isOlder) {
+        showToast(
+          `⚠️ 證交所快取為 ${data.tradeDateIso}，站台共享資料（${data.overlayStatus.existingDate}）較新，已保留站台資料。`,
+          'warn',
+          6500
+        );
+      } else {
+        showToast(
+          `✅ 盤後 ${data.tradeDateIso} 已同步｜${data.counts.total}檔${taiexPart}${chipsPart}`,
+          'ok',
+          6000
+        );
+        rescanActivePanel({ force: true });
+      }
+
+      if (btn) {
+        btn.textContent = mmdd ? `✅ 已同步 ${mmdd}` : '✅ 已同步';
+        setTimeout(() => {
+          if (btn && !manualFetching) btn.textContent = '📡 擷取盤後';
+        }, 4000);
+      }
+      return data;
+    } catch (err) {
+      showToast(`❌ 擷取證交所盤後資料失敗：${err?.message || err}`, 'err', 6500);
+      if (btn) btn.textContent = '📡 擷取盤後';
+      return null;
+    } finally {
+      manualFetching = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('is-busy');
+      }
+    }
+  }
+
+  function ensureHeaderFetchButton() {
+    if (!doc) return;
+    const tools = doc.querySelector('.header-right-tools');
+    if (!tools || doc.getElementById('postCloseFetchBtnV93')) return;
+    const btn = doc.createElement('button');
+    btn.id = 'postCloseFetchBtnV93';
+    btn.type = 'button';
+    btn.className = 'pchub-header-btn';
+    btn.title = '一鍵手動擷取證交所／櫃買中心最新盤後行情與三大法人籌碼，並同步共享至全站各版塊';
+    btn.textContent = '📡 擷取盤後';
+    btn.addEventListener('click', runOneClickManualFetch);
+    tools.prepend(btn);
+  }
+
   function boot() {
     if (!doc) return;
     doc.getElementById('postCloseHubBarV93')?.remove();
+    doc.getElementById('postCloseManualModalV93')?.remove();
+    ensureHeaderFetchButton();
     loadHub().then((data) => {
       if (!data) return;
       scheduleEnhance();
@@ -302,6 +618,7 @@
         if (timer) return;
         timer = setTimeout(() => {
           timer = null;
+          ensureHeaderFetchButton();
           scheduleEnhance();
         }, 120);
       });
@@ -322,5 +639,11 @@
     buildCrossStripHtml,
     jumpToStrategy,
     getHubSync: () => hubData,
+    getLiveOverlay: () => liveOverlay,
+    fetchLiveTwsePostClose,
+    fetchCloudPostCloseStatus,
+    triggerCloudWorkflowRefresh,
+    reloadAllSharedSnapshots,
+    runOneClickManualFetch,
   });
 })(globalThis);

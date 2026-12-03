@@ -65,10 +65,14 @@ test('postclose-hub.json contains all 6 strategy reports and consistent cross-pa
 test('frontend modules, index.html, and GitHub workflows wire the shared post-close hub', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(html.includes('./postclose-shared-hub-v1.js'), 'index.html must load postclose-shared-hub-v1.js');
-  const skipMatches = html.match(/\.pchub-cross-strip,#stockSharedResonanceV93/g) || [];
-  assert.equal(skipMatches.length, 3, 'all 3 plain-language DOM walkers must skip shared hub badges');
+  const skipMatches = html.match(/\.pchub-cross-strip,#stockSharedResonanceV93,#postCloseFetchBtnV93,#postCloseToastV93,#stockRealtimeBtnV93,#stockRealtimeCardV93/g) || [];
+  assert.equal(skipMatches.length, 3, 'all 3 plain-language DOM walkers must skip shared hub badges, one-click fetch & stock realtime UI');
   const hubJs = fs.readFileSync(path.join(ROOT, 'postclose-shared-hub-v1.js'), 'utf8');
   assert.ok(!hubJs.includes('function renderTopHubBar'), 'top summary card must remain removed');
+  assert.ok(!hubJs.includes('function ensureManualFetchModal'), 'popup modal must remain removed (one-click button only)');
+  assert.ok(hubJs.includes('postCloseFetchBtnV93'), 'header one-click manual post-close fetch button must be wired');
+  assert.ok(hubJs.includes('runOneClickManualFetch'), 'one-click manual fetch handler must be exported');
+  assert.ok(hubJs.includes('fetchLiveTwsePostClose'), 'live TWSE post-close fetch client must be exported');
 
   const wiredFiles = [
     'main-uptrend-v21-ui.js',
@@ -91,7 +95,51 @@ test('frontend modules, index.html, and GitHub workflows wire the shared post-cl
   const snapWf = fs.readFileSync(path.join(ROOT, '.github/workflows/update-market-snapshot.yml'), 'utf8');
   assert.ok(snapWf.includes('scripts/build-postclose-hub.cjs'), 'update-market-snapshot.yml must run build-postclose-hub.cjs');
   assert.ok(snapWf.includes('scripts/update-index-snapshot.cjs'), 'update-market-snapshot.yml must refresh TAIEX index');
+  assert.ok(snapWf.includes('force_refresh'), 'update-market-snapshot.yml must support manual force_refresh input');
 
   const deployWf = fs.readFileSync(path.join(ROOT, '.github/workflows/deploy-cloudflare.yml'), 'utf8');
   assert.ok(deployWf.includes('data/market/postclose-hub.json'), 'deploy-cloudflare.yml must trigger on postclose-hub.json');
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts['postclose:fetch'], 'node scripts/manual-postclose-fetch.cjs');
+  assert.ok(fs.existsSync(path.join(ROOT, 'scripts/manual-postclose-fetch.cjs')));
+});
+
+test('market-worker.mjs exposes POSTCLOSE_STATUS, POSTCLOSE_LIVE_FETCH, and POSTCLOSE_REFRESH with CORS POST support', async () => {
+  const { pathToFileURL } = require('node:url');
+  const mod = await import(pathToFileURL(path.join(ROOT, 'market-worker.mjs')).href);
+  const worker = mod.default;
+
+  // OPTIONS CORS allows GET, POST, OPTIONS
+  const optRes = await worker.fetch(
+    new Request('https://vip-6-market-api.liu060703.workers.dev/?market=POSTCLOSE_REFRESH', {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://vip-6-search-delay.liu060703.workers.dev' },
+    }),
+    {}
+  );
+  assert.equal(optRes.status, 204);
+  assert.match(optRes.headers.get('Access-Control-Allow-Methods') || '', /POST/);
+
+  // POSTCLOSE_REFRESH rejects GET with 405
+  const badGet = await worker.fetch(
+    new Request('https://vip-6-market-api.liu060703.workers.dev/?market=POSTCLOSE_REFRESH', { method: 'GET' }),
+    {}
+  );
+  assert.equal(badGet.status, 405);
+
+  // POSTCLOSE_REFRESH without GITHUB_ACTIONS_TOKEN returns graceful TOKEN_MISSING + actionsUrl
+  const noTok = await worker.fetch(
+    new Request('https://vip-6-market-api.liu060703.workers.dev/?market=POSTCLOSE_REFRESH', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ force: true }),
+    }),
+    { GITHUB_REPO: 'liu060703-dev/VIP-6-SEARCH-Delay' }
+  );
+  assert.equal(noTok.status, 200);
+  const noTokJson = await noTok.json();
+  assert.equal(noTokJson.ok, false);
+  assert.equal(noTokJson.code, 'TOKEN_MISSING');
+  assert.match(String(noTokJson.actionsUrl || ''), /github\.com\/liu060703-dev\/VIP-6-SEARCH-Delay/);
 });

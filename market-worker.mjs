@@ -482,17 +482,13 @@ export default {
     const corsHeaders = {
       "Access-Control-Allow-Origin": allowedOrigin ? (reqOrigin || "https://vip-6-search-delay.liu060703.workers.dev") : "https://vip-6-search-delay.liu060703.workers.dev",
       "Vary": "Origin",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Access-Control-Max-Age": "86400"
     };
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
-    }
-
-    if (request.method !== "GET") {
-      return jsonResponse({ version: VERSION, error: "僅支援 GET 請求。" }, 405, corsHeaders);
     }
 
     const url = new URL(request.url);
@@ -503,6 +499,35 @@ export default {
     ).trim().toUpperCase();
 
     const debugMode = url.searchParams.get("debug") === "1";
+
+    if (market === "POSTCLOSE_STATUS") {
+      if (request.method !== "GET") {
+        return jsonResponse({ version: VERSION, error: "POSTCLOSE_STATUS 僅支援 GET 請求。" }, 405, corsHeaders);
+      }
+      return handlePostCloseStatusV93(request, corsHeaders, env);
+    }
+    if (market === "POSTCLOSE_LIVE_FETCH") {
+      if (!["GET", "POST"].includes(request.method)) {
+        return jsonResponse({ version: VERSION, error: "POSTCLOSE_LIVE_FETCH 僅支援 GET 或 POST 請求。" }, 405, corsHeaders);
+      }
+      return handlePostCloseLiveFetchV93(request, corsHeaders, env);
+    }
+    if (market === "POSTCLOSE_REFRESH") {
+      if (request.method !== "POST") {
+        return jsonResponse({ version: VERSION, error: "POSTCLOSE_REFRESH 僅支援 POST 請求。" }, 405, corsHeaders);
+      }
+      return handlePostCloseRefreshV93(request, corsHeaders, env);
+    }
+    if (market === "TWSE_REALTIME") {
+      if (request.method !== "GET") {
+        return jsonResponse({ version: VERSION, error: "TWSE_REALTIME 僅支援 GET 請求。" }, 405, corsHeaders);
+      }
+      return handleTwseRealtimeQuoteV93(request, corsHeaders, env);
+    }
+
+    if (request.method !== "GET") {
+      return jsonResponse({ version: VERSION, error: "僅支援 GET 請求。" }, 405, corsHeaders);
+    }
 
     // V2.6：全市場掃描快照與第二階段深度分析代理。
     if (["ALL_STOCKS", "SCAN", "MOMENTUM", "MOMENTUM_FAST", "FAST_SCAN", "FAST"].includes(market)) {
@@ -910,7 +935,7 @@ async function githubWorkflowBusyR5(env) {
   }
 }
 
-async function dispatchMarketSnapshotWorkflowR5(env, reason, expectedTradeDate) {
+async function dispatchMarketSnapshotWorkflowR5(env, reason, expectedTradeDate, extraInputs = null) {
   const cfg = marketSyncConfigR5(env);
   if (!cfg.token) {
     throw new Error(
@@ -925,6 +950,11 @@ async function dispatchMarketSnapshotWorkflowR5(env, reason, expectedTradeDate) 
     `https://api.github.com/repos/${cfg.repo}/actions/workflows/` +
     `${encodeURIComponent(cfg.workflow)}/dispatches`;
 
+  const payload = { ref: cfg.ref };
+  if (extraInputs && typeof extraInputs === "object" && Object.keys(extraInputs).length) {
+    payload.inputs = extraInputs;
+  }
+
   const res = await fetch(api, {
     method: "POST",
     headers: {
@@ -934,7 +964,7 @@ async function dispatchMarketSnapshotWorkflowR5(env, reason, expectedTradeDate) 
       "User-Agent": "Shitou-Market-Cron/1.0",
       "X-GitHub-Api-Version": "2022-11-28"
     },
-    body: JSON.stringify({ ref: cfg.ref })
+    body: JSON.stringify(payload)
   });
 
   const body = await res.text();
@@ -1071,6 +1101,760 @@ async function handleMarketSyncCronR5(controller, env) {
     }));
     throw error;
   }
+}
+
+// ============================================================
+// V9.3｜手動擷取證交所盤後資料 API（即時 TWSE/TPEx 擷取＋雲端排程狀態／觸發）
+// ============================================================
+const POSTCLOSE_LIVE_META_KEY_V93 = "shitou:postclose:live-meta:v1";
+const POSTCLOSE_LIVE_DATA_KEY_V93 = "shitou:postclose:live-data:v1";
+const POSTCLOSE_MANUAL_DISPATCH_COOLDOWN_MS_V93 = 3 * 60 * 1000;
+
+function parseTwNumV93(raw) {
+  if (raw === null || raw === undefined || raw === "") return null;
+  const cleaned = String(raw).replace(/,/g, "").replace(/[＋+]/g, "").replace(/[－−]/g, "-").replace(/[%％]/g, "").trim();
+  if (!cleaned || cleaned === "--" || cleaned === "---" || /^N\/?A$/i.test(cleaned)) return null;
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : null;
+}
+
+function parseRocDateToIsoV93(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{8}$/.test(s)) return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+  const slash = s.match(/^(\d{2,3})[\/.-](\d{1,2})[\/.-](\d{1,2})$/);
+  if (slash) {
+    const y = Number(slash[1]) + 1911;
+    const m = String(Number(slash[2])).padStart(2, "0");
+    const d = String(Number(slash[3])).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  const compact = s.match(/^(\d{3})(\d{2})(\d{2})$/);
+  if (compact) {
+    return `${Number(compact[1]) + 1911}-${compact[2]}-${compact[3]}`;
+  }
+  return "";
+}
+
+async function fetchJsonSafeV93(url, timeoutMs = 12000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "Accept": "application/json, text/plain, */*"
+      },
+      signal: ctrl.signal
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchLatestGithubWorkflowRunV93(env) {
+  const cfg = marketSyncConfigR5(env);
+  if (!cfg.repo || !cfg.workflow) return null;
+  const api =
+    `https://api.github.com/repos/${cfg.repo}/actions/workflows/` +
+    `${encodeURIComponent(cfg.workflow)}/runs?branch=${encodeURIComponent(cfg.ref)}&per_page=5`;
+  const headers = {
+    "Accept": "application/vnd.github+json",
+    "User-Agent": "Shitou-PostClose-UI/1.0",
+    "X-GitHub-Api-Version": "2022-11-28"
+  };
+  if (cfg.token) headers["Authorization"] = `Bearer ${cfg.token}`;
+  try {
+    const res = await fetch(api, { headers, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const runs = Array.isArray(data?.workflow_runs) ? data.workflow_runs : [];
+    const latest = runs[0] || null;
+    const busy = runs.find((r) =>
+      ["queued", "in_progress", "waiting", "requested", "pending"].includes(String(r?.status || "").toLowerCase())
+    );
+    return {
+      busy: busy
+        ? { id: busy.id, status: busy.status, event: busy.event, createdAt: busy.created_at || null, url: busy.html_url || null }
+        : false,
+      latest: latest
+        ? {
+            id: latest.id,
+            status: latest.status,
+            conclusion: latest.conclusion || null,
+            event: latest.event || null,
+            createdAt: latest.created_at || null,
+            updatedAt: latest.updated_at || null,
+            url: latest.html_url || null
+          }
+        : null
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+async function handlePostCloseStatusV93(request, corsHeaders, env) {
+  const cfg = marketSyncConfigR5(env);
+  const actionsUrl = `https://github.com/${cfg.repo}/actions/workflows/${cfg.workflow}`;
+  const [loaded, runInfo, liveMetaRaw, lastDispatch] = await Promise.all([
+    fetchMarketSnapshotR13R4(env).catch(() => ({ ok: false, snapshot: null })),
+    fetchLatestGithubWorkflowRunV93(env),
+    env?.MARKET_KV?.get ? env.MARKET_KV.get(POSTCLOSE_LIVE_META_KEY_V93).catch(() => null) : Promise.resolve(null),
+    readMarketSyncStateR5(env)
+  ]);
+
+  const snap = loaded?.snapshot || {};
+  const snapDateRaw = normalizeMarketDateV2613(snap.tradeDate || snap.tradeDateIso || "");
+  const snapDateIso = snapDateRaw.length === 8 ? `${snapDateRaw.slice(0, 4)}-${snapDateRaw.slice(4, 6)}-${snapDateRaw.slice(6, 8)}` : "";
+  const freshness = marketSnapshotTimelinessR42(snapDateRaw, snap.marketCalendar, new Date());
+  let liveCache = null;
+  try {
+    liveCache = liveMetaRaw ? JSON.parse(liveMetaRaw) : null;
+  } catch (_) {
+    liveCache = null;
+  }
+
+  return jsonResponse({
+    ok: true,
+    version: VERSION,
+    type: "POSTCLOSE_STATUS",
+    checkedAt: new Date().toISOString(),
+    repo: cfg.repo,
+    actionsUrl,
+    snapshotDateIso: snapDateIso || null,
+    expectedTradeDate: freshness.expectedTradeDate || null,
+    taipeiToday: freshness.today || null,
+    afterCutoff: Boolean(freshness.afterCutoff),
+    todayMarketClosed: Boolean(freshness.todayMarketClosed),
+    freshnessReady: Boolean(freshness.ready),
+    freshnessReason: freshness.reason || "",
+    canDispatchCloud: Boolean(cfg.token),
+    workflowBusy: runInfo?.busy || false,
+    latestRun: runInfo?.latest || null,
+    lastDispatch: lastDispatch || null,
+    liveCache
+  }, 200, corsHeaders);
+}
+
+async function handlePostCloseLiveFetchV93(request, corsHeaders, env) {
+  const startedAt = Date.now();
+  const url = new URL(request.url);
+  const force = url.searchParams.get("force") === "1";
+
+  // Short-term KV cache (120s) when not forced, to protect TWSE/TPEx upstream from rapid repeated clicks
+  if (!force && env?.MARKET_KV?.get) {
+    try {
+      const cachedRaw = await env.MARKET_KV.get(POSTCLOSE_LIVE_DATA_KEY_V93);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        const ageMs = Date.now() - Date.parse(cached?.fetchedAt || "");
+        if (Number.isFinite(ageMs) && ageMs < 120 * 1000) {
+          return jsonResponse({ ...cached, fromCache: true, cacheAgeSec: Math.round(ageMs / 1000) }, 200, corsHeaders);
+        }
+      }
+    } catch (_) {
+      /* ignore cache read failure */
+    }
+  }
+
+  const [twseRes, tpexRes, taiexRes] = await Promise.allSettled([
+    fetchJsonSafeV93("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL", 12000),
+    fetchJsonSafeV93("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes", 12000),
+    fetchTaiexHistoryOfficial(2, false).catch(() => null)
+  ]);
+
+  const rows = [];
+  const rowMap = new Map();
+  let twseDateIso = "";
+  let tpexDateIso = "";
+  let twseCount = 0;
+  let tpexCount = 0;
+  const sourceErrors = [];
+
+  // Determine Taipei today (YYYY-MM-DD) & check whether MI_INDEX has a newer completed date than OpenAPI cache
+  const taipeiNow = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const taipeiYmd = taipeiNow.replace(/-/g, "");
+  const taipeiHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Taipei", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+
+  let openApiTwseDate = "";
+  if (twseRes.status === "fulfilled" && Array.isArray(twseRes.value) && twseRes.value.length) {
+    openApiTwseDate = parseRocDateToIsoV93(twseRes.value[0]?.Date);
+  }
+
+  let usedMiIndex = false;
+  if (taipeiHour >= 14 && (!openApiTwseDate || openApiTwseDate < taipeiNow)) {
+    try {
+      const miJson = await fetchJsonSafeV93(
+        `https://www.twse.com.tw/exchangeReport/MI_INDEX?response=json&date=${taipeiYmd}&type=ALLBUT0999`,
+        12000
+      );
+      if (String(miJson?.stat || "").toUpperCase() === "OK" && normalizeMarketDateV2613(miJson?.date) === taipeiYmd) {
+        const tables = Array.isArray(miJson.tables) ? miJson.tables : [];
+        let targetTable = tables.find((t) => Array.isArray(t?.fields) && t.fields.join("|").includes("證券代號") && t.fields.join("|").includes("收盤價") && Array.isArray(t?.data) && t.data.length > 500);
+        if (!targetTable) {
+          for (const [k, f] of Object.entries(miJson)) {
+            const m = k.match(/^fields(\d*)$/i);
+            if (!m || !Array.isArray(f)) continue;
+            const d = miJson[`data${m[1] || ""}`];
+            if (f.join("|").includes("證券代號") && f.join("|").includes("收盤價") && Array.isArray(d) && d.length > 500) {
+              targetTable = { fields: f, data: d };
+              break;
+            }
+          }
+        }
+        if (targetTable) {
+          const idxCode = targetTable.fields.findIndex((x) => String(x).includes("證券代號"));
+          const idxName = targetTable.fields.findIndex((x) => String(x).includes("證券名稱"));
+          const idxVol = targetTable.fields.findIndex((x) => String(x).includes("成交股數"));
+          const idxVal = targetTable.fields.findIndex((x) => String(x).includes("成交金額"));
+          const idxOpen = targetTable.fields.findIndex((x) => String(x).includes("開盤價"));
+          const idxHigh = targetTable.fields.findIndex((x) => String(x).includes("最高價"));
+          const idxLow = targetTable.fields.findIndex((x) => String(x).includes("最低價"));
+          const idxClose = targetTable.fields.findIndex((x) => String(x).includes("收盤價"));
+          const idxSign = targetTable.fields.findIndex((x) => String(x).includes("漲跌("));
+          const idxDiff = targetTable.fields.findIndex((x) => String(x).includes("漲跌價差"));
+          for (const r of targetTable.data) {
+            const code = String(r?.[idxCode] || "").trim();
+            if (!/^[1-9]\d{3}$/.test(code) || code.startsWith("91")) continue;
+            const close = parseTwNumV93(r?.[idxClose]);
+            if (!Number.isFinite(close) || close <= 0) continue;
+            const open = parseTwNumV93(r?.[idxOpen]) ?? close;
+            const high = parseTwNumV93(r?.[idxHigh]) ?? close;
+            const low = parseTwNumV93(r?.[idxLow]) ?? close;
+            const volume = parseTwNumV93(r?.[idxVol]) ?? 0;
+            const tradeValue = parseTwNumV93(r?.[idxVal]) ?? 0;
+            const rawDiff = parseTwNumV93(r?.[idxDiff]) ?? 0;
+            const signTxt = String(r?.[idxSign] || "");
+            const change = signTxt.includes("-") || signTxt.includes("－") ? -Math.abs(rawDiff) : signTxt.includes("+") || signTxt.includes("＋") ? Math.abs(rawDiff) : rawDiff;
+            const prevClose = close - change;
+            const pct = prevClose > 0 ? Math.round((change / prevClose) * 10000) / 100 : 0;
+            const item = {
+              code,
+              name: String(r?.[idxName] || code).trim(),
+              market: "TWSE",
+              open, high, low, close,
+              change: Math.round(change * 100) / 100,
+              pct, volume, tradeValue, officialTradeValue: tradeValue
+            };
+            rowMap.set(code, item);
+            rows.push(item);
+            twseCount += 1;
+          }
+          if (twseCount >= 500) {
+            twseDateIso = taipeiNow;
+            usedMiIndex = true;
+          }
+        }
+      }
+    } catch (_) {
+      /* fall back to OpenAPI */
+    }
+  }
+
+  if (!usedMiIndex && twseRes.status === "fulfilled" && Array.isArray(twseRes.value)) {
+    for (const r of twseRes.value) {
+      const code = String(r?.Code || "").trim();
+      if (!/^[1-9]\d{3}$/.test(code) || code.startsWith("91")) continue;
+      if (!twseDateIso) twseDateIso = parseRocDateToIsoV93(r?.Date);
+      const close = parseTwNumV93(r?.ClosingPrice);
+      const open = parseTwNumV93(r?.OpeningPrice) ?? close;
+      const high = parseTwNumV93(r?.HighestPrice) ?? close;
+      const low = parseTwNumV93(r?.LowestPrice) ?? close;
+      const volume = parseTwNumV93(r?.TradeVolume) ?? 0;
+      const tradeValue = parseTwNumV93(r?.TradeValue) ?? 0;
+      const change = parseTwNumV93(r?.Change) ?? 0;
+      if (!Number.isFinite(close) || close <= 0) continue;
+      const prevClose = close - change;
+      const pct = prevClose > 0 ? Math.round((change / prevClose) * 10000) / 100 : 0;
+      const item = {
+        code,
+        name: String(r?.Name || code).trim(),
+        market: "TWSE",
+        open,
+        high,
+        low,
+        close,
+        change: Math.round(change * 100) / 100,
+        pct,
+        volume,
+        tradeValue,
+        officialTradeValue: tradeValue
+      };
+      rowMap.set(code, item);
+      rows.push(item);
+      twseCount += 1;
+    }
+  } else if (!usedMiIndex) {
+    sourceErrors.push(`TWSE 行情：${twseRes.reason?.message || "暫無回應"}`);
+  }
+
+  let openApiTpexDate = "";
+  if (tpexRes.status === "fulfilled" && Array.isArray(tpexRes.value) && tpexRes.value.length) {
+    openApiTpexDate = parseRocDateToIsoV93(tpexRes.value[0]?.Date);
+  }
+  let usedTpexDaily = false;
+  if (twseDateIso && (!openApiTpexDate || openApiTpexDate < twseDateIso)) {
+    try {
+      const tpexSlash = twseDateIso.replace(/-/g, "/");
+      const tpJson = await fetchJsonSafeV93(
+        `https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes?date=${encodeURIComponent(tpexSlash)}&id=&response=json`,
+        12000
+      );
+      const tRows = tpJson?.tables?.[0]?.data || tpJson?.aaData || [];
+      if (Array.isArray(tRows) && tRows.length > 400) {
+        for (const r of tRows) {
+          const code = String(r?.[0] || "").trim();
+          if (!/^[1-9]\d{3}$/.test(code) || code.startsWith("91") || rowMap.has(code)) continue;
+          const close = parseTwNumV93(r?.[2]);
+          if (!Number.isFinite(close) || close <= 0) continue;
+          const change = parseTwNumV93(r?.[3]) ?? 0;
+          const open = parseTwNumV93(r?.[4]) ?? close;
+          const high = parseTwNumV93(r?.[5]) ?? close;
+          const low = parseTwNumV93(r?.[6]) ?? close;
+          const volume = parseTwNumV93(r?.[7]) ?? 0;
+          const tradeValue = parseTwNumV93(r?.[8]) ?? 0;
+          const prevClose = close - change;
+          const pct = prevClose > 0 ? Math.round((change / prevClose) * 10000) / 100 : 0;
+          const item = {
+            code,
+            name: String(r?.[1] || code).trim(),
+            market: "TPEx",
+            open, high, low, close,
+            change: Math.round(change * 100) / 100,
+            pct, volume, tradeValue, officialTradeValue: tradeValue
+          };
+          rowMap.set(code, item);
+          rows.push(item);
+          tpexCount += 1;
+        }
+        if (tpexCount >= 400) {
+          tpexDateIso = twseDateIso;
+          usedTpexDaily = true;
+        }
+      }
+    } catch (_) {
+      /* fall back to OpenAPI */
+    }
+  }
+
+  if (!usedTpexDaily && tpexRes.status === "fulfilled" && Array.isArray(tpexRes.value)) {
+    for (const r of tpexRes.value) {
+      const code = String(r?.SecuritiesCompanyCode || "").trim();
+      if (!/^[1-9]\d{3}$/.test(code) || code.startsWith("91") || rowMap.has(code)) continue;
+      if (!tpexDateIso) tpexDateIso = parseRocDateToIsoV93(r?.Date);
+      const close = parseTwNumV93(r?.Close);
+      const open = parseTwNumV93(r?.Open) ?? close;
+      const high = parseTwNumV93(r?.High) ?? close;
+      const low = parseTwNumV93(r?.Low) ?? close;
+      const volume = parseTwNumV93(r?.TradingShares) ?? 0;
+      const tradeValue = parseTwNumV93(r?.TransactionAmount) ?? 0;
+      const change = parseTwNumV93(r?.Change) ?? 0;
+      if (!Number.isFinite(close) || close <= 0) continue;
+      const prevClose = close - change;
+      const pct = prevClose > 0 ? Math.round((change / prevClose) * 10000) / 100 : 0;
+      const item = {
+        code,
+        name: String(r?.CompanyName || code).trim(),
+        market: "TPEx",
+        open,
+        high,
+        low,
+        close,
+        change: Math.round(change * 100) / 100,
+        pct,
+        volume,
+        tradeValue,
+        officialTradeValue: tradeValue
+      };
+      rowMap.set(code, item);
+      rows.push(item);
+      tpexCount += 1;
+    }
+  } else if (!usedTpexDaily) {
+    sourceErrors.push(`TPEx 行情：${tpexRes.reason?.message || "暫無回應"}`);
+  }
+
+  const tradeDateIso = twseDateIso || tpexDateIso || "";
+  const tradeDate = tradeDateIso ? tradeDateIso.replace(/-/g, "") : "";
+
+  // Fetch same-day official TWSE BFI82U + T86 + TPEx institutional chips
+  let marketChips = null;
+  const chipsByCode = {};
+  if (tradeDateIso && tradeDate.length === 8) {
+    const slashDate = tradeDateIso.replace(/-/g, "/");
+    const [bfiRes, t86Res, tpexInstRes] = await Promise.allSettled([
+      fetchJsonSafeV93(`https://www.twse.com.tw/rwd/zh/fund/BFI82U?response=json&dayDate=${tradeDate}`, 10000),
+      fetchJsonSafeV93(`https://www.twse.com.tw/rwd/zh/fund/T86?response=json&date=${tradeDate}&selectType=ALLBUT0999`, 12000),
+      fetchJsonSafeV93(`https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date=${encodeURIComponent(slashDate)}&response=json`, 12000)
+    ]);
+
+    if (bfiRes.status === "fulfilled" && String(bfiRes.value?.stat || "").toUpperCase() === "OK" && Array.isArray(bfiRes.value?.data)) {
+      let foreignNtd = 0, trustNtd = 0, dealerNtd = 0, totalNtd = 0;
+      for (const r of bfiRes.value.data) {
+        const label = String(r?.[0] || "").trim();
+        const diff = parseTwNumV93(r?.[3]) || 0;
+        if (label.includes("外資")) foreignNtd += diff;
+        else if (label.includes("投信")) trustNtd += diff;
+        else if (label.includes("自營商")) dealerNtd += diff;
+        else if (label.includes("合計")) totalNtd = diff;
+      }
+      if (!totalNtd) totalNtd = foreignNtd + trustNtd + dealerNtd;
+      marketChips = {
+        date: tradeDateIso,
+        foreignYi: Math.round((foreignNtd / 1e8) * 100) / 100,
+        trustYi: Math.round((trustNtd / 1e8) * 100) / 100,
+        dealerYi: Math.round((dealerNtd / 1e8) * 100) / 100,
+        totalYi: Math.round((totalNtd / 1e8) * 100) / 100
+      };
+    }
+
+    if (t86Res.status === "fulfilled" && String(t86Res.value?.stat || "").toUpperCase() === "OK" && Array.isArray(t86Res.value?.data)) {
+      for (const r of t86Res.value.data) {
+        const code = String(r?.[0] || "").trim();
+        if (!/^[1-9]\d{3}$/.test(code)) continue;
+        const f = Math.round(((parseTwNumV93(r?.[4]) || 0) + (parseTwNumV93(r?.[7]) || 0)) / 1000);
+        const t = Math.round((parseTwNumV93(r?.[10]) || 0) / 1000);
+        const d = Math.round((parseTwNumV93(r?.[11]) || 0) / 1000);
+        const tot = Math.round((parseTwNumV93(r?.[18]) || 0) / 1000);
+        chipsByCode[code] = [f, t, d, tot];
+      }
+    }
+
+    if (tpexInstRes.status === "fulfilled") {
+      const tRows = tpexInstRes.value?.tables?.[0]?.data || tpexInstRes.value?.aaData || [];
+      if (Array.isArray(tRows)) {
+        for (const r of tRows) {
+          const code = String(r?.[0] || "").trim();
+          if (!/^[1-9]\d{3}$/.test(code) || chipsByCode[code]) continue;
+          let f = 0, t = 0, d = 0, tot = 0;
+          if (r.length >= 24) {
+            f = Math.round((parseTwNumV93(r[10]) || 0) / 1000);
+            t = Math.round((parseTwNumV93(r[13]) || 0) / 1000);
+            d = Math.round((parseTwNumV93(r[22]) || 0) / 1000);
+            tot = Math.round((parseTwNumV93(r[23]) || 0) / 1000);
+          } else if (r.length >= 16) {
+            f = Math.round((parseTwNumV93(r[4]) || 0) / 1000);
+            t = Math.round((parseTwNumV93(r[7]) || 0) / 1000);
+            d = Math.round((parseTwNumV93(r[10]) || 0) / 1000);
+            tot = Math.round((parseTwNumV93(r[r.length - 1]) || 0) / 1000);
+          } else {
+            continue;
+          }
+          chipsByCode[code] = [f, t, d, tot];
+        }
+      }
+    }
+  }
+
+  let taiexLatest = null;
+  const taiexRows = Array.isArray(taiexRes.status === "fulfilled" ? taiexRes.value?.rows : null)
+    ? taiexRes.value.rows
+    : Array.isArray(taiexRes.status === "fulfilled" ? taiexRes.value : null)
+    ? taiexRes.value
+    : [];
+  if (taiexRows.length) {
+    const last = taiexRows[taiexRows.length - 1];
+    const prev = taiexRows.length >= 2 ? taiexRows[taiexRows.length - 2] : null;
+    const chg = prev && prev.close ? Math.round((last.close - prev.close) * 100) / 100 : null;
+    const pct = prev && prev.close ? Math.round(((last.close - prev.close) / prev.close) * 10000) / 100 : null;
+    taiexLatest = {
+      date: last.date,
+      open: last.open,
+      high: last.high,
+      low: last.low,
+      close: last.close,
+      change: chg,
+      pct
+    };
+  }
+
+  const fetchedAt = new Date().toISOString();
+  const elapsedMs = Date.now() - startedAt;
+  const counts = {
+    twse: twseCount,
+    tpex: tpexCount,
+    total: rows.length,
+    chipsCount: Object.keys(chipsByCode).length
+  };
+  const ok = rows.length >= 500 && Boolean(tradeDateIso);
+
+  const metaSummary = {
+    ok,
+    tradeDate,
+    tradeDateIso,
+    twseDateIso,
+    tpexDateIso,
+    fetchedAt,
+    elapsedMs,
+    counts,
+    taiex: taiexLatest,
+    marketChips,
+    sourceErrors
+  };
+
+  const fullPayload = {
+    version: VERSION,
+    type: "POSTCLOSE_LIVE_FETCH",
+    fromCache: false,
+    ...metaSummary,
+    rows,
+    chipsByCode
+  };
+
+  if (ok && env?.MARKET_KV?.put) {
+    try {
+      await Promise.all([
+        env.MARKET_KV.put(POSTCLOSE_LIVE_META_KEY_V93, JSON.stringify(metaSummary), { expirationTtl: 12 * 60 * 60 }),
+        env.MARKET_KV.put(POSTCLOSE_LIVE_DATA_KEY_V93, JSON.stringify(fullPayload), { expirationTtl: 12 * 60 * 60 })
+      ]);
+    } catch (_) {
+      /* KV write failure should not fail live response */
+    }
+  }
+
+  return jsonResponse(fullPayload, ok ? 200 : 502, corsHeaders);
+}
+
+async function handlePostCloseRefreshV93(request, corsHeaders, env) {
+  const cfg = marketSyncConfigR5(env);
+  const actionsUrl = `https://github.com/${cfg.repo}/actions/workflows/${cfg.workflow}`;
+  let body = {};
+  try {
+    body = await request.json();
+  } catch (_) {
+    body = {};
+  }
+  const forceRefresh = Boolean(body?.force);
+
+  if (!cfg.token) {
+    return jsonResponse({
+      ok: false,
+      code: "TOKEN_MISSING",
+      message: "Cloudflare Worker 尚未設定 GITHUB_ACTIONS_TOKEN，無法直接從雲端觸發 GitHub Actions 排程；請使用「即時擷取證交所盤後資料」或點擊下方連結前往 GitHub Actions 手動執行。",
+      actionsUrl
+    }, 200, corsHeaders);
+  }
+
+  const busyRun = await githubWorkflowBusyR5(env);
+  if (busyRun) {
+    return jsonResponse({
+      ok: true,
+      action: "ALREADY_RUNNING",
+      message: "雲端證交所盤後排程已在執行中，請稍候完成後自動更新。",
+      busyRun,
+      actionsUrl
+    }, 200, corsHeaders);
+  }
+
+  const prior = await readMarketSyncStateR5(env);
+  const priorAt = Date.parse(prior?.dispatchedAt || "");
+  if (Number.isFinite(priorAt) && Date.now() - priorAt < POSTCLOSE_MANUAL_DISPATCH_COOLDOWN_MS_V93) {
+    const remainSec = Math.max(1, Math.ceil((POSTCLOSE_MANUAL_DISPATCH_COOLDOWN_MS_V93 - (Date.now() - priorAt)) / 1000));
+    return jsonResponse({
+      ok: true,
+      action: "COOLDOWN",
+      message: `近期已觸發過雲端更新，請於 ${remainSec} 秒後再重試。`,
+      cooldownRemainingSec: remainSec,
+      priorDispatch: prior,
+      actionsUrl
+    }, 200, corsHeaders);
+  }
+
+  const loaded = await fetchMarketSnapshotR13R4(env).catch(() => ({ snapshot: null }));
+  const snap = loaded?.snapshot || {};
+  const targetDate = normalizeMarketDateV2613(snap.tradeDate || snap.tradeDateIso || "");
+  const freshness = marketSnapshotTimelinessR42(targetDate, snap.marketCalendar, new Date());
+  const expectedDate = freshness.expectedTradeDate || freshness.today || null;
+
+  try {
+    const dispatch = await dispatchMarketSnapshotWorkflowR5(
+      env,
+      forceRefresh ? "manual-ui-force-refresh" : "manual-ui-refresh",
+      expectedDate,
+      forceRefresh ? { force_refresh: "true" } : null
+    );
+    return jsonResponse({
+      ok: true,
+      action: "DISPATCHED",
+      message: "已成功觸發 GitHub Actions 完整擷取證交所盤後行情、日K研究歷史、三大法人籌碼、ETF持股與六大策略共享中樞！",
+      dispatch,
+      actionsUrl
+    }, 200, corsHeaders);
+  } catch (error) {
+    return jsonResponse({
+      ok: false,
+      code: "DISPATCH_FAILED",
+      message: `觸發雲端排程失敗：${String(error?.message || error)}`,
+      actionsUrl
+    }, 502, corsHeaders);
+  }
+}
+
+// ============================================================
+// V9.3｜個股即時串聯證交所 MIS API + 當日 5分K (?market=TWSE_REALTIME&code=XXXX)
+// ============================================================
+function parseMisOrderBookV93(priceStr, volStr) {
+  const ps = String(priceStr || "").split("_").filter((x) => x !== "");
+  const vs = String(volStr || "").split("_").filter((x) => x !== "");
+  const out = [];
+  for (let i = 0; i < Math.min(5, ps.length); i++) {
+    const price = parseTwNumV93(ps[i]);
+    const vol = parseTwNumV93(vs[i]) ?? 0;
+    if (Number.isFinite(price) && price > 0) {
+      out.push({ price, vol });
+    }
+  }
+  return out;
+}
+
+async function fetchYahoo5mIntradayV93(code, marketHint = "") {
+  const suffixes = marketHint === "TPEx" ? ["TWO", "TW"] : marketHint === "TWSE" ? ["TW", "TWO"] : ["TW", "TWO"];
+  for (const sfx of suffixes) {
+    try {
+      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(code)}.${sfx}?interval=5m&range=1d&_=${Date.now()}`;
+      const json = await fetchJsonSafeV93(url, 8000);
+      const res = json?.chart?.result?.[0];
+      const ts = res?.timestamp;
+      const q = res?.indicators?.quote?.[0];
+      if (!Array.isArray(ts) || !ts.length || !q) continue;
+      const bars = [];
+      for (let i = 0; i < ts.length; i++) {
+        const c = Number(q.close?.[i]);
+        if (!Number.isFinite(c) || c <= 0) continue;
+        const o = Number(q.open?.[i]) || c;
+        const h = Number(q.high?.[i]) || Math.max(o, c);
+        const l = Number(q.low?.[i]) || Math.min(o, c);
+        const vShares = Number(q.volume?.[i]) || 0;
+        const tStr = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Taipei",
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23"
+        }).format(new Date(ts[i] * 1000));
+        bars.push({
+          time: tStr,
+          open: Math.round(o * 100) / 100,
+          high: Math.round(h * 100) / 100,
+          low: Math.round(l * 100) / 100,
+          close: Math.round(c * 100) / 100,
+          volumeLots: Math.round(vShares / 1000)
+        });
+      }
+      if (bars.length) return { bars, suffix: sfx };
+    } catch (_) {
+      /* try next suffix */
+    }
+  }
+  return { bars: [], suffix: null };
+}
+
+async function handleTwseRealtimeQuoteV93(request, corsHeaders, env) {
+  const startedAt = Date.now();
+  const url = new URL(request.url);
+  const code = String(url.searchParams.get("code") || url.searchParams.get("stock") || "").trim();
+  if (!/^[0-9A-Za-z]{4,6}$/.test(code)) {
+    return jsonResponse({ ok: false, error: "請提供有效的台股代號（例如 2330）。" }, 400, corsHeaders);
+  }
+
+  const misUrl = `https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=${encodeURIComponent(`tse_${code}.tw|otc_${code}.tw`)}&json=1&delay=0&_=${Date.now()}`;
+  let misJson = null;
+  let misError = null;
+  try {
+    misJson = await fetchJsonSafeV93(misUrl, 9000);
+  } catch (err) {
+    misError = String(err?.message || err);
+  }
+
+  const arr = Array.isArray(misJson?.msgArray) ? misJson.msgArray : [];
+  const rec = arr.find((r) => String(r?.c || "").trim() === code && (parseTwNumV93(r?.y) || parseTwNumV93(r?.z) || r?.b || r?.a)) || arr[0] || null;
+  const marketHint = rec ? (String(rec.ex || "").toLowerCase() === "otc" ? "TPEx" : "TWSE") : "";
+
+  const intraday = await fetchYahoo5mIntradayV93(code, marketHint);
+
+  if (!rec) {
+    return jsonResponse({
+      ok: false,
+      type: "TWSE_REALTIME",
+      code,
+      error: misError ? `證交所即時報價暫時無法連線：${misError}` : `證交所 MIS 查無代號 ${code} 之即時報價。`,
+      bars5m: intraday.bars,
+      fetchedAt: new Date().toISOString(),
+      elapsedMs: Date.now() - startedAt
+    }, 502, corsHeaders);
+  }
+
+  const bids = parseMisOrderBookV93(rec.b, rec.g);
+  const asks = parseMisOrderBookV93(rec.a, rec.f);
+  const tradePrice = parseTwNumV93(rec.z);
+  const prevClose = parseTwNumV93(rec.y);
+  const open = parseTwNumV93(rec.o);
+  const high = parseTwNumV93(rec.h);
+  const low = parseTwNumV93(rec.l);
+  const volumeLots = parseTwNumV93(rec.v) ?? 0;
+  const tickLots = parseTwNumV93(rec.tv) ?? 0;
+  const last5mClose = intraday.bars.length ? intraday.bars[intraday.bars.length - 1].close : null;
+
+  let price = tradePrice;
+  let priceSource = "TWSE_MIS_LAST_TRADE";
+  if (!(price > 0)) {
+    if (bids[0]?.price && asks[0]?.price) {
+      price = Math.round(((bids[0].price + asks[0].price) / 2) * 100) / 100;
+      priceSource = "TWSE_MIS_MID_QUOTE";
+    } else if (bids[0]?.price || asks[0]?.price) {
+      price = bids[0]?.price || asks[0]?.price;
+      priceSource = "TWSE_MIS_TOP_BOOK";
+    } else if (last5mClose > 0) {
+      price = last5mClose;
+      priceSource = "INTRADAY_5M_LAST";
+    } else if (prevClose > 0) {
+      price = prevClose;
+      priceSource = "TWSE_MIS_PREV_CLOSE";
+    }
+  }
+
+  const dateIso = parseRocDateToIsoV93(rec.d);
+  const timeStr = String(rec.t || "").trim();
+  const change = price > 0 && prevClose > 0 ? Math.round((price - prevClose) * 100) / 100 : null;
+  const pct = change !== null && prevClose > 0 ? Math.round((change / prevClose) * 10000) / 100 : null;
+
+  return jsonResponse({
+    ok: true,
+    version: VERSION,
+    type: "TWSE_REALTIME",
+    code,
+    name: String(rec.n || rec.nf || code).trim(),
+    market: marketHint || "TWSE",
+    fetchedAt: new Date().toISOString(),
+    elapsedMs: Date.now() - startedAt,
+    source: intraday.bars.length ? "TWSE MIS 官方即時報價＋當日5分K" : "TWSE MIS 官方即時報價",
+    mis: {
+      code,
+      name: String(rec.n || rec.nf || code).trim(),
+      market: marketHint || "TWSE",
+      date: dateIso,
+      time: timeStr,
+      price,
+      tradePrice,
+      priceSource,
+      prevClose,
+      open,
+      high,
+      low,
+      change,
+      pct,
+      volumeLots,
+      tickLots,
+      upperLimit: parseTwNumV93(rec.u),
+      lowerLimit: parseTwNumV93(rec.w),
+      bids,
+      asks
+    },
+    bars5m: intraday.bars
+  }, 200, corsHeaders);
 }
 
 

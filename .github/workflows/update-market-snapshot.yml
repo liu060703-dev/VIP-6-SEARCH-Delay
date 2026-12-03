@@ -2,6 +2,12 @@ name: Update TWSE TPEx market snapshot
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      force_refresh:
+        description: '強制重新擷取證交所盤後行情、三大法人籌碼、ETF持股與共享策略中樞'
+        required: false
+        default: false
+        type: boolean
   push:
     branches: ['main']
     paths:
@@ -44,7 +50,7 @@ jobs:
         run: node scripts/postclose-recovery.cjs
   update-market-snapshot:
     needs: prepare
-    if: needs.prepare.outputs.action == 'MARKET'
+    if: needs.prepare.outputs.action == 'MARKET' || (github.event_name == 'workflow_dispatch' && inputs.force_refresh == true)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
