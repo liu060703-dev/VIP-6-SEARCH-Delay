@@ -9,8 +9,6 @@ body .header p{font-size:14px;line-height:1.6;color:#c6d6df;margin:6px 0}
 body.workspace-v831 .header .container{padding:18px 16px}
 body.workspace-v831 .header h1{font-size:26px}
 body.workspace-v831 .header p{font-size:14px;line-height:1.6}
-/* These four overrides are necessary because the old shortcut has inline styles. */
-body #towerGoldShortcut{background:#ffffff14!important;color:#e2f3fa!important;border-radius:999px!important;padding:8px 14px!important;border:1px solid #ffffff35;max-width:100%;box-sizing:border-box;white-space:normal}
 body .version-pill,body .momentum-hero .meta,body .daytrade-hero .meta,body .market-hero .meta{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body .up-nav{position:sticky;top:0;z-index:200;padding:env(safe-area-inset-top,0px) max(16px,calc((100vw - 1180px)/2)) 0;background:#fffffff0;border-bottom:1px solid var(--up-border);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 3px 12px #20364a06}
 body.dark-mode .up-nav{background:#102234f2}

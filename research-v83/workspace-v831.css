@@ -36,9 +36,6 @@ body.workspace-v831[data-workspace-v831="stock"] #dayTradeResult,
 body.workspace-v831[data-workspace-v831="stock"] #strongStockResult,
 body.workspace-v831[data-workspace-v831="stock"] #macdPlusResult,
 body.workspace-v831[data-workspace-v831="stock"] #aiScreenerResult,
-body.workspace-v831[data-workspace-v831="stock"] #towerGoldPanel,
-body.workspace-v831[data-workspace-v831="stock"] #restaurantResult,
-body.workspace-v831[data-workspace-v831="stock"] #structureResult,
 body.workspace-v831[data-workspace-v831="stock"] #researchPanel:not(#result #researchPanel),
 body.workspace-v831[data-workspace-v831="market"] #result,
 body.workspace-v831[data-workspace-v831="market"] #momentumResult,
@@ -46,9 +43,6 @@ body.workspace-v831[data-workspace-v831="market"] #dayTradeResult,
 body.workspace-v831[data-workspace-v831="market"] #strongStockResult,
 body.workspace-v831[data-workspace-v831="market"] #macdPlusResult,
 body.workspace-v831[data-workspace-v831="market"] #aiScreenerResult,
-body.workspace-v831[data-workspace-v831="market"] #towerGoldPanel,
-body.workspace-v831[data-workspace-v831="market"] #restaurantResult,
-body.workspace-v831[data-workspace-v831="market"] #structureResult,
 body.workspace-v831[data-workspace-v831="filters"] #result,
 body.workspace-v831[data-workspace-v831="filters"] #marketResult{display:none!important}
 /* On market/filters tabs, keep the scan/search DOM intact but hide irrelevant controls. */
@@ -99,27 +93,12 @@ body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="s
 body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="strong"] #workspaceSearchPanel>.macdplus-shortcut,
 body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="macdplus"] #workspaceSearchPanel>.momentum-shortcut,
 body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="macdplus"] #workspaceSearchPanel>.daytrade-shortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="macdplus"] #workspaceSearchPanel>.strong-stock-shortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="tower"] #workspaceSearchPanel>.momentum-shortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="tower"] #workspaceSearchPanel>.daytrade-shortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="tower"] #workspaceSearchPanel>#strongStockShortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="tower"] #workspaceSearchPanel>.macdplus-shortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="restaurant"] #workspaceSearchPanel>.momentum-shortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="restaurant"] #workspaceSearchPanel>.daytrade-shortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="restaurant"] #workspaceSearchPanel>#strongStockShortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="restaurant"] #workspaceSearchPanel>.macdplus-shortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="structure"] #workspaceSearchPanel>.momentum-shortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="structure"] #workspaceSearchPanel>.daytrade-shortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="structure"] #workspaceSearchPanel>#strongStockShortcut,
-body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="structure"] #workspaceSearchPanel>.macdplus-shortcut{display:none!important}
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="macdplus"] #workspaceSearchPanel>.strong-stock-shortcut{display:none!important}
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="momentum"]) #momentumResult,
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="daytrade"]) #dayTradeResult,
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="strong"]) #strongStockResult,
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="macdplus"]) #macdPlusResult,
-body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="aiscreener"]) #aiScreenerResult,
-body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="tower"]) #towerGoldPanel,
-body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="restaurant"]) #restaurantResult,
-body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="structure"]) #structureResult{display:none!important}
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="aiscreener"]) #aiScreenerResult{display:none!important}
 /* Compact query summary: critical insufficiency/risk remains visible. */
 #workspaceStockSummary{margin:12px 0;padding:17px;border-radius:16px;border:1px solid #bcd6e5;background:var(--card,#fff);box-shadow:0 5px 16px rgba(17,64,105,.07)}
 #workspaceStockSummary[hidden]{display:none!important}
@@ -164,13 +143,6 @@ body.dark-mode #workspaceStockSummary .workspace-stock-actions button.workspace-
 }
 @media(prefers-reduced-motion:reduce){#workspaceV831 *{scroll-behavior:auto}}
 
-/* Dynamic fourth/fifth/sixth filter panels live under the old first panel. */
-body.workspace-v831[data-workspace-v831="stock"] #restaurantPanel,
-body.workspace-v831[data-workspace-v831="stock"] #structurePanel,
-body.workspace-v831[data-workspace-v831="market"] #restaurantPanel,
-body.workspace-v831[data-workspace-v831="market"] #structurePanel,
-body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="restaurant"]) #restaurantPanel,
-body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="structure"]) #structurePanel{display:none!important}
 body.workspace-v831:not([data-workspace-v831="filters"]) #priceActionPanel,
 body.workspace-v831:not([data-workspace-v831="filters"]) #researchPanel,
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-advanced-v831="true"]) #priceActionPanel,

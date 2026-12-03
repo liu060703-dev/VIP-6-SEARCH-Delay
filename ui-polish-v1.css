@@ -238,7 +238,6 @@ html body.ui-polish-v1 main td:first-child { text-align: left; }
 /* Existing filter-unified/mobile, watermark and v85 rules use !important.
    These narrow exceptions override only those legacy declarations; no report
    canvas, preview image, dynamic DOM or visibility/width/progress value is changed. */
-html body.ui-polish-v1 #towerGoldShortcut { color: var(--info-fg) !important; background: var(--info-bg) !important; border-radius: var(--radius-8) !important; padding: var(--space-12) var(--space-16) !important; }
 html body.ui-polish-v1 .filter-unified .btn { background: var(--primary) !important; color: var(--on-primary) !important; border-color: var(--primary) !important; box-shadow: none !important; }
 html body.ui-polish-v1 .filter-unified .momentum-stop-btn:not(:disabled) { color: var(--danger-fg) !important; background: var(--danger-bg) !important; border-color: var(--danger-border) !important; }
 html body.ui-polish-v1 .filter-unified .momentum-stop-btn:disabled { color: var(--gray-600) !important; background: var(--gray-50) !important; border-color: var(--gray-300) !important; }

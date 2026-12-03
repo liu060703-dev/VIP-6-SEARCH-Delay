@@ -5,8 +5,8 @@
  *   1. 全站單一盤後資料快取 (getDataset / loadHub)，避免 8 大版塊重複抓取證交所資料
  *   2. 優先供應每日盤後預先算妥的六大策略共享報告 (getStrategyReport) 達成 0 秒秒開，
  *      同時保留各版塊「🔄 重新掃描」即時重算能力
- *   3. 跨版塊共振共享：
- *      - 頂部「📡 盤後證交所共享資料列」一鍵切換 8 大功能區
+ *   3. 跨版塊共振共享與一鍵手動擷取：
+ *      - 頂部「📡 擷取盤後」單一按鍵一鍵連線證交所／櫃買中心擷取最新盤後行情與三大法人
  *      - 六大策略字卡自動附掛「同日其他入選策略＋💰三大法人＋🧺ETF異動」
  *      - 法人籌碼／ETF 持股／個股分析頁自動附掛「今日六大策略入選共振徽章」
  * ============================================================================ */
@@ -15,8 +15,6 @@
   const doc = root.document;
 
   const MARKET_API_BASE = 'https://vip-6-market-api.liu060703.workers.dev';
-  const GITHUB_ACTIONS_WORKFLOW_URL =
-    'https://github.com/liu060703-dev/VIP-6-SEARCH-Delay/actions/workflows/update-market-snapshot.yml';
   const STRATEGY_CACHE_KEYS = [
     'momentum_v21',
     'daytrade_long_v2',
@@ -185,21 +183,6 @@
     }
   }
 
-  async function fetchCloudPostCloseStatus() {
-    const candidates = isLocalHost()
-      ? [`./__api/postclose-status?t=${Date.now()}`, `${MARKET_API_BASE}/?market=POSTCLOSE_STATUS&t=${Date.now()}`]
-      : [`${MARKET_API_BASE}/?market=POSTCLOSE_STATUS&t=${Date.now()}`];
-    for (const u of candidates) {
-      try {
-        const res = await fetchJsonEndpoint(u, { method: 'GET' }, 10000);
-        if (res.ok && res.data?.type === 'POSTCLOSE_STATUS') return res.data;
-      } catch {
-        /* try next */
-      }
-    }
-    return null;
-  }
-
   async function fetchLiveTwsePostClose({ force = true } = {}) {
     const q = force ? '&force=1' : '';
     const candidates = isLocalHost()
@@ -223,19 +206,6 @@
       }
     }
     throw new Error(lastErr);
-  }
-
-  async function triggerCloudWorkflowRefresh({ force = false } = {}) {
-    const res = await fetchJsonEndpoint(
-      `${MARKET_API_BASE}/?market=POSTCLOSE_REFRESH`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ force: Boolean(force) }),
-      },
-      15000
-    );
-    return res.data || { ok: false, code: 'UNKNOWN', message: `HTTP ${res.status}`, actionsUrl: GITHUB_ACTIONS_WORKFLOW_URL };
   }
 
   async function reloadAllSharedSnapshots() {
@@ -607,8 +577,6 @@
 
   function boot() {
     if (!doc) return;
-    doc.getElementById('postCloseHubBarV93')?.remove();
-    doc.getElementById('postCloseManualModalV93')?.remove();
     ensureHeaderFetchButton();
     loadHub().then((data) => {
       if (!data) return;
@@ -641,8 +609,6 @@
     getHubSync: () => hubData,
     getLiveOverlay: () => liveOverlay,
     fetchLiveTwsePostClose,
-    fetchCloudPostCloseStatus,
-    triggerCloudWorkflowRefresh,
     reloadAllSharedSnapshots,
     runOneClickManualFetch,
   });

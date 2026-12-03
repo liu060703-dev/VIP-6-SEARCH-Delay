@@ -908,7 +908,6 @@ html body.ui-polish-v1 :is(.momentum-progress-bar, #strongStockProgressBar, #mac
 #strongStockSummary,
 #strongStockResult .strong-stock-reminder,
 #strongStockResult .up-note-toggle,
-#strongStockListTowerShadow,
 #momentumResult .momentum-hero > .ui-inline-10,
 #momentumResult .momentum-reminder,
 #momentumResult .up-note-toggle,
@@ -917,7 +916,6 @@ html body.ui-polish-v1 :is(.momentum-progress-bar, #strongStockProgressBar, #mac
 #momentumListPolicy5328,
 #v50MomentumSummary,
 #waveMomentumCardV49,
-#momentumListTowerShadow,
 #momentumResultSelectionEvidence,
 #dayTradeResult .daytrade-hero > .ui-inline-10,
 #dayTradeResult .momentum-reminder,
@@ -929,8 +927,7 @@ html body.ui-polish-v1 :is(.momentum-progress-bar, #strongStockProgressBar, #mac
 #v50DayTradeSummary,
 #waveDayTradeCardV49,
 #dayTradeList .daytrade-books-v532413,
-.daytrade-shortcut .books-note-v532413,
-#dayTradeListTowerShadow {
+.daytrade-shortcut .books-note-v532413 {
   display: none !important;
 }
 #dayTradeList {

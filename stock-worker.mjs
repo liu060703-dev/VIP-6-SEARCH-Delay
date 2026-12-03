@@ -209,7 +209,6 @@ const TPEX_OPENAPI_QUOTES = "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_q
 
 const TWSE_REQUEST_DELAY_MS = 450;
 const TPEX_REQUEST_DELAY_MS = 260;
-const TWSE_BLOCK_BACKOFF_MS = 1200;
 const TPEX_REDIRECT_BACKOFF_MS = 220;
 const OFFICIAL_RECOVERY_COOLDOWN_MS = 2000;
 const OFFICIAL_RECOVERY_SECOND_COOLDOWN_MS = 3000;
@@ -5538,19 +5537,6 @@ function findMonthByKey(months, key) {
     : null;
 }
 
-function getMonthKeysBetween(startKey, endKey) {
-  const result = [];
-  let cursor = startKey;
-  let guard = 0;
-  while (cursor <= endKey && guard < 240) {
-    result.push(cursor);
-    if (cursor === endKey) break;
-    cursor = shiftMonthKey(cursor, 1);
-    guard += 1;
-  }
-  return result;
-}
-
 async function fetchYahooHistory(symbol, monthsBack, withDebug = false, budget = null) {
   const now = new Date();
   const start = new Date(
@@ -5739,22 +5725,6 @@ function verifyOfficialTransition(monthMap, candidateKey, type) {
       ? (type === "start" ? "官方確認前月低於20MA、候選月重新站上" : "官方確認前月仍在20MA上、候選月首次跌破")
       : "候選定位與官方原始月收盤／20MA轉折不一致"
   };
-}
-
-function verifyBreakCandidateFromMap(monthMap, candidateKey) {
-  if (!candidateKey) return null;
-  const keys = getMonthKeysEndingAt(candidateKey, CANDIDATE_VERIFY_MONTHS);
-  if (keys.some(key => !hasMonthRows(monthMap.get(key)))) return null;
-
-  const bars = buildMonthlyBarsFromMonthMap(keys, monthMap);
-  attachMonthlyIndicators(bars);
-  const current = bars.find(month => month.key === candidateKey) || null;
-  const prev = bars.find(month => month.key === shiftMonthKey(candidateKey, -1)) || null;
-  if (!current || !prev || current.ma20 === null || prev.ma20 === null) return null;
-
-  return isMonthlyPass(prev.close, prev.ma20) && !isMonthlyPass(current.close, current.ma20)
-    ? current
-    : null;
 }
 
 function attachMonthlyIndicators(months) {
@@ -10050,14 +10020,6 @@ function round(value, digits = 2) {
 
   const factor = 10 ** digits;
   return Math.round(number * factor) / factor;
-}
-
-function emptyMarketResult(debug = null) {
-  return {
-    rows: [],
-    name: null,
-    debug: debug || undefined
-  };
 }
 
 function sleep(ms) {
