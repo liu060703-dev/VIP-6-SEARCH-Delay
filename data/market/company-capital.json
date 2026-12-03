@@ -1,13 +1,13 @@
 {
   "schema": "shitou-company-capital-v1",
-  "generatedAt": "2026-12-02T07:06:34.077Z",
+  "generatedAt": "2026-12-03T08:58:18.058Z",
   "sources": {
     "twse": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
     "tpex": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
   },
   "sourceDates": {
-    "twse": "2026-12-01",
-    "tpex": "2026-12-01"
+    "twse": "2026-12-02",
+    "tpex": "2026-12-02"
   },
   "counts": {
     "total": 1992,
@@ -1961,7 +1961,7 @@
     "2338": {
       "name": "光罩",
       "market": "TWSE",
-      "paidInCapitalNtd": 3658641830,
+      "paidInCapitalNtd": 3659541830,
       "listingDate": "1995-04-17"
     },
     "2340": {
@@ -2513,7 +2513,7 @@
     "2467": {
       "name": "志聖",
       "market": "TWSE",
-      "paidInCapitalNtd": 1615136840,
+      "paidInCapitalNtd": 1618198260,
       "listingDate": "2001-09-17"
     },
     "2468": {
@@ -2537,7 +2537,7 @@
     "2474": {
       "name": "可成",
       "market": "TWSE",
-      "paidInCapitalNtd": 5388210680,
+      "paidInCapitalNtd": 5066760680,
       "listingDate": "2001-09-17"
     },
     "2476": {
@@ -4385,7 +4385,7 @@
     "3324": {
       "name": "雙鴻",
       "market": "TPEx",
-      "paidInCapitalNtd": 930768370,
+      "paidInCapitalNtd": 936614030,
       "listingDate": "2005-05-13"
     },
     "3325": {
@@ -4439,7 +4439,7 @@
     "3357": {
       "name": "臺慶科",
       "market": "TPEx",
-      "paidInCapitalNtd": 1163857390,
+      "paidInCapitalNtd": 1192350660,
       "listingDate": "2021-04-27"
     },
     "3360": {
@@ -4499,7 +4499,7 @@
     "3388": {
       "name": "崇越電",
       "market": "TPEx",
-      "paidInCapitalNtd": 815998250,
+      "paidInCapitalNtd": 854533630,
       "listingDate": "2006-02-22"
     },
     "3390": {
@@ -4847,7 +4847,7 @@
     "3545": {
       "name": "敦泰",
       "market": "TWSE",
-      "paidInCapitalNtd": 2224113500,
+      "paidInCapitalNtd": 2223516830,
       "listingDate": "2007-07-03"
     },
     "3546": {
@@ -5429,7 +5429,7 @@
     "4123": {
       "name": "晟德",
       "market": "TPEx",
-      "paidInCapitalNtd": 8074563410,
+      "paidInCapitalNtd": 8118583960,
       "listingDate": "2003-10-07"
     },
     "4126": {
@@ -5579,7 +5579,7 @@
     "4169": {
       "name": "泰宗",
       "market": "TWSE",
-      "paidInCapitalNtd": 664316120,
+      "paidInCapitalNtd": 661406120,
       "listingDate": "2026-04-08"
     },
     "4171": {
@@ -5771,7 +5771,7 @@
     "4439": {
       "name": "冠星-KY",
       "market": "TWSE",
-      "paidInCapitalNtd": 382304180,
+      "paidInCapitalNtd": 382335330,
       "listingDate": "2019-12-05"
     },
     "4440": {
@@ -6599,7 +6599,7 @@
     "4991": {
       "name": "環宇-KY",
       "market": "TPEx",
-      "paidInCapitalNtd": 1213667050,
+      "paidInCapitalNtd": 1214557050,
       "listingDate": "2014-09-15"
     },
     "4994": {
@@ -8633,7 +8633,7 @@
     "6467": {
       "name": "泰合",
       "market": "TWSE",
-      "paidInCapitalNtd": 599086150,
+      "paidInCapitalNtd": 599886150,
       "listingDate": "2026-10-20"
     },
     "6469": {
@@ -10223,7 +10223,7 @@
     "7631": {
       "name": "聚賢研發-創",
       "market": "TWSE",
-      "paidInCapitalNtd": 201420000,
+      "paidInCapitalNtd": 202783500,
       "listingDate": "2025-03-13"
     },
     "7642": {
@@ -10649,7 +10649,7 @@
     "7848": {
       "name": "騏億鑫",
       "market": "TPEx",
-      "paidInCapitalNtd": 333760000,
+      "paidInCapitalNtd": 378760000,
       "listingDate": "2026-11-16"
     },
     "7855": {
@@ -10847,7 +10847,7 @@
     "8069": {
       "name": "元太",
       "market": "TPEx",
-      "paidInCapitalNtd": 11546783800,
+      "paidInCapitalNtd": 11551931050,
       "listingDate": "2004-03-30"
     },
     "8070": {
@@ -11057,7 +11057,7 @@
     "8147": {
       "name": "正淩",
       "market": "TPEx",
-      "paidInCapitalNtd": 418171660,
+      "paidInCapitalNtd": 422966660,
       "listingDate": "2013-04-30"
     },
     "8150": {
@@ -11483,7 +11483,7 @@
     "8473": {
       "name": "山林水",
       "market": "TWSE",
-      "paidInCapitalNtd": 2019289220,
+      "paidInCapitalNtd": 2083535370,
       "listingDate": "2016-09-08"
     },
     "8476": {
@@ -11531,7 +11531,7 @@
     "8489": {
       "name": "三貝德",
       "market": "TPEx",
-      "paidInCapitalNtd": 599489600,
+      "paidInCapitalNtd": 599029600,
       "listingDate": "2017-04-27"
     },
     "8499": {
