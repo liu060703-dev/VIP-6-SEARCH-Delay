@@ -183,7 +183,7 @@ export function parseUserInput(rawText) {
   }
 
   // Real-time TWSE buy/sell signal command:
-  // /rt 2330 | /rt 台積電 | /rt 2330 2300 (swing) | /rt 2330 2300 dt (daytrade) | 即時 2330
+  // /rt 2330 | /rt 台積電 | /rt 2330 2300 (swing) | /rt 2330 2300 dt (daytrade long) | /rt 2330 2300 short (daytrade short) | 即時 2330
   const rtMatch = normalized.match(/^(?:\/(?:rt|realtime|即時|買賣)|(?:即時|即時買賣|買賣建議))\s+(.+)$/i);
   if (rtMatch) {
     const tokens = rtMatch[1].trim().split(/\s+/).filter(Boolean);
@@ -191,7 +191,9 @@ export function parseUserInput(rawText) {
     const entryPrice = tokens[1] && Number.isFinite(Number(tokens[1])) ? Number(tokens[1]) : null;
     const third = String(tokens[2] || "").toLowerCase();
     const posMode = entryPrice
-      ? /^(dt|day|daytrade|當沖)$/.test(third)
+      ? /^(short|空|當沖空|dtshort|dts)$/.test(third)
+        ? "daytrade_short"
+        : /^(dt|day|daytrade|當沖|當沖多)$/.test(third)
         ? "daytrade"
         : "swing"
       : "none";
@@ -1251,54 +1253,71 @@ export function formatRealtimeSignalMessage({
 
   const dtStrat = new RealtimeSignal.DaytradeStrategy(RealtimeSignal.DEFAULT_DUAL_CONFIG.modes.DAYTRADE, regime);
   const swStrat = new RealtimeSignal.SwingStrategy(RealtimeSignal.DEFAULT_DUAL_CONFIG.modes.SWING, regime);
-  const dtPos = posMode === "daytrade" ? { symbol: code, mode: "DAYTRADE", entry_price: effectiveEntry, held_minutes: 0 } : null;
-  const swPos = posMode === "swing" ? { symbol: code, mode: "SWING", entry_price: effectiveEntry } : null;
+  const dtPos =
+    posMode === "daytrade"
+      ? { symbol: code, mode: "DAYTRADE", side: "LONG", entry_price: effectiveEntry, held_minutes: 0 }
+      : posMode === "daytrade_short"
+      ? { symbol: code, mode: "DAYTRADE", side: "SHORT", entry_price: effectiveEntry, held_minutes: 0 }
+      : null;
+  const swPos = posMode === "swing" ? { symbol: code, mode: "SWING", side: "LONG", entry_price: effectiveEntry } : null;
 
   const sigDT = dtStrat.evaluate(snap, pre, dtPos);
   const sigSW = swStrat.evaluate(snap, pre, swPos);
+  const decDT = RealtimeSignal.mapActionToDecision3(sigDT.action, sigDT.extra);
+  const decSW = RealtimeSignal.mapActionToDecision3(sigSW.action, sigSW.extra);
+  const decBadge = (d) => (d.key === "BUY" ? "🔴 買進" : d.key === "SELL" ? "🟢 賣出" : "🟡 持有");
 
   const actionMeta = {
     BUY_DAYTRADE: "⚡ 買進・突破ORB (BUY_DAYTRADE)",
+    SHORT_ORB_BREAK: "🔻 放空・破ORB低點 (SHORT_ORB_BREAK)",
+    SHORT_VWAP_REJECT: "🔻 放空・反彈不過VWAP (SHORT_VWAP_REJECT)",
     BUY_BREAKOUT: "🚀 買進・突破N字頸線 (BUY_BREAKOUT)",
     BUY_PULLBACK: "🎯 買進・回測轉強 (BUY_PULLBACK)",
-    TAKE_PROFIT: "💰 達1R買氣轉弱停利 (TAKE_PROFIT)",
+    TAKE_PROFIT: "💰 達1R停利了結 (TAKE_PROFIT)",
     TRIM: "✂️ 爆量長上影分批減碼 (TRIM)",
     HOLD: "🛡️ 續抱防守 (HOLD)",
     STOP_LOSS_SOFT: "⚠️ 軟停損警戒 (STOP_LOSS_SOFT)",
     STOP_LOSS_HARD: "🛑 硬停損出場 (STOP_LOSS_HARD)",
     FORCE_CLOSE: "🚨 13:15 強制平倉 (FORCE_CLOSE)",
+    FORCE_COVER_SQUEEZE: "🆘 防標借鎖漲停立即回補 (FORCE_COVER_SQUEEZE)",
     WATCH: "👀 價差過寬觀望 (WATCH)",
     WAIT: "⏳ 等待觸發 (WAIT)",
     DATA_STALE: "❌ 連續無效報價 (DATA_STALE)",
   };
   const posLabel =
     posMode === "daytrade"
-      ? `當沖持倉（進場 ${fmtNum(effectiveEntry)}｜0.6x ATR）`
+      ? `當沖多單持倉（進場 ${fmtNum(effectiveEntry)}｜0.6x ATR）`
+      : posMode === "daytrade_short"
+      ? `當沖空單持倉（進場 ${fmtNum(effectiveEntry)}｜0.6x ATR＋防標借）`
       : posMode === "swing"
       ? `波段持倉（進場 ${fmtNum(effectiveEntry)}｜1.5x ATR）`
-      : "空手（雙模式進場判斷）";
+      : "空手（雙向當沖＋波段進場判斷）";
   const volRatio = pre.vol_5d > 0 ? `${(snap.est_vol / pre.vol_5d).toFixed(2)}x` : "—";
   const spreadPct = `${(Number(snap.spread_pct || 0) * 100).toFixed(2)}%`;
   const outerPct = `${(Number(snap.outer_ratio || 0) * 100).toFixed(1)}%`;
+  const innerPct = `${((Number.isFinite(Number(snap.inner_ratio)) ? Number(snap.inner_ratio) : 1 - Number(snap.outer_ratio || 0.5)) * 100).toFixed(1)}%`;
+  const distLu = RealtimeSignal.DaytradeStrategy.distToLimitUp(snap.price || mis.price, snap.limit_up);
+  const distLuTxt = Number.isFinite(distLu) && snap.limit_up > 0 ? `${(distLu * 100).toFixed(1)}%` : "—";
 
   const lines = [
     `⚡ <b>證交所雙模式即時買賣建議｜${escapeHtml(name)}（${escapeHtml(code)}）</b>`,
     `${mis.market === "TPEx" ? "上櫃" : "上市"}｜大盤 ${escapeHtml(regime)}｜報價 ${escapeHtml(mis.date || "—")} ${escapeHtml(mis.time || "—")}`,
+    `🧭 <b>即時決策（買進／持有／賣出）</b>：當沖 <b>${decBadge(decDT)}</b> ｜ 波段 <b>${decBadge(decSW)}</b>`,
     `倉位模式：<b>${posLabel}</b>`,
     "",
-    `⚡ <b>【當沖模式 DAYTRADE】${escapeHtml(actionMeta[sigDT.action] || sigDT.action)}</b>${sigDT.priority === "CRITICAL" ? " 🔥CRITICAL" : ""}`,
+    `⚡ <b>【當沖模式 DAYTRADE｜${sigDT?.extra?.side === "SHORT" ? "空方" : "多方"}】${escapeHtml(actionMeta[sigDT.action] || sigDT.action)}</b>${sigDT.priority === "CRITICAL" ? " 🔥CRITICAL" : ""}`,
     `• 判定：${escapeHtml(sigDT.reason)}`,
-    `• 停損：<b>${sigDT.stop_price ? fmtNum(sigDT.stop_price) : "—"}</b>（0.6x ATR/ORB低 ${fmtNum(snap.orb_low)}）｜1R目標：<b>${sigDT.target_price ? fmtNum(sigDT.target_price) : "—"}</b>｜必平倉 13:15`,
+    `• 停損：<b>${sigDT.stop_price ? fmtNum(sigDT.stop_price) : "—"}</b>｜目標：<b>${sigDT.target_price ? fmtNum(sigDT.target_price) : "—"}</b>｜距漲停緩衝 ${distLuTxt}｜必平倉 13:15`,
     "",
     `📈 <b>【波段模式 SWING】${escapeHtml(actionMeta[sigSW.action] || sigSW.action)}</b>${sigSW.priority === "CRITICAL" ? " 🔥CRITICAL" : ""}`,
     `• 判定：${escapeHtml(sigSW.reason)}`,
     `• 防守停損價：<b>${sigSW.stop_price ? fmtNum(sigSW.stop_price) : "—"}</b>（KEY_LOW ${fmtNum(pre.key_low)} / 1.5x ATR）｜HVN壓力：<b>${sigSW.target_price ? fmtNum(sigSW.target_price) : "—"}</b>｜尾盤 MA5 ${fmtNum(pre.ma5)}`,
     "",
     `💹 <b>證交所即時行情與 5分K（${built.barCount} 根）</b>`,
-    `• 即時價：<b>${fmtNum(mis.price)}</b>（${Number.isFinite(mis.change) ? `${mis.change >= 0 ? "+" : ""}${mis.change}` : "—"} / ${fmtSignedPct(mis.pct)}）｜ORB ${fmtNum(snap.orb_high)} / ${fmtNum(snap.orb_low)}`,
-    `• 估計 VWAP：<b>${fmtNum(snap.est_vwap)}</b>｜U型預估量 ${Math.round(snap.est_vol).toLocaleString("en-US")} 張（${volRatio}）`,
-    `• 外盤力道：<b>${outerPct}</b>｜買一 ${fmtNum(snap.bid1)} / 賣一 ${fmtNum(snap.ask1)}（價差 ${spreadPct}）`,
-    `• 5分K：收 ${fmtNum(snap.bar5m_close)}（${snap.bar5m_is_red ? "紅K" : "黑K"}）｜連破VWAP ${snap.consec_below_vwap} 根｜回測支撐：${snap.touched_support ? "是" : "否"}`,
+    `• 即時價：<b>${fmtNum(mis.price)}</b>（${Number.isFinite(mis.change) ? `${mis.change >= 0 ? "+" : ""}${mis.change}` : "—"} / ${fmtSignedPct(mis.pct)}）｜漲停 ${fmtNum(snap.limit_up)}／跌停 ${fmtNum(snap.limit_down)}`,
+    `• 估計 VWAP：<b>${fmtNum(snap.est_vwap)}</b>｜ORB ${fmtNum(snap.orb_high)} / ${fmtNum(snap.orb_low)}｜U型預估量 ${Math.round(snap.est_vol).toLocaleString("en-US")} 張（${volRatio}）`,
+    `• 外/內盤比：<b>${outerPct} / ${innerPct}</b>｜買一 ${fmtNum(snap.bid1)} / 賣一 ${fmtNum(snap.ask1)}（價差 ${spreadPct}）`,
+    `• 5分K：收 ${fmtNum(snap.bar5m_close)}（${snap.bar5m_is_red ? "紅K" : "黑K"}）｜連破/站VWAP ${snap.consec_below_vwap}/${snap.consec_above_vwap || 0} 根｜反彈遇壓：${snap.touched_vwap_from_below ? "是" : "否"}`,
   ];
 
   const top3Book = [];
@@ -1312,7 +1331,7 @@ export function formatRealtimeSignalMessage({
   if (top3Book.length) {
     lines.push("", "📋 <b>即時五檔（前三檔）</b>", ...top3Book);
   }
-  lines.push("", "<i>雙模式引擎：DaytradeStrategy ＋ SwingStrategy（與網頁版完全同步）</i>");
+  lines.push("", "<i>雙模式引擎：雙向當沖 DaytradeStrategy ＋ 波段 SwingStrategy（與網頁版完全同步）</i>");
 
   const refEp = Math.round((mis.prevClose || mis.price || 0) * 100) / 100;
   return {
@@ -1324,8 +1343,9 @@ export function formatRealtimeSignalMessage({
           { text: "📊 切換盤後分析", callback_data: `stock:${code}` },
         ],
         [
-          { text: posMode === "none" ? "• 空手雙模式" : "空手雙模式", callback_data: `rt:${code}:none` },
-          { text: posMode === "daytrade" ? "• 當沖持倉" : "當沖持倉", callback_data: `rt:${code}:daytrade:${refEp}` },
+          { text: posMode === "none" ? "• 空手雙向" : "空手雙向", callback_data: `rt:${code}:none` },
+          { text: posMode === "daytrade" ? "• 當沖多單" : "當沖多單", callback_data: `rt:${code}:daytrade:${refEp}` },
+          { text: posMode === "daytrade_short" ? "• 當沖空單" : "當沖空單", callback_data: `rt:${code}:daytrade_short:${refEp}` },
           { text: posMode === "swing" ? "• 波段持倉" : "波段持倉", callback_data: `rt:${code}:swing:${refEp}` },
         ],
         [{ text: "🌐 網頁版開啟雙模式即時", url: `${siteBase}/?stock=${encodeURIComponent(code)}` }],

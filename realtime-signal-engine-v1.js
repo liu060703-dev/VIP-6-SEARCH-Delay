@@ -25,7 +25,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const SCHEMA = 'shitou-realtime-dualmode-v2';
+  const SCHEMA = 'shitou-realtime-dualmode-v3';
 
   // 台股開盤後累積分鐘對應的全日量占比（經驗 U 型曲線簡表）
   const VOL_CURVE = Object.freeze([
@@ -61,6 +61,26 @@
         min_vol_ratio: 1.8,
         min_outer_ratio: 0.62,
         cooldown_minutes: 5,
+        regime_direction_map: Object.freeze({
+          GREEN: Object.freeze(['LONG']),
+          YELLOW: Object.freeze(['LONG', 'SHORT']),
+          RED: Object.freeze(['SHORT']),
+        }),
+        short: Object.freeze({
+          entry_window: ['09:15', '11:30'],
+          atr_stop_k: 0.6,
+          atr_target_k: 1.0,
+          min_vol_ratio: 1.8,
+          min_inner_ratio_orb: 0.62,
+          min_inner_ratio_vwap: 0.58,
+          vwap_reclaim_bars: 2,
+          enforce_flat_restriction: true,
+          block_near_limit_up_pct: 0.035,
+          max_short_entry_chg: 0.065,
+          max_drop_chg: -0.055,
+          force_cover_near_limit_up_pct: 0.025,
+          force_cover_chg: 0.075,
+        }),
       }),
       SWING: Object.freeze({
         enabled: true,
@@ -86,6 +106,8 @@
 
   const ACTIONABLE = new Set([
     'BUY_DAYTRADE',
+    'SHORT_ORB_BREAK',
+    'SHORT_VWAP_REJECT',
     'BUY_BREAKOUT',
     'BUY_PULLBACK',
     'TRIM',
@@ -93,7 +115,44 @@
     'STOP_LOSS_SOFT',
     'STOP_LOSS_HARD',
     'FORCE_CLOSE',
+    'FORCE_COVER_SQUEEZE',
   ]);
+
+  /**
+   * 將引擎訊號正規化為明顯三態決策：BUY（買進）／ HOLD（持有）／ SELL（賣出）
+   */
+  function mapActionToDecision3(action, extra = {}) {
+    const act = String(action || 'WAIT').toUpperCase();
+    const side = String(extra?.side || 'LONG').toUpperCase();
+    if (act === 'BUY_DAYTRADE' || act === 'BUY_BREAKOUT' || act === 'BUY_PULLBACK') {
+      return { key: 'BUY', label: '買進', detail: act === 'BUY_DAYTRADE' ? '當沖作多進場' : '波段買進進場' };
+    }
+    if (
+      act === 'SHORT_ORB_BREAK' ||
+      act === 'SHORT_VWAP_REJECT' ||
+      act === 'STOP_LOSS_HARD' ||
+      act === 'STOP_LOSS_SOFT' ||
+      act === 'FORCE_CLOSE' ||
+      act === 'FORCE_COVER_SQUEEZE' ||
+      act === 'TAKE_PROFIT' ||
+      act === 'TRIM'
+    ) {
+      let detail = '賣出／出場';
+      if (act === 'SHORT_ORB_BREAK' || act === 'SHORT_VWAP_REJECT') detail = '當沖放空賣出';
+      else if (act === 'FORCE_COVER_SQUEEZE') detail = '防標借強制回補';
+      else if (act === 'FORCE_CLOSE') detail = side === 'SHORT' ? '13:15空單回補' : '13:15多單平倉';
+      else if (act === 'TAKE_PROFIT') detail = side === 'SHORT' ? '空單達標回補' : '達1R獲利了結';
+      else if (act === 'TRIM') detail = '波段分批減碼';
+      else if (act === 'STOP_LOSS_HARD') detail = side === 'SHORT' ? '空單硬停損回補' : '觸及硬停損賣出';
+      else if (act === 'STOP_LOSS_SOFT') detail = side === 'SHORT' ? '空單軟停損回補' : '轉弱軟停損賣出';
+      return { key: 'SELL', label: '賣出', detail };
+    }
+    return {
+      key: 'HOLD',
+      label: '持有',
+      detail: act === 'HOLD' ? (side === 'SHORT' ? '空單續抱防守' : '多單續抱防守') : '觀望／維持現狀',
+    };
+  }
 
   function round2(v) {
     const n = Number(v);
@@ -162,15 +221,19 @@
 
       this.cur_bucket = null;
       this.bar_open = 0;
+      this.bar_high = 0;
       this.bar_close = 0;
       this.bar_vol = 0;
       this.closed_bar_vols = [];
       this.consec_below_vwap = 0;
+      this.consec_above_vwap = 0;
       this.touched_support = false;
+      this.was_below_vwap = false;
+      this.touched_vwap_from_below = false;
     }
 
     /**
-     * 從歷史 5 分 K 陣列預熱聚合器（網頁首次點擊或重整時立刻重建真實 ORB、VWAP、連破VWAP、回測支撐與 5 分 K 均量）
+     * 從歷史 5 分 K 陣列預熱聚合器（網頁首次點擊或重整時立刻重建真實 ORB、VWAP、連破/連站VWAP、回測支撐／反彈遇壓與 5 分 K 均量）
      */
     seedFrom5mBars(bars5m, pre, prevClose = 0) {
       const list = (Array.isArray(bars5m) ? bars5m : []).filter((b) => Number(b?.close) > 0);
@@ -213,6 +276,14 @@
         ) {
           this.touched_support = true;
         }
+
+        // 空方追蹤：曾跌破 VWAP 0.4% 以上，後續反彈觸及 VWAP±0.4% 但收在 VWAP 之下
+        if (l < curVwap * 0.996 || c < curVwap * 0.996) {
+          this.was_below_vwap = true;
+        }
+        if (this.was_below_vwap && h >= curVwap * (1 - 0.004) && c < curVwap) {
+          this.touched_vwap_from_below = true;
+        }
         vols.push(Math.round(v));
       }
 
@@ -223,17 +294,26 @@
       this.inner_vol = Math.round(downVol);
       this.last_price = Number(last.close);
       this.bar_open = Number(last.open) || Number(last.close);
+      this.bar_high = Number(last.high) || Number(last.close);
       this.bar_close = Number(last.close);
       this.bar_vol = vols[vols.length - 1] || 0;
       this.closed_bar_vols = vols.slice(Math.max(0, vols.length - 6), Math.max(0, vols.length - 1));
       this.cur_bucket = Math.floor(parseHhmmMinutes(last.time || '13:25') / 5);
 
-      let consec = 0;
+      let consecBelow = 0;
       for (let i = list.length - 1; i >= 0; i--) {
-        if (Number(list[i].close) < vwapSeries[i]) consec += 1;
+        if (Number(list[i].close) < vwapSeries[i]) consecBelow += 1;
         else break;
       }
-      this.consec_below_vwap = consec;
+      this.consec_below_vwap = consecBelow;
+
+      let consecAbove = 0;
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (Number(list[i].close) > vwapSeries[i]) consecAbove += 1;
+        else break;
+      }
+      this.consec_above_vwap = consecAbove;
+
       if (!this.orb_high && prevClose > 0) {
         this.orb_high = Number(list[0].high) || prevClose;
         this.orb_low = Number(list[0].low) || prevClose;
@@ -248,6 +328,8 @@
       const prevClose = Number(raw?.y ?? raw?.prevClose ?? 0) || 0;
       const rawH = Number(raw?.h ?? raw?.high ?? 0) || 0;
       const rawL = Number(raw?.l ?? raw?.low ?? 0) || 0;
+      const limit_up = Number(raw?.u ?? raw?.upperLimit ?? raw?.limit_up ?? 0) || (prevClose > 0 ? round2(prevClose * 1.1) : 0);
+      const limit_down = Number(raw?.w ?? raw?.lowerLimit ?? raw?.limit_down ?? 0) || (prevClose > 0 ? round2(prevClose * 0.9) : 0);
       const cumVol = Math.max(0, Math.round(Number(raw?.v ?? raw?.volumeLots ?? 0) || 0));
       const ask1 = Number(raw?.ask1 ?? raw?.asks?.[0]?.price ?? 0) || 0;
       const bid1 = Number(raw?.bid1 ?? raw?.bids?.[0]?.price ?? 0) || 0;
@@ -276,6 +358,7 @@
       const est_vwap = denomVol > 0 && this.cum_pv > 0 ? round2(this.cum_pv / denomVol) : round2(price || prevClose);
       const totalClassified = this.outer_vol + this.inner_vol;
       const outer_ratio = totalClassified > 0 ? round3(this.outer_vol / totalClassified) : 0.5;
+      const inner_ratio = round3(Math.max(0, Math.min(1, 1 - outer_ratio)));
 
       // 09:00–09:15 ORB 區間
       if (nowMin <= 9 * 60 + 15 && price) {
@@ -293,23 +376,37 @@
         this.touched_support = true;
       }
 
-      // 5 分 K 切分與收棒統計
+      // 5 分 K 切分與收棒統計（多空同步追蹤）
       const bucket = Math.floor(nowMin / 5);
       if (this.cur_bucket === null) {
         this.cur_bucket = bucket;
         this.bar_open = price || prevClose;
+        this.bar_high = price || prevClose;
       } else if (bucket !== this.cur_bucket && deltaV > 0) {
         this.closed_bar_vols.push(this.bar_vol);
         this.closed_bar_vols = this.closed_bar_vols.slice(-5);
         if (this.bar_close < est_vwap) this.consec_below_vwap += 1;
         else this.consec_below_vwap = 0;
+        if (this.bar_close > est_vwap) this.consec_above_vwap += 1;
+        else this.consec_above_vwap = 0;
         this.cur_bucket = bucket;
         this.bar_open = price || this.bar_close;
+        this.bar_high = price || this.bar_close;
         this.bar_vol = 0;
       }
 
+      this.bar_high = Math.max(this.bar_high, price || 0);
       this.bar_close = price || this.bar_close;
       this.bar_vol += deltaV;
+
+      // 空方追蹤：跌破 VWAP 後反彈觸及 VWAP 遇壓旗標
+      if (price && est_vwap > 0 && price < est_vwap * 0.996) {
+        this.was_below_vwap = true;
+      }
+      if (this.was_below_vwap && est_vwap > 0 && this.bar_high >= est_vwap * (1 - 0.004) && price < est_vwap) {
+        this.touched_vwap_from_below = true;
+      }
+
       const tail3 = this.closed_bar_vols.slice(-3);
       const avgVol3 = tail3.length ? Math.round(tail3.reduce((s, v) => s + v, 0) / tail3.length) : 0;
 
@@ -325,159 +422,546 @@
         now_minutes: nowMin,
         price: validPrice,
         prev_close: prevClose,
+        limit_up,
+        limit_down,
         intraday_high: rawH || (price || 0),
         intraday_low: rawL || (price || 0),
         cum_vol: cumVol,
         est_vol: estimateFullVolU(nowMin, cumVol),
         est_vwap,
         outer_ratio,
+        inner_ratio,
         ask1,
         bid1,
         spread_pct,
         orb_high: round2(this.orb_high || rawH || price || 0),
         orb_low: round2(this.orb_low !== Infinity ? this.orb_low : rawL || price || 0),
         bar5m_is_red: this.bar_close >= this.bar_open,
+        bar5m_high: round2(this.bar_high),
         bar5m_close: round2(this.bar_close),
         bar5m_vol: this.bar_vol,
         bar5m_avg_vol3: avgVol3,
         consec_below_vwap: this.consec_below_vwap,
+        consec_above_vwap: this.consec_above_vwap,
         touched_support: this.touched_support,
+        touched_vwap_from_below: this.touched_vwap_from_below,
         stale_count: this.stale_count,
       };
     }
   }
 
   /**
-   * 策略 1：⚡ 當沖即時模式 (DaytradeStrategy)
+   * 策略 1：⚡ 雙向當沖即時模式 (DaytradeStrategy：多空雙向＋大盤燈號自動切換＋防標借避雷)
    */
   class DaytradeStrategy {
     constructor(modeCfg = DEFAULT_DUAL_CONFIG.modes.DAYTRADE, marketRegime = 'YELLOW') {
-      this.cfg = { ...DEFAULT_DUAL_CONFIG.modes.DAYTRADE, ...(modeCfg || {}) };
+      this.cfg = {
+        ...DEFAULT_DUAL_CONFIG.modes.DAYTRADE,
+        ...(modeCfg || {}),
+        regime_direction_map: {
+          ...DEFAULT_DUAL_CONFIG.modes.DAYTRADE.regime_direction_map,
+          ...(modeCfg?.regime_direction_map || {}),
+        },
+        short: {
+          ...DEFAULT_DUAL_CONFIG.modes.DAYTRADE.short,
+          ...(modeCfg?.short || {}),
+        },
+      };
       this.market_regime = String(marketRegime || 'YELLOW').toUpperCase();
     }
 
-    evaluate(snap, pre, pos = null) {
+    _allowedSides(directionOverride = null) {
+      if (directionOverride === 'LONG') return ['LONG'];
+      if (directionOverride === 'SHORT') return ['SHORT'];
+      if (directionOverride === 'BOTH') return ['LONG', 'SHORT'];
+      const routing = this.cfg.regime_direction_map || {
+        GREEN: ['LONG'],
+        YELLOW: ['LONG', 'SHORT'],
+        RED: ['SHORT'],
+      };
+      return Array.from(routing[this.market_regime] || ['LONG']);
+    }
+
+    static distToLimitUp(price, limitUp) {
+      const lu = Number(limitUp) || 0;
+      if (lu <= 0) return 1.0;
+      return (lu - Number(price || 0)) / lu;
+    }
+
+    evaluate(snap, pre, pos = null, opts = {}) {
       const p = snap?.price;
       if (p === null || p === undefined || !Number.isFinite(Number(p)) || Number(p) <= 0) {
-        return { mode: 'DAYTRADE', symbol: snap?.symbol || '', action: 'DATA_STALE', reason: '連續無效報價', price: 0, stop_price: null, target_price: null, priority: 'NORMAL' };
-      }
-      const price = Number(p);
-      const nowMin = parseHhmmMinutes(snap.now_minutes ?? snap.ts);
-      const forceCloseMin = parseHhmmMinutes(this.cfg.force_close_time);
-      const [startMin, endMin] = this.cfg.entry_window.map(parseHhmmMinutes);
-      const atr = Number(pre?.atr14 ?? pre?.ATR14 ?? 0) || 0;
-      const vol5d = Number(pre?.vol_5d ?? pre?.VOL_5D ?? 0) || 0;
-
-      // --- 已持倉：強制平倉 > 硬停損 > 1R買氣轉弱停利 > 時間停損 > 均價破線 ---
-      if (pos !== null && pos !== undefined) {
-        const atrStop = round2(snap.intraday_high - this.cfg.atr_stop_k * atr);
-        const hardStop = round2(Math.max(Number(snap.orb_low) || 0, atrStop));
-        const entryPrice = Number(pos.entry_price) || price;
-        const target = round2(entryPrice + this.cfg.atr_target_k * atr);
-
-        if (nowMin >= forceCloseMin) {
-          return {
-            mode: 'DAYTRADE',
-            symbol: snap.symbol,
-            action: 'FORCE_CLOSE',
-            reason: `達 ${this.cfg.force_close_time} 當沖強制結清`,
-            price,
-            stop_price: hardStop,
-            target_price: target,
-            priority: 'CRITICAL',
-          };
-        }
-        if (price <= hardStop) {
-          return {
-            mode: 'DAYTRADE',
-            symbol: snap.symbol,
-            action: 'STOP_LOSS_HARD',
-            reason: `觸及當沖硬停損 ${hardStop} (${this.cfg.atr_stop_k}x ATR/ORB低點)`,
-            price,
-            stop_price: hardStop,
-            target_price: target,
-            priority: 'CRITICAL',
-          };
-        }
-        if (price >= target && Number(snap.outer_ratio) < 0.48) {
-          return {
-            mode: 'DAYTRADE',
-            symbol: snap.symbol,
-            action: 'TAKE_PROFIT',
-            reason: `達 1R 目標 ${target} 且買氣轉弱`,
-            price,
-            stop_price: hardStop,
-            target_price: target,
-            priority: 'NORMAL',
-          };
-        }
-
-        const heldMins = Number.isFinite(Number(pos.held_minutes))
-          ? Number(pos.held_minutes)
-          : pos.entry_time
-          ? Math.max(0, (nowMin - parseHhmmMinutes(pos.entry_time)))
-          : 0;
-        if (heldMins >= this.cfg.time_stop_minutes && price - entryPrice < this.cfg.time_stop_min_atr_gain * atr) {
-          return {
-            mode: 'DAYTRADE',
-            symbol: snap.symbol,
-            action: 'STOP_LOSS_SOFT',
-            reason: `持倉逾 ${Math.floor(heldMins)} 分鐘未發動(時間停損)`,
-            price,
-            stop_price: hardStop,
-            target_price: target,
-            priority: 'NORMAL',
-          };
-        }
-        if ((Number(snap.consec_below_vwap) || 0) >= this.cfg.vwap_break_bars) {
-          return {
-            mode: 'DAYTRADE',
-            symbol: snap.symbol,
-            action: 'STOP_LOSS_SOFT',
-            reason: `連續 ${snap.consec_below_vwap} 根5分K破均價線`,
-            price,
-            stop_price: hardStop,
-            target_price: target,
-            priority: 'NORMAL',
-          };
-        }
-
         return {
           mode: 'DAYTRADE',
-          symbol: snap.symbol,
-          action: 'HOLD',
-          reason: '當沖動能與防守有效',
-          price,
-          stop_price: hardStop,
-          target_price: target,
+          symbol: snap?.symbol || '',
+          action: 'DATA_STALE',
+          reason: '連續無效報價',
+          price: 0,
+          stop_price: null,
+          target_price: null,
           priority: 'NORMAL',
+          extra: { side: pos?.side ? String(pos.side).toUpperCase() : 'LONG' },
         };
       }
 
-      // --- 空手：當沖進場檢核 ---
-      if (this.market_regime === 'RED') {
-        return { mode: 'DAYTRADE', symbol: snap.symbol, action: 'WAIT', reason: '大盤紅燈防禦，暫停當沖做多', price, stop_price: snap.orb_low, target_price: null, priority: 'NORMAL' };
+      // 1. 已有持倉：依多空方向分派風控管理
+      if (pos !== null && pos !== undefined) {
+        const side = String(pos.side || 'LONG').toUpperCase();
+        if (side === 'SHORT') return this._manageShortPosition(snap, pre, pos);
+        return this._manageLongPosition(snap, pre, pos);
       }
-      if (!(nowMin >= startMin && nowMin <= endMin)) {
-        return { mode: 'DAYTRADE', symbol: snap.symbol, action: 'WAIT', reason: `非當沖進場時窗 (${this.cfg.entry_window.join('–')})`, price, stop_price: snap.orb_low, target_price: null, priority: 'NORMAL' };
-      }
+
+      // 2. 空手狀態：依大盤燈號決定評估多方、空方或雙向
+      const price = Number(p);
+      const allowed = this._allowedSides(opts?.directionOverride || null);
       if (Number(snap.spread_pct) > this.cfg.max_spread_pct) {
         return {
           mode: 'DAYTRADE',
           symbol: snap.symbol,
           action: 'WATCH',
-          reason: `價差過寬(${(snap.spread_pct * 100).toFixed(2)}%)防滑價`,
+          reason: `五檔價差過寬(${(snap.spread_pct * 100).toFixed(2)}%)防滑價`,
           price,
-          stop_price: snap.orb_low,
+          stop_price: null,
           target_price: null,
           priority: 'NORMAL',
+          extra: { side: allowed[0] || 'LONG', allowed_sides: allowed },
+        };
+      }
+
+      // 大盤 RED 優先／專屬走放空；YELLOW 則先檢查強訊號方向
+      if (allowed.includes('SHORT')) {
+        const shortSig = this._evaluateShortEntry(snap, pre);
+        shortSig.extra = { ...(shortSig.extra || {}), allowed_sides: allowed };
+        if (String(shortSig.action || '').startsWith('SHORT_')) return shortSig;
+        if (allowed.length === 1 && allowed[0] === 'SHORT') return shortSig;
+      }
+
+      if (allowed.includes('LONG')) {
+        const longSig = this._evaluateLongEntry(snap, pre);
+        longSig.extra = { ...(longSig.extra || {}), allowed_sides: allowed };
+        return longSig;
+      }
+
+      return {
+        mode: 'DAYTRADE',
+        symbol: snap.symbol,
+        action: 'WAIT',
+        reason: `大盤 ${this.market_regime} 暫無符合方向之訊號`,
+        price,
+        stop_price: null,
+        target_price: null,
+        priority: 'NORMAL',
+        extra: { side: 'LONG', allowed_sides: allowed },
+      };
+    }
+
+    // ---------- 空單持倉管理（防鎖漲停標借最優先） ----------
+    _manageShortPosition(snap, pre, pos) {
+      const price = Number(snap.price);
+      const nowMin = parseHhmmMinutes(snap.now_minutes ?? snap.ts);
+      const scfg = this.cfg.short;
+      const atr = Number(pre?.atr14 ?? pre?.ATR14 ?? 0) || 0;
+      const hvnSupport = Number(pre?.hvn_support ?? pre?.HVN_SUPPORT ?? 0) || 0;
+      const forceCloseMin = parseHhmmMinutes(this.cfg.force_close_time);
+
+      const prevClose = Math.max(Number(snap.prev_close) || price, 1e-6);
+      const limitUp = Number(snap.limit_up) > 0 ? Number(snap.limit_up) : round2(prevClose * 1.1);
+      const distLu = DaytradeStrategy.distToLimitUp(price, limitUp);
+      const chgPct = (price - prevClose) / prevClose;
+      const innerRatio = Number.isFinite(Number(snap.inner_ratio))
+        ? Number(snap.inner_ratio)
+        : round3(Math.max(0, Math.min(1, 1 - (Number(snap.outer_ratio) || 0.5))));
+
+      const intradayLow = Number(snap.intraday_low) > 0 ? Number(snap.intraday_low) : price;
+      const atrStop = round2(intradayLow + scfg.atr_stop_k * atr);
+      const orbHigh = Number(snap.orb_high) || 0;
+      const hardStop = round2(orbHigh > 0 ? Math.min(orbHigh, atrStop) : atrStop);
+      const entryPrice = Number(pos.entry_price) || price;
+      const target = round2(Math.max(hvnSupport, entryPrice - scfg.atr_target_k * atr));
+
+      // [熔斷 1] 近漲停鎖死防標借：最高優先權立即強制回補
+      if (
+        distLu <= scfg.force_cover_near_limit_up_pct ||
+        chgPct >= scfg.force_cover_chg ||
+        (limitUp > 0 && Number(snap.ask1) === 0 && price >= limitUp * 0.99)
+      ) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'FORCE_COVER_SQUEEZE',
+          reason: `急拉距漲停僅 ${(distLu * 100).toFixed(1)}%（漲幅 ${(chgPct * 100).toFixed(1)}%），防鎖死標借費立即市價回補`,
+          price,
+          stop_price: hardStop,
+          target_price: target,
+          priority: 'CRITICAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+
+      // [熔斷 2] 13:15 當沖空單強制回補
+      if (nowMin >= forceCloseMin) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'FORCE_CLOSE',
+          reason: `達 ${this.cfg.force_close_time} 空單強制結清，避免留倉借券風險`,
+          price,
+          stop_price: hardStop,
+          target_price: target,
+          priority: 'CRITICAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+
+      // [熔斷 3] 觸及 0.6x ATR 或突破開盤高點硬停損
+      if (price >= hardStop) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'STOP_LOSS_HARD',
+          reason: `空單觸及硬停損回補價 ${hardStop}（${scfg.atr_stop_k}x ATR/ORB高點）`,
+          price,
+          stop_price: hardStop,
+          target_price: target,
+          priority: 'CRITICAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+
+      // [停利] 達 1R 或下方 HVN 支撐且賣壓轉弱（內盤比跌破 48%）
+      if (price <= target && innerRatio < 0.48) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'TAKE_PROFIT',
+          reason: `觸及下方目標 ${target} 且殺盤動能鈍化（內盤比 ${(innerRatio * 100).toFixed(0)}%）`,
+          price,
+          stop_price: hardStop,
+          target_price: target,
+          priority: 'NORMAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+
+      // [軟停損] 時間停損 or 連續 2 根 5 分 K 收盤站上 VWAP
+      const heldMins = Number.isFinite(Number(pos.held_minutes))
+        ? Number(pos.held_minutes)
+        : pos.entry_time
+        ? Math.max(0, nowMin - parseHhmmMinutes(pos.entry_time))
+        : 0;
+      if (heldMins >= this.cfg.time_stop_minutes && entryPrice - price < this.cfg.time_stop_min_atr_gain * atr) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'STOP_LOSS_SOFT',
+          reason: `空單持倉逾 ${Math.floor(heldMins)} 分鐘不續跌（時間停損回補）`,
+          price,
+          stop_price: hardStop,
+          target_price: target,
+          priority: 'NORMAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+      if ((Number(snap.consec_above_vwap) || 0) >= scfg.vwap_reclaim_bars) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'STOP_LOSS_SOFT',
+          reason: `連續 ${snap.consec_above_vwap} 根5分K站回VWAP，空方慣性失效`,
+          price,
+          stop_price: hardStop,
+          target_price: target,
+          priority: 'NORMAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+
+      return {
+        mode: 'DAYTRADE',
+        symbol: snap.symbol,
+        action: 'HOLD',
+        reason: '空方慣性有效，續抱觀察下方支撐',
+        price,
+        stop_price: hardStop,
+        target_price: target,
+        priority: 'NORMAL',
+        extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+      };
+    }
+
+    // ---------- 空手放空進場檢核（含避雷與雙劇本） ----------
+    _evaluateShortEntry(snap, pre) {
+      const price = Number(snap.price);
+      const nowMin = parseHhmmMinutes(snap.now_minutes ?? snap.ts);
+      const scfg = this.cfg.short;
+      const [startMin, endMin] = scfg.entry_window.map(parseHhmmMinutes);
+      const prevClose = Math.max(Number(snap.prev_close) || price, 1e-6);
+      const limitUp = Number(snap.limit_up) > 0 ? Number(snap.limit_up) : round2(prevClose * 1.1);
+      const distLu = DaytradeStrategy.distToLimitUp(price, limitUp);
+      const chgPct = (price - prevClose) / prevClose;
+      const innerRatio = Number.isFinite(Number(snap.inner_ratio))
+        ? Number(snap.inner_ratio)
+        : round3(Math.max(0, Math.min(1, 1 - (Number(snap.outer_ratio) || 0.5))));
+      const atr = Number(pre?.atr14 ?? pre?.ATR14 ?? 0) || 0;
+      const vol5d = Number(pre?.vol_5d ?? pre?.VOL_5D ?? 0) || 0;
+      const hvnSupport = Number(pre?.hvn_support ?? pre?.HVN_SUPPORT ?? 0) || 0;
+      const canDaytradeShort = pre?.can_daytrade_short !== undefined ? Boolean(pre.can_daytrade_short) : true;
+      const isDisposition = Boolean(pre?.is_disposition);
+      const belowFlatRestricted = Boolean(pre?.below_flat_restricted);
+
+      const targetPx = round2(Math.max(hvnSupport, price - scfg.atr_target_k * atr));
+      const vwapRef = Number(snap.est_vwap) > 0 ? Number(snap.est_vwap) : price;
+      const vwapStop = round2(Math.min(vwapRef * 1.003, price + scfg.atr_stop_k * atr));
+
+      if (!(nowMin >= startMin && nowMin <= endMin)) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'WAIT',
+          reason: `非當沖放空時窗（${scfg.entry_window.join('–')}）`,
+          price,
+          stop_price: vwapStop,
+          target_price: targetPx,
+          priority: 'NORMAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+
+      // --- 防標借／限空令硬性避雷檢查 ---
+      if (!canDaytradeShort || isDisposition) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'WAIT',
+          reason: '標的禁先賣後買或處置股，跳過放空',
+          price,
+          stop_price: null,
+          target_price: null,
+          priority: 'NORMAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+      if (scfg.enforce_flat_restriction && belowFlatRestricted && price < prevClose) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'WAIT',
+          reason: '受平盤下限空令限制，禁止平盤下放空',
+          price,
+          stop_price: null,
+          target_price: null,
+          priority: 'NORMAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+      if (distLu <= scfg.block_near_limit_up_pct || chgPct >= scfg.max_short_entry_chg) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'WAIT',
+          reason: `距漲停僅 ${(distLu * 100).toFixed(1)}%（漲幅 ${(chgPct * 100).toFixed(1)}%），防嘎空鎖死禁止放空`,
+          price,
+          stop_price: null,
+          target_price: null,
+          priority: 'NORMAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+      if (chgPct <= scfg.max_drop_chg) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'WAIT',
+          reason: `跌幅已達 ${(chgPct * 100).toFixed(1)}%，過度超跌不追空`,
+          price,
+          stop_price: null,
+          target_price: null,
+          priority: 'NORMAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+
+      // --- 劇本 S1：破 ORB 低點空（順勢破底） ---
+      const orbStopCandidates = [Number(snap.orb_high), vwapRef, price + scfg.atr_stop_k * atr].filter((v) => Number.isFinite(v) && v > 0);
+      const orbStop = round2(orbStopCandidates.length ? Math.min(...orbStopCandidates) : price + scfg.atr_stop_k * atr);
+      if (
+        Number(snap.orb_low) > 0 &&
+        price < Number(snap.orb_low) &&
+        price < vwapRef &&
+        !Boolean(snap.bar5m_is_red) &&
+        vol5d > 0 &&
+        Number(snap.est_vol) >= scfg.min_vol_ratio * vol5d &&
+        innerRatio >= scfg.min_inner_ratio_orb
+      ) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'SHORT_ORB_BREAK',
+          reason: `帶量跌破ORB低點(${snap.orb_low})＋壓於VWAP下＋內盤倒貨(${(innerRatio * 100).toFixed(0)}%)`,
+          price,
+          stop_price: orbStop,
+          target_price: targetPx,
+          priority: 'NORMAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+
+      // --- 劇本 S2：反彈不過 VWAP 空（測壓轉弱） ---
+      if (
+        Boolean(snap.touched_vwap_from_below) &&
+        Number(snap.bar5m_close) < vwapRef &&
+        !Boolean(snap.bar5m_is_red) &&
+        innerRatio >= scfg.min_inner_ratio_vwap &&
+        Number(snap.bar5m_vol) > Number(snap.bar5m_avg_vol3)
+      ) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'SHORT_VWAP_REJECT',
+          reason: `反彈觸及VWAP(${vwapRef})不過收黑＋出量賣壓接手`,
+          price,
+          stop_price: vwapStop,
+          target_price: targetPx,
+          priority: 'NORMAL',
+          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+
+      return {
+        mode: 'DAYTRADE',
+        symbol: snap.symbol,
+        action: 'WAIT',
+        reason: this.market_regime === 'RED' ? '大盤紅燈僅允許放空，目前未達放空進場劇本條件' : '未達放空進場劇本條件',
+        price,
+        stop_price: vwapStop,
+        target_price: targetPx,
+        priority: 'NORMAL',
+        extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+      };
+    }
+
+    // ---------- 多單持倉管理 ----------
+    _manageLongPosition(snap, pre, pos) {
+      const price = Number(snap.price);
+      const nowMin = parseHhmmMinutes(snap.now_minutes ?? snap.ts);
+      const forceCloseMin = parseHhmmMinutes(this.cfg.force_close_time);
+      const atr = Number(pre?.atr14 ?? pre?.ATR14 ?? 0) || 0;
+      const atrStop = round2(snap.intraday_high - this.cfg.atr_stop_k * atr);
+      const hardStop = round2(Math.max(Number(snap.orb_low) || 0, atrStop));
+      const entryPrice = Number(pos.entry_price) || price;
+      const target = round2(entryPrice + this.cfg.atr_target_k * atr);
+
+      if (nowMin >= forceCloseMin) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'FORCE_CLOSE',
+          reason: `達 ${this.cfg.force_close_time} 多單強制結清`,
+          price,
+          stop_price: hardStop,
+          target_price: target,
+          priority: 'CRITICAL',
+          extra: { side: 'LONG' },
+        };
+      }
+      if (price <= hardStop) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'STOP_LOSS_HARD',
+          reason: `多單觸及硬停損 ${hardStop} (${this.cfg.atr_stop_k}x ATR/ORB低點)`,
+          price,
+          stop_price: hardStop,
+          target_price: target,
+          priority: 'CRITICAL',
+          extra: { side: 'LONG' },
+        };
+      }
+      if (price >= target && Number(snap.outer_ratio) < 0.48) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'TAKE_PROFIT',
+          reason: `達 1R 目標 ${target} 且買氣轉弱`,
+          price,
+          stop_price: hardStop,
+          target_price: target,
+          priority: 'NORMAL',
+          extra: { side: 'LONG' },
+        };
+      }
+
+      const heldMins = Number.isFinite(Number(pos.held_minutes))
+        ? Number(pos.held_minutes)
+        : pos.entry_time
+        ? Math.max(0, nowMin - parseHhmmMinutes(pos.entry_time))
+        : 0;
+      if (heldMins >= this.cfg.time_stop_minutes && price - entryPrice < this.cfg.time_stop_min_atr_gain * atr) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'STOP_LOSS_SOFT',
+          reason: `持倉逾 ${Math.floor(heldMins)} 分鐘未發動(時間停損)`,
+          price,
+          stop_price: hardStop,
+          target_price: target,
+          priority: 'NORMAL',
+          extra: { side: 'LONG' },
+        };
+      }
+      if ((Number(snap.consec_below_vwap) || 0) >= this.cfg.vwap_break_bars) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'STOP_LOSS_SOFT',
+          reason: `連續 ${snap.consec_below_vwap} 根5分K破均價線`,
+          price,
+          stop_price: hardStop,
+          target_price: target,
+          priority: 'NORMAL',
+          extra: { side: 'LONG' },
+        };
+      }
+
+      return {
+        mode: 'DAYTRADE',
+        symbol: snap.symbol,
+        action: 'HOLD',
+        reason: '多方動能與防守有效',
+        price,
+        stop_price: hardStop,
+        target_price: target,
+        priority: 'NORMAL',
+        extra: { side: 'LONG' },
+      };
+    }
+
+    // ---------- 空手做多進場檢核 ----------
+    _evaluateLongEntry(snap, pre) {
+      const price = Number(snap.price);
+      const nowMin = parseHhmmMinutes(snap.now_minutes ?? snap.ts);
+      const [startMin, endMin] = this.cfg.entry_window.map(parseHhmmMinutes);
+      const atr = Number(pre?.atr14 ?? pre?.ATR14 ?? 0) || 0;
+      const vol5d = Number(pre?.vol_5d ?? pre?.VOL_5D ?? 0) || 0;
+      const stopPx = round2(Math.max(Number(snap.orb_low) || 0, price - this.cfg.atr_stop_k * atr));
+      const targetPx = round2(price + this.cfg.atr_target_k * atr);
+
+      if (!(nowMin >= startMin && nowMin <= endMin)) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'WAIT',
+          reason: `非當沖做多時窗 (${this.cfg.entry_window.join('–')})`,
+          price,
+          stop_price: snap.orb_low,
+          target_price: targetPx,
+          priority: 'NORMAL',
+          extra: { side: 'LONG' },
         };
       }
 
       const prevClose = Math.max(Number(snap.prev_close) || price, 1e-6);
       const chgPct = (price - prevClose) / prevClose;
-      const stopPx = round2(Math.max(Number(snap.orb_low) || 0, price - this.cfg.atr_stop_k * atr));
-      const targetPx = round2(price + this.cfg.atr_target_k * atr);
 
       if (
         price >= Number(snap.est_vwap) &&
@@ -497,29 +981,65 @@
           stop_price: stopPx,
           target_price: targetPx,
           priority: 'NORMAL',
+          extra: { side: 'LONG' },
         };
       }
 
-      return { mode: 'DAYTRADE', symbol: snap.symbol, action: 'WAIT', reason: '等待當沖發動條件', price, stop_price: stopPx, target_price: targetPx, priority: 'NORMAL' };
+      return {
+        mode: 'DAYTRADE',
+        symbol: snap.symbol,
+        action: 'WAIT',
+        reason: '等待當沖做多發動條件',
+        price,
+        stop_price: stopPx,
+        target_price: targetPx,
+        priority: 'NORMAL',
+        extra: { side: 'LONG' },
+      };
     }
 
+    // ---------- 多空差異化推播格式 ----------
     formatAlert(sig, snap) {
-      const tgText = [
-        `${this.cfg.alert_prefix} ${sig.symbol}｜${sig.action}`,
-        `現價: ${sig.price}｜VWAP: ${snap.est_vwap}｜外盤比: ${(Number(snap.outer_ratio || 0) * 100).toFixed(0)}%`,
-        `停損: ${sig.stop_price ?? '—'}｜1R目標: ${sig.target_price ?? '—'}｜必平倉: ${this.cfg.force_close_time}`,
-        `原因: ${sig.reason}`,
-      ].join('\n');
+      const side = String(sig?.extra?.side || 'LONG').toUpperCase();
+      const dec3 = mapActionToDecision3(sig.action, sig.extra);
+      let tgText;
+      if (side === 'SHORT') {
+        const distLu =
+          sig?.extra?.dist_lu !== undefined
+            ? Number(sig.extra.dist_lu)
+            : DaytradeStrategy.distToLimitUp(sig.price, snap.limit_up);
+        const innerPct = (
+          (Number.isFinite(Number(snap.inner_ratio)) ? Number(snap.inner_ratio) : 1 - Number(snap.outer_ratio || 0.5)) *
+          100
+        ).toFixed(0);
+        tgText = [
+          `🔻[當沖放空｜大盤:${this.market_regime}] ${sig.symbol}｜${sig.action}【${dec3.label}】`,
+          `現價: ${sig.price}｜VWAP: ${snap.est_vwap}｜內盤比: ${innerPct}%`,
+          `回補停損: ${sig.stop_price ?? '—'}｜下看支撐: ${sig.target_price ?? '—'}｜距漲停緩衝: ${(distLu * 100).toFixed(1)}%`,
+          `必回補時間: ${this.cfg.force_close_time}｜原因: ${sig.reason}`,
+        ].join('\n');
+      } else {
+        tgText = [
+          `${this.cfg.alert_prefix} ${sig.symbol}｜${sig.action}【${dec3.label}】`,
+          `現價: ${sig.price}｜VWAP: ${snap.est_vwap}｜外盤比: ${(Number(snap.outer_ratio || 0) * 100).toFixed(0)}%`,
+          `停損: ${sig.stop_price ?? '—'}｜1R目標: ${sig.target_price ?? '—'}｜必平倉: ${this.cfg.force_close_time}`,
+          `原因: ${sig.reason}`,
+        ].join('\n');
+      }
       return {
         channel: this.cfg.alert_channel,
         ws_payload: {
           mode: 'DAYTRADE',
+          side,
+          decision3: dec3.key,
           symbol: sig.symbol,
           action: sig.action,
           price: sig.price,
           vwap: snap.est_vwap,
           stop: sig.stop_price,
           target: sig.target_price,
+          limit_up: snap.limit_up,
+          market_regime: this.market_regime,
           force_close: this.cfg.force_close_time,
           reason: sig.reason,
           ts: snap.ts,
@@ -717,8 +1237,9 @@
       const nHigh = pre?.n_high ?? pre?.N_HIGH ?? '—';
       const ma5 = pre?.ma5 ?? pre?.MA5 ?? '—';
       const hvnRes = pre?.hvn_resist ?? pre?.HVN_RESIST ?? '—';
+      const dec3 = mapActionToDecision3(sig.action, sig.extra);
       const tgText = [
-        `${this.cfg.alert_prefix} ${sig.symbol}｜${sig.action} (大盤:${this.market_regime})`,
+        `${this.cfg.alert_prefix} ${sig.symbol}｜${sig.action}【${dec3.label}】 (大盤:${this.market_regime})`,
         `現價: ${sig.price}｜N字頸線: ${nHigh}｜VWAP: ${snap.est_vwap}`,
         `結構停損: ${sig.stop_price ?? '—'}｜尾盤MA5: ${ma5}｜上方HVN壓力: ${hvnRes}`,
         `診斷: ${sig.reason}`,
@@ -727,6 +1248,7 @@
         channel: this.cfg.alert_channel,
         ws_payload: {
           mode: 'SWING',
+          decision3: dec3.key,
           symbol: sig.symbol,
           action: sig.action,
           price: sig.price,
@@ -802,7 +1324,18 @@
    * 從個股已完成日K序列建立盤前快取 (PremarketCache)
    * 同時保留小寫 (n_high, key_low...) 與大寫別名 (N_HIGH, KEY_LOW...) 方便跨模組使用
    */
-  function computePremarketCache(dailySeries, { symbol = '', market = 'tse', excludeDate = '', volumeInShares = true } = {}) {
+  function computePremarketCache(
+    dailySeries,
+    {
+      symbol = '',
+      market = 'tse',
+      excludeDate = '',
+      volumeInShares = true,
+      can_daytrade_short = true,
+      is_disposition = false,
+      below_flat_restricted = null,
+    } = {}
+  ) {
     const raw = (Array.isArray(dailySeries) ? dailySeries : [])
       .filter((b) => b && Number(b.close) > 0 && (!excludeDate || String(b.date || '').slice(0, 10) !== excludeDate))
       .map((b) => {
@@ -822,6 +1355,10 @@
     if (raw.length < 5) return null;
     const n = raw.length;
     const last = raw[n - 1];
+    const prev2 = n >= 2 ? raw[n - 2] : null;
+    const prevChgPct = prev2 && prev2.close > 0 ? (last.close - prev2.close) / prev2.close : 0;
+    const inferredFlatRestricted = prevChgPct <= -0.095;
+    const effectiveFlatRestricted = below_flat_restricted === null ? inferredFlatRestricted : Boolean(below_flat_restricted);
 
     const last5 = raw.slice(-5);
     const ma5 = round2(last5.reduce((s, b) => s + b.close, 0) / last5.length);
@@ -885,6 +1422,9 @@
       ma5,
       bb_mid,
       bb_upper,
+      can_daytrade_short: Boolean(can_daytrade_short),
+      is_disposition: Boolean(is_disposition),
+      below_flat_restricted: effectiveFlatRestricted,
       // Uppercase aliases
       N_HIGH: n_high,
       KEY_LOW: key_low,
@@ -912,6 +1452,8 @@
       {
         z: mis?.price,
         y: mis?.prevClose,
+        u: mis?.upperLimit,
+        w: mis?.lowerLimit,
         h: mis?.high,
         l: mis?.low,
         v: mis?.volumeLots,
@@ -928,6 +1470,7 @@
     VOL_CURVE,
     DEFAULT_DUAL_CONFIG,
     ACTIONABLE,
+    mapActionToDecision3,
     parseHhmmMinutes,
     estimateFullVolU,
     IntradayAggregator,

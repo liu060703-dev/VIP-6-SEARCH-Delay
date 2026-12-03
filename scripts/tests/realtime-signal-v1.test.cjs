@@ -180,6 +180,11 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
   assert.ok(css.includes('body[data-stock-subtab="postclose"] #stockRealtimeCardV93'));
   assert.ok(css.includes('body[data-stock-subtab="realtime"] #result'));
   assert.ok(css.includes('.rt-dual-tabs'));
+  assert.ok(css.includes('.rt-decision-bar'));
+
+  const uiJs = fs.readFileSync(path.join(root, 'realtime-signal-ui-v1.js'), 'utf8');
+  assert.ok(uiJs.includes('id="rtDecisionBarV94"'));
+  assert.ok(uiJs.includes("title: '買進'") && uiJs.includes("title: '持有'") && uiJs.includes("title: '賣出'"));
 
   const mod = await import(pathToFileURL(path.join(root, 'market-worker.mjs')).href);
   const badCode = await mod.default.fetch(
@@ -187,4 +192,122 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
     {}
   );
   assert.equal(badCode.status, 400);
+});
+
+test('DaytradeStrategy supports bidirectional SHORT entries (S1/S2), regime routing, anti-squeeze guardrails, and short position management', () => {
+  // 1. RED regime routes exclusively to SHORT (blocks LONG) and emits SHORT_ORB_BREAK (S1)
+  const dtRed = new Engine.DaytradeStrategy(Engine.DEFAULT_DUAL_CONFIG.modes.DAYTRADE, 'RED');
+  const s1 = dtRed.evaluate(
+    makeSnap({
+      price: 99.5,
+      prev_close: 102.0,
+      limit_up: 112.0,
+      limit_down: 92.0,
+      est_vwap: 101.0,
+      orb_high: 102.5,
+      orb_low: 100.5,
+      est_vol: 4000,
+      outer_ratio: 0.32,
+      inner_ratio: 0.68,
+      bar5m_is_red: false,
+      bar5m_close: 99.5,
+    }),
+    BASE_PRE,
+    null
+  );
+  assert.equal(s1.action, 'SHORT_ORB_BREAK');
+  assert.equal(s1.extra.side, 'SHORT');
+  assert.equal(Engine.mapActionToDecision3(s1.action, s1.extra).key, 'SELL');
+  const alertS1 = dtRed.formatAlert(s1, makeSnap({ est_vwap: 101.0, inner_ratio: 0.68, limit_up: 112.0 }), BASE_PRE);
+  assert.match(alertS1.telegram_text, /當沖放空/);
+  assert.equal(alertS1.ws_payload.side, 'SHORT');
+
+  // 2. S2: SHORT_VWAP_REJECT (touched_vwap_from_below + black 5m bar + inner >= 58% + vol > avg3)
+  const s2 = dtRed.evaluate(
+    makeSnap({
+      price: 100.8,
+      prev_close: 102.0,
+      limit_up: 112.0,
+      est_vwap: 101.2,
+      orb_low: 100.0,
+      outer_ratio: 0.38,
+      inner_ratio: 0.62,
+      bar5m_is_red: false,
+      bar5m_close: 100.8,
+      bar5m_vol: 300,
+      bar5m_avg_vol3: 180,
+      touched_vwap_from_below: true,
+    }),
+    BASE_PRE,
+    null
+  );
+  assert.equal(s2.action, 'SHORT_VWAP_REJECT');
+
+  // 3. Guardrails: disposition / below_flat_restricted / near limit-up / over-drop
+  const blockedDisp = dtRed.evaluate(makeSnap({ price: 99.5, orb_low: 100.5 }), { ...BASE_PRE, is_disposition: true }, null);
+  assert.equal(blockedDisp.action, 'WAIT');
+  assert.match(blockedDisp.reason, /處置股/);
+
+  const blockedFlat = dtRed.evaluate(
+    makeSnap({ price: 100.0, prev_close: 102.0 }),
+    { ...BASE_PRE, below_flat_restricted: true },
+    null
+  );
+  assert.equal(blockedFlat.action, 'WAIT');
+  assert.match(blockedFlat.reason, /平盤下限空/);
+
+  const blockedLU = dtRed.evaluate(makeSnap({ price: 109.5, prev_close: 102.0, limit_up: 112.0 }), BASE_PRE, null);
+  assert.equal(blockedLU.action, 'WAIT');
+  assert.match(blockedLU.reason, /距漲停/);
+
+  // 4. Short position management: FORCE_COVER_SQUEEZE (CRITICAL) > FORCE_CLOSE (CRITICAL) > STOP_LOSS_HARD > TAKE_PROFIT > STOP_LOSS_SOFT
+  const shortPos = { symbol: '2330', mode: 'DAYTRADE', side: 'SHORT', entry_price: 102.0, held_minutes: 10 };
+  const squeeze = dtRed.evaluate(
+    makeSnap({ price: 110.0, prev_close: 102.0, limit_up: 112.0, intraday_low: 101.0 }),
+    BASE_PRE,
+    shortPos
+  );
+  assert.equal(squeeze.action, 'FORCE_COVER_SQUEEZE');
+  assert.equal(squeeze.priority, 'CRITICAL');
+
+  const shortClose = dtRed.evaluate(
+    makeSnap({ now_minutes: 13 * 60 + 15, price: 101.0, prev_close: 102.0, limit_up: 112.0, intraday_low: 100.5 }),
+    BASE_PRE,
+    shortPos
+  );
+  assert.equal(shortClose.action, 'FORCE_CLOSE');
+  assert.equal(shortClose.priority, 'CRITICAL');
+
+  const shortHard = dtRed.evaluate(
+    makeSnap({ price: 103.5, prev_close: 102.0, limit_up: 112.0, intraday_low: 100.5, orb_high: 103.0 }),
+    BASE_PRE,
+    shortPos
+  );
+  assert.equal(shortHard.action, 'STOP_LOSS_HARD');
+  assert.equal(shortHard.priority, 'CRITICAL');
+
+  const shortTp = dtRed.evaluate(
+    makeSnap({ price: 99.5, prev_close: 102.0, limit_up: 112.0, intraday_low: 99.0, inner_ratio: 0.42, outer_ratio: 0.58 }),
+    BASE_PRE,
+    shortPos
+  );
+  assert.equal(shortTp.action, 'TAKE_PROFIT');
+
+  const shortReclaim = dtRed.evaluate(
+    makeSnap({ price: 101.5, prev_close: 102.0, limit_up: 112.0, intraday_low: 100.5, consec_above_vwap: 2 }),
+    BASE_PRE,
+    shortPos
+  );
+  assert.equal(shortReclaim.action, 'STOP_LOSS_SOFT');
+  assert.match(shortReclaim.reason, /站回VWAP/);
+
+  // 5. IntradayAggregator tracks inner_ratio, limit_up/down, touched_vwap_from_below, consec_above_vwap
+  const agg = new Engine.IntradayAggregator('2330');
+  agg.update('09:20', { z: 100.0, y: 100.0, u: 110.0, w: 90.0, h: 100.5, l: 99.5, v: 500, ask1: 100.2, bid1: 100.0 }, BASE_PRE);
+  agg.update('09:22', { z: 99.0, y: 100.0, u: 110.0, w: 90.0, h: 100.5, l: 99.0, v: 700, ask1: 99.2, bid1: 99.0 }, BASE_PRE);
+  const reb = agg.update('09:24', { z: 99.8, y: 100.0, u: 110.0, w: 90.0, h: 100.5, l: 99.0, v: 900, ask1: 100.0, bid1: 99.8 }, BASE_PRE);
+  assert.equal(reb.limit_up, 110.0);
+  assert.equal(reb.limit_down, 90.0);
+  assert.ok(reb.inner_ratio >= 0 && reb.inner_ratio <= 1);
+  assert.equal(reb.touched_vwap_from_below, true);
 });

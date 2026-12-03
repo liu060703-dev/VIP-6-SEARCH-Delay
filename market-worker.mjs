@@ -1848,8 +1848,8 @@ async function handleTwseRealtimeQuoteV93(request, corsHeaders, env) {
       pct,
       volumeLots,
       tickLots,
-      upperLimit: parseTwNumV93(rec.u),
-      lowerLimit: parseTwNumV93(rec.w),
+      upperLimit: parseTwNumV93(rec.u) || (prevClose > 0 ? Math.round(prevClose * 1.1 * 100) / 100 : null),
+      lowerLimit: parseTwNumV93(rec.w) || (prevClose > 0 ? Math.round(prevClose * 0.9 * 100) / 100 : null),
       bids,
       asks
     },

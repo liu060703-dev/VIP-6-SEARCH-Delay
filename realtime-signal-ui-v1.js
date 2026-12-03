@@ -17,23 +17,32 @@
 
   const ACTION_META = {
     BUY_DAYTRADE: { label: '當沖買進・突破ORB', badge: 'BUY_DAYTRADE', tone: 'buy', icon: '⚡' },
+    SHORT_ORB_BREAK: { label: '當沖放空・破ORB低點', badge: 'SHORT_ORB_BREAK', tone: 'sell', icon: '🔻' },
+    SHORT_VWAP_REJECT: { label: '當沖放空・反彈不過VWAP', badge: 'SHORT_VWAP_REJECT', tone: 'sell', icon: '🔻' },
     BUY_BREAKOUT: { label: '波段買進・突破N字頸線', badge: 'BUY_BREAKOUT', tone: 'buy', icon: '🚀' },
     BUY_PULLBACK: { label: '波段買進・回測支撐轉強', badge: 'BUY_PULLBACK', tone: 'buy', icon: '🎯' },
-    TAKE_PROFIT: { label: '達1R目標・買氣轉弱獲利了結', badge: 'TAKE_PROFIT', tone: 'warn', icon: '💰' },
+    TAKE_PROFIT: { label: '達1R目標・獲利了結', badge: 'TAKE_PROFIT', tone: 'warn', icon: '💰' },
     TRIM: { label: '波段達標爆量・分批減碼', badge: 'TRIM', tone: 'warn', icon: '✂️' },
     HOLD: { label: '續抱防守', badge: 'HOLD', tone: 'hold', icon: '🛡️' },
     STOP_LOSS_SOFT: { label: '軟停損警戒出場', badge: 'STOP_LOSS_SOFT', tone: 'sell', icon: '⚠️' },
     STOP_LOSS_HARD: { label: '硬停損強制出場', badge: 'STOP_LOSS_HARD', tone: 'sell', icon: '🛑' },
     FORCE_CLOSE: { label: '當沖尾盤強制平倉', badge: 'FORCE_CLOSE', tone: 'sell', icon: '🚨' },
+    FORCE_COVER_SQUEEZE: { label: '急拉近漲停・防標借強制回補', badge: 'FORCE_COVER_SQUEEZE', tone: 'sell', icon: '🆘' },
     WATCH: { label: '價差過寬・觀望防滑價', badge: 'WATCH', tone: 'warn', icon: '👀' },
     WAIT: { label: '等待觸發條件', badge: 'WAIT', tone: 'wait', icon: '⏳' },
     DATA_STALE: { label: '連續無效報價', badge: 'DATA_STALE', tone: 'err', icon: '❌' },
   };
 
   const REGIME_LABELS = {
-    GREEN: '🟢 綠燈（多頭順風）',
-    YELLOW: '🟡 黃燈（震盪輪動）',
-    RED: '🔴 紅燈（防禦禁新倉）',
+    GREEN: '🟢 綠燈（多頭順風・作多）',
+    YELLOW: '🟡 黃燈（震盪輪動・多空雙向）',
+    RED: '🔴 紅燈（空頭防禦・僅放空）',
+  };
+
+  const REGIME_ALLOWED_SHORT = {
+    GREEN: '多',
+    YELLOW: '多/空',
+    RED: '空',
   };
 
   const state = {
@@ -44,6 +53,14 @@
     autoPoll: false,
     pollTimer: null,
     hasPosition: { DAYTRADE: false, SWING: false },
+    positionSide: { DAYTRADE: 'LONG', SWING: 'LONG' }, // 'LONG' | 'SHORT'
+    daytradeDirection: 'AUTO', // 'AUTO' | 'LONG' | 'SHORT'
+    decisionIntent: { DAYTRADE: 'AUTO', SWING: 'AUTO' }, // 'AUTO' | 'BUY' | 'HOLD' | 'SELL'
+    shortGuards: {
+      can_daytrade_short: true,
+      is_disposition: false,
+      below_flat_restricted: false,
+    },
     entryPrice: { DAYTRADE: '', SWING: '' },
     heldMinutes: 15,
     timeMode: 'live', // 'live' | 'quote' | 'custom'
@@ -255,7 +272,7 @@
 
     const payload = state.lastPayload;
     const mis = payload.mis || {};
-    const pre = state.lastPremarket || {
+    const basePre = state.lastPremarket || {
       symbol: mis.code,
       market: mis.market === 'TPEx' ? 'otc' : 'tse',
       asOfDate: '—',
@@ -268,6 +285,15 @@
       ma5: mis.prevClose || mis.price || 0,
       bb_mid: mis.prevClose || mis.price || 0,
       bb_upper: mis.high || mis.price || 0,
+      can_daytrade_short: true,
+      is_disposition: false,
+      below_flat_restricted: false,
+    };
+    const pre = {
+      ...basePre,
+      can_daytrade_short: Boolean(state.shortGuards.can_daytrade_short),
+      is_disposition: Boolean(state.shortGuards.is_disposition),
+      below_flat_restricted: Boolean(state.shortGuards.below_flat_restricted),
     };
 
     const evalTimeStr = getEvalTimeString(mis);
@@ -291,12 +317,14 @@
       return {
         symbol: mis.code,
         mode: modeKey,
+        side: modeKey === 'DAYTRADE' ? state.positionSide.DAYTRADE || 'LONG' : 'LONG',
         entry_price: Number.isFinite(ep) && ep > 0 ? ep : Number(mis.prevClose || mis.price || 0),
         held_minutes: modeKey === 'DAYTRADE' ? Number(state.heldMinutes) || 0 : 0,
       };
     };
 
-    const sigDT = dtStrat.evaluate(snap, pre, buildPos('DAYTRADE'));
+    const dtDirOverride = state.daytradeDirection === 'AUTO' ? null : state.daytradeDirection;
+    const sigDT = dtStrat.evaluate(snap, pre, buildPos('DAYTRADE'), { directionOverride: dtDirOverride });
     const sigSW = swStrat.evaluate(snap, pre, buildPos('SWING'));
     const isDT = state.activeStrategy === 'DAYTRADE';
     const activeSig = isDT ? sigDT : sigSW;
@@ -304,6 +332,15 @@
     const activeStrat = isDT ? dtStrat : swStrat;
     const alertObj = activeStrat.formatAlert(activeSig, snap, pre);
     state.lastAlertText = alertObj.telegram_text;
+
+    const activeSide = String(activeSig?.extra?.side || (isDT && state.hasPosition.DAYTRADE ? state.positionSide.DAYTRADE : 'LONG')).toUpperCase();
+    const isShortCtx = isDT && activeSide === 'SHORT';
+    const dec3 = Engine.mapActionToDecision3
+      ? Engine.mapActionToDecision3(activeSig.action, activeSig.extra)
+      : { key: 'HOLD', label: '持有', detail: '觀望／防守' };
+    const otherDec3 = Engine.mapActionToDecision3
+      ? Engine.mapActionToDecision3(otherSig.action, otherSig.extra)
+      : { key: 'HOLD', label: '持有', detail: '' };
 
     const meta = ACTION_META[activeSig.action] || ACTION_META.WAIT;
     const otherMeta = ACTION_META[otherSig.action] || ACTION_META.WAIT;
@@ -314,18 +351,36 @@
     const spreadPctTxt = `${(Number(snap.spread_pct || 0) * 100).toFixed(2)}%`;
     const volRatio = pre.vol_5d > 0 ? (snap.est_vol / pre.vol_5d).toFixed(2) : '—';
     const outerPct = `${(Number(snap.outer_ratio || 0) * 100).toFixed(1)}%`;
+    const innerRatio = Number.isFinite(Number(snap.inner_ratio)) ? Number(snap.inner_ratio) : 1 - Number(snap.outer_ratio || 0.5);
+    const innerPct = `${(innerRatio * 100).toFixed(1)}%`;
+    const distLu = Engine.DaytradeStrategy.distToLimitUp(snap.price || mis.price, snap.limit_up);
+    const distLuTxt = Number.isFinite(distLu) && snap.limit_up > 0 ? `${(distLu * 100).toFixed(1)}%` : '—';
     const updatedLocal = new Date(payload.fetchedAt || Date.now()).toLocaleTimeString('zh-TW', { hour12: false });
 
     const modeKey = state.activeStrategy;
     const holding = Boolean(state.hasPosition[modeKey]);
+    const currentPosSide = state.positionSide[modeKey] || 'LONG';
+    const selectedDecision = state.decisionIntent[modeKey] === 'AUTO' ? dec3.key : state.decisionIntent[modeKey];
     const entryVal = state.entryPrice[modeKey] || mis.prevClose || mis.price || '';
     const spreadLimitTxt = isDT ? '≤ 0.35%' : '≤ 0.50%';
+
+    const stopLabel = isDT
+      ? isShortCtx
+        ? '空單硬停損回補 (0.6x ATR/ORB高)'
+        : '當沖硬停損 (0.6x ATR/ORB低)'
+      : '波段結構停損 (KEY_LOW/1.5x ATR)';
+    const targetLabel = isDT
+      ? isShortCtx
+        ? '下方 HVN / 1R 回補目標'
+        : '1R 目標價'
+      : '上方 HVN 壓力目標';
+
     const box4Html = isDT
       ? `
         <div class="momentum-metric">
           <div class="k">ORB 開盤區間 (09:00–09:15)</div>
           <div class="v">${fmtPrice(snap.orb_high)} / ${fmtPrice(snap.orb_low)}</div>
-          <div class="macdplus-sub">0.6x ATR=${fmtPrice(pre.atr14 * 0.6)}｜必平倉 ${esc(dtStrat.cfg.force_close_time)}｜時間停損 ${esc(dtStrat.cfg.time_stop_minutes)}分</div>
+          <div class="macdplus-sub">0.6x ATR=${fmtPrice(pre.atr14 * 0.6)}｜HVN支撐 ${fmtPrice(pre.hvn_support)}｜必平倉 ${esc(dtStrat.cfg.force_close_time)}</div>
         </div>
       `
       : `
@@ -337,8 +392,29 @@
       `;
 
     const ruleSummary = isDT
-      ? `DaytradeStrategy｜進場時窗 09:15–11:30（破ORB高＋站VWAP＋U型量≥1.8x＋外盤≥62%＋價差≤0.35%）；持倉優先 13:15強制平倉(CRITICAL) ＞ 0.6x ATR/ORB低硬停損(CRITICAL) ＞ 1R買氣轉弱停利 ＞ 30分時間停損 ＞ 連2根破VWAP。`
+      ? `雙向當沖 DaytradeStrategy｜大盤綠燈作多、黃燈多空雙向、紅燈專走放空（09:15–11:30）。作多：破ORB高＋站VWAP＋U型量≥1.8x＋外盤≥62%；放空：S1破ORB低(內盤≥62%)／S2反彈不過VWAP(內盤≥58%＋出量)＋防標借鎖漲停熔斷(距漲停≤2.5%或漲≥7.5%立即市價回補)＋13:15強制結清。`
       : `SwingStrategy｜突破時窗 09:20–11:30（破N字頸線＋U型量≥1.5x＋外盤≥60%）／回測時窗 10:00–13:15（觸支撐±0.5%＋5分K補量站VWAP）；持倉優先 破KEY_LOW / 1.5x ATR硬停損(CRITICAL) ＞ 13:10尾盤MA5/中軌 ＞ 連2根破VWAP ＞ 1.5ATR+2.5x量+3%回吐減碼。`;
+
+    const decisionOptions = [
+      {
+        key: 'BUY',
+        title: '買進',
+        icon: '🔴',
+        sub: isDT ? '當沖作多進場' : '波段買進檢核',
+      },
+      {
+        key: 'HOLD',
+        title: '持有',
+        icon: '🟡',
+        sub: holding ? (isShortCtx ? '空單續抱防守' : '多單續抱防守') : '持倉風控／觀望',
+      },
+      {
+        key: 'SELL',
+        title: '賣出',
+        icon: '🟢',
+        sub: isDT ? '當沖放空／停損停利' : '波段減碼／賣出風控',
+      },
+    ];
 
     host.hidden = false;
     host.className = `rt-signal-card ${isDT ? 'is-mode-daytrade' : 'is-mode-swing'}`;
@@ -360,12 +436,36 @@
 
       <div class="rt-dual-bar">
         <div class="rt-dual-tabs" role="tablist" aria-label="即時策略模式切換">
-          <button type="button" class="rt-dual-tab ${isDT ? 'is-active' : ''}" role="tab" aria-selected="${isDT ? 'true' : 'false'}" data-rt-strategy="DAYTRADE">⚡ 當沖即時模式 (DAYTRADE)</button>
-          <button type="button" class="rt-dual-tab ${!isDT ? 'is-active' : ''}" role="tab" aria-selected="${!isDT ? 'true' : 'false'}" data-rt-strategy="SWING">📈 波段即時模式 (SWING)</button>
+          <button type="button" class="rt-dual-tab ${isDT ? 'is-active' : ''}" role="tab" aria-selected="${isDT ? 'true' : 'false'}" data-rt-strategy="DAYTRADE">⚡ 當沖即時模式<span class="rt-dual-en"> (DAYTRADE)</span></button>
+          <button type="button" class="rt-dual-tab ${!isDT ? 'is-active' : ''}" role="tab" aria-selected="${!isDT ? 'true' : 'false'}" data-rt-strategy="SWING">📈 波段即時模式<span class="rt-dual-en"> (SWING)</span></button>
         </div>
         <button type="button" class="rt-other-mode-pill is-${otherMeta.tone}" data-rt-strategy="${isDT ? 'SWING' : 'DAYTRADE'}" title="點擊切換檢視另一模式完整指標">
-          ${isDT ? '📈 波段同步判讀' : '⚡ 當沖同步判讀'}：<strong>${otherMeta.icon} ${esc(otherSig.action)}</strong>
+          ${isDT ? '📈 波段同步判讀' : '⚡ 當沖同步判讀'}：<strong>${otherMeta.icon} ${esc(otherDec3.label)}・${esc(otherSig.action)}</strong>
         </button>
+      </div>
+
+      <div class="rt-decision-bar" id="rtDecisionBarV94" role="group" aria-label="即時買賣三態決策選項">
+        <div class="rt-decision-head">
+          <span class="rt-decision-title">🧭 即時買賣決策</span>
+          <span class="rt-decision-status is-${dec3.key.toLowerCase()}">系統判讀：<strong>${esc(dec3.label)}</strong>（${esc(dec3.detail)}）</span>
+        </div>
+        <div class="rt-decision-grid">
+          ${decisionOptions
+            .map((opt) => {
+              const isRec = dec3.key === opt.key;
+              const isSel = selectedDecision === opt.key;
+              return `
+                <button type="button" class="rt-decision-btn is-${opt.key.toLowerCase()} ${isSel ? 'is-selected' : ''} ${isRec ? 'is-recommended' : ''}" data-rt-decision="${opt.key}" aria-pressed="${isSel ? 'true' : 'false'}">
+                  <span class="rt-dec-top">
+                    <span class="rt-dec-main">${opt.icon} ${opt.title}</span>
+                    ${isRec ? '<em class="rt-dec-rec-tag">系統建議</em>' : ''}
+                  </span>
+                  <span class="rt-dec-sub">${esc(opt.sub)}</span>
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
       </div>
 
       <div class="rt-signal-banner is-${meta.tone}">
@@ -373,19 +473,28 @@
           <span class="rt-signal-badge is-${meta.tone}">
             ${meta.icon} ${esc(meta.label)}
             <small>${esc(meta.badge)}</small>
+            ${isDT ? `<em class="rt-side-pill is-${isShortCtx ? 'short' : 'long'}">${isShortCtx ? '🔻 空方 SHORT' : '🔺 多方 LONG'}</em>` : ''}
             ${activeSig.priority === 'CRITICAL' ? '<em class="rt-critical-pill">CRITICAL</em>' : ''}
           </span>
           <div class="rt-signal-reason">${esc(activeSig.reason)}</div>
         </div>
         <div class="rt-signal-levels">
           <div class="rt-signal-stop">
-            <span>${isDT ? '當沖硬停損 (0.6x ATR/ORB)' : '波段結構停損 (KEY_LOW/1.5x ATR)'}</span>
+            <span>${esc(stopLabel)}</span>
             <strong>${activeSig.stop_price ? fmtPrice(activeSig.stop_price) : '—'}</strong>
           </div>
           <div class="rt-signal-stop">
-            <span>${isDT ? '1R 目標價' : '上方 HVN 壓力目標'}</span>
+            <span>${esc(targetLabel)}</span>
             <strong>${activeSig.target_price ? fmtPrice(activeSig.target_price) : '—'}</strong>
           </div>
+          ${
+            isDT
+              ? `<div class="rt-signal-stop">
+                  <span>距漲停緩衝 (漲停 ${fmtPrice(snap.limit_up)})</span>
+                  <strong class="${distLu <= 0.035 ? 'rt-danger-val' : ''}">${esc(distLuTxt)}</strong>
+                </div>`
+              : ''
+          }
         </div>
       </div>
 
@@ -393,10 +502,34 @@
         <div class="rt-ctrl-group">
           <span class="rt-ctrl-label">${isDT ? '當沖倉位' : '波段倉位'}</span>
           <div class="rt-seg" role="group">
-            <button type="button" class="${!holding ? 'is-active' : ''}" data-rt-hold="0">空手（買進監控）</button>
-            <button type="button" class="${holding ? 'is-active' : ''}" data-rt-hold="1">已持倉（停損／出場）</button>
+            ${
+              isDT
+                ? `
+                  <button type="button" class="${!holding ? 'is-active' : ''}" data-rt-pos="FLAT">空手</button>
+                  <button type="button" class="${holding && currentPosSide === 'LONG' ? 'is-active' : ''}" data-rt-pos="LONG">多單持有</button>
+                  <button type="button" class="${holding && currentPosSide === 'SHORT' ? 'is-active' : ''}" data-rt-pos="SHORT">空單持有</button>
+                `
+                : `
+                  <button type="button" class="${!holding ? 'is-active' : ''}" data-rt-pos="FLAT">空手（買進監控）</button>
+                  <button type="button" class="${holding ? 'is-active' : ''}" data-rt-pos="LONG">已持倉（持有／賣出）</button>
+                `
+            }
           </div>
         </div>
+        ${
+          isDT && !holding
+            ? `
+              <div class="rt-ctrl-group">
+                <span class="rt-ctrl-label">當沖方向</span>
+                <div class="rt-seg" role="group">
+                  <button type="button" class="${state.daytradeDirection === 'AUTO' ? 'is-active' : ''}" data-rt-dir="AUTO">自動(${esc(REGIME_ALLOWED_SHORT[marketRegime] || '多/空')})</button>
+                  <button type="button" class="${state.daytradeDirection === 'LONG' ? 'is-active' : ''}" data-rt-dir="LONG">作多</button>
+                  <button type="button" class="${state.daytradeDirection === 'SHORT' ? 'is-active' : ''}" data-rt-dir="SHORT">放空</button>
+                </div>
+              </div>
+            `
+            : ''
+        }
         ${
           holding
             ? `<label class="rt-ctrl-input"><span>進場價</span><input type="number" step="0.05" id="rtEntryPriceInputV93" value="${esc(entryVal)}"></label>`
@@ -420,13 +553,25 @@
               : ''
           }
         </div>
+        ${
+          isDT
+            ? `
+              <div class="rt-ctrl-group rt-guard-group">
+                <span class="rt-ctrl-label">防標借避雷</span>
+                <label class="rt-guard-chk"><input type="checkbox" data-rt-guard="can_daytrade_short" ${state.shortGuards.can_daytrade_short ? 'checked' : ''}>可先賣後買</label>
+                <label class="rt-guard-chk"><input type="checkbox" data-rt-guard="is_disposition" ${state.shortGuards.is_disposition ? 'checked' : ''}>處置股</label>
+                <label class="rt-guard-chk"><input type="checkbox" data-rt-guard="below_flat_restricted" ${state.shortGuards.below_flat_restricted ? 'checked' : ''}>平盤下禁空</label>
+              </div>
+            `
+            : ''
+        }
       </div>
 
       <div class="rt-metrics-grid">
         <div class="momentum-metric">
           <div class="k">證交所即時成交價</div>
           <div class="v">${fmtPrice(mis.price)} <small class="${pctCls}">${chgTxt} (${pctTxt})</small></div>
-          <div class="macdplus-sub">開 ${fmtPrice(mis.open)}｜高 ${fmtPrice(mis.high)}｜低 ${fmtPrice(mis.low)}｜昨收 ${fmtPrice(mis.prevClose)}</div>
+          <div class="macdplus-sub">開 ${fmtPrice(mis.open)}｜高 ${fmtPrice(mis.high)}｜低 ${fmtPrice(mis.low)}｜漲停 ${fmtPrice(snap.limit_up)}／跌停 ${fmtPrice(snap.limit_down)}</div>
         </div>
         <div class="momentum-metric">
           <div class="k">估計 VWAP / U型預估量</div>
@@ -434,8 +579,8 @@
           <div class="macdplus-sub">U型預估 ${fmtLots(snap.est_vol)}｜累計 ${fmtLots(snap.cum_vol)}｜5日均 ${fmtLots(pre.vol_5d)}</div>
         </div>
         <div class="momentum-metric">
-          <div class="k">外盤力道 / 五檔價差</div>
-          <div class="v">${outerPct} <small>${spreadPctTxt}</small></div>
+          <div class="k">${isDT ? '外盤比 / 內盤比 / 價差' : '外盤力道 / 五檔價差'}</div>
+          <div class="v">${isDT ? `${outerPct} / ${innerPct}` : outerPct} <small>${spreadPctTxt}</small></div>
           <div class="macdplus-sub">買一 ${fmtPrice(snap.bid1)} / 賣一 ${fmtPrice(snap.ask1)}（本模式門檻 ${spreadLimitTxt}）</div>
         </div>
         ${box4Html}
@@ -445,9 +590,10 @@
         <div class="rt-bar5m-box">
           <div class="rt-sub-title">📊 當日 5分K即時聚合狀態（共 ${esc(built.barCount)} 根）</div>
           <div class="rt-pill-row">
-            <span>5分K收盤：<strong>${fmtPrice(snap.bar5m_close)}</strong>（${snap.bar5m_is_red ? '紅K' : '黑K'}）</span>
+            <span>5分K高 / 收：<strong>${fmtPrice(snap.bar5m_high || snap.bar5m_close)} / ${fmtPrice(snap.bar5m_close)}</strong>（${snap.bar5m_is_red ? '紅K' : '黑K'}）</span>
             <span>當根量 / 前3均量：<strong>${fmtLots(snap.bar5m_vol)} / ${fmtLots(snap.bar5m_avg_vol3)}</strong></span>
-            <span>連破VWAP：<strong>${esc(snap.consec_below_vwap)} 根</strong></span>
+            <span>連破 / 連站VWAP：<strong>${esc(snap.consec_below_vwap)} / ${esc(snap.consec_above_vwap || 0)} 根</strong></span>
+            <span>反彈觸VWAP遇壓：<strong>${snap.touched_vwap_from_below ? '是（遇壓）' : '否'}</strong></span>
             <span>回測支撐(±0.5%)：<strong>${snap.touched_support ? '是（已觸及）' : '否'}</strong></span>
           </div>
           <div class="rt-rule-hint">${esc(ruleSummary)}</div>
@@ -503,14 +649,73 @@
       });
     });
 
-    host.querySelectorAll('[data-rt-hold]').forEach((btn) => {
+    host.querySelectorAll('[data-rt-decision]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const isHold = btn.getAttribute('data-rt-hold') === '1';
-        state.hasPosition[modeKey] = isHold;
-        if (isHold && !state.entryPrice[modeKey]) {
-          state.entryPrice[modeKey] = String(mis.prevClose || mis.price || '');
+        const choice = btn.getAttribute('data-rt-decision');
+        if (!choice) return;
+        state.decisionIntent[modeKey] = choice;
+        if (choice === 'BUY') {
+          state.hasPosition[modeKey] = false;
+          if (isDT) state.daytradeDirection = 'LONG';
+        } else if (choice === 'HOLD') {
+          state.hasPosition[modeKey] = true;
+          if (!state.entryPrice[modeKey]) {
+            state.entryPrice[modeKey] = String(mis.prevClose || mis.price || '');
+          }
+        } else if (choice === 'SELL') {
+          if (isDT) {
+            if (!state.hasPosition.DAYTRADE) {
+              state.daytradeDirection = 'SHORT';
+            } else if (!state.entryPrice.DAYTRADE) {
+              state.entryPrice.DAYTRADE = String(mis.prevClose || mis.price || '');
+            }
+          } else {
+            state.hasPosition.SWING = true;
+            if (!state.entryPrice.SWING) {
+              state.entryPrice.SWING = String(mis.prevClose || mis.price || '');
+            }
+          }
         }
         renderEvaluatedCard();
+      });
+    });
+
+    host.querySelectorAll('[data-rt-pos]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-rt-pos');
+        if (val === 'FLAT') {
+          state.hasPosition[modeKey] = false;
+          state.decisionIntent[modeKey] = 'AUTO';
+        } else if (val === 'LONG' || val === 'SHORT') {
+          state.hasPosition[modeKey] = true;
+          state.positionSide[modeKey] = val;
+          state.decisionIntent[modeKey] = 'HOLD';
+          if (!state.entryPrice[modeKey]) {
+            state.entryPrice[modeKey] = String(mis.prevClose || mis.price || '');
+          }
+        }
+        renderEvaluatedCard();
+      });
+    });
+
+    host.querySelectorAll('[data-rt-dir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dir = btn.getAttribute('data-rt-dir') || 'AUTO';
+        state.daytradeDirection = dir;
+        if (dir === 'LONG') state.decisionIntent.DAYTRADE = 'BUY';
+        else if (dir === 'SHORT') state.decisionIntent.DAYTRADE = 'SELL';
+        else state.decisionIntent.DAYTRADE = 'AUTO';
+        renderEvaluatedCard();
+      });
+    });
+
+    host.querySelectorAll('[data-rt-guard]').forEach((chk) => {
+      chk.addEventListener('change', (e) => {
+        const key = chk.getAttribute('data-rt-guard');
+        if (key && key in state.shortGuards) {
+          state.shortGuards[key] = Boolean(e.target.checked);
+          renderEvaluatedCard();
+        }
       });
     });
 
@@ -541,8 +746,8 @@
     host.className = 'rt-signal-card';
     host.innerHTML = `
       <div class="rt-idle-box">
-        <strong>⚡ 證交所雙模式即時買賣建議（當沖 DAYTRADE ｜ 波段 SWING）</strong>
-        <p>請在上方輸入股票代號或中文名稱（例如 <code>2330</code> 或 <code>台積電</code>），點擊「⚡ 證交所即時買賣」即可即時連線證交所取得五檔委買賣、U 型預估量、ORB 開盤區間與 5分K，並分別以 <strong>當沖模式（0.6x ATR／時間停損／13:15強制平倉）</strong> 與 <strong>波段模式（N字頸線／1.5x ATR／13:10尾盤MA5確認）</strong> 輸出即時決策。</p>
+        <strong>⚡ 證交所雙模式即時買賣建議（雙向當沖 DAYTRADE ｜ 波段 SWING）</strong>
+        <p>請在上方輸入股票代號或中文名稱（例如 <code>2330</code> 或 <code>台積電</code>），點擊「⚡ 證交所即時買賣」即可即時連線證交所取得五檔委買賣、漲跌停價、U 型預估量、ORB 開盤區間與 5分K，於上方明顯處提供 <strong>買進／持有／賣出</strong> 三態決策，並支援 <strong>多空雙向即時當沖（大盤燈號切換放空＋防標借熔斷＋13:15強制平倉）</strong> 與 <strong>波段即時模式（N字頸線／1.5x ATR／13:10尾盤確認）</strong>。</p>
       </div>
     `;
   }
@@ -655,6 +860,10 @@
     if (state.code !== code) {
       state.entryPrice = { DAYTRADE: '', SWING: '' };
       state.hasPosition = { DAYTRADE: false, SWING: false };
+      state.positionSide = { DAYTRADE: 'LONG', SWING: 'LONG' };
+      state.daytradeDirection = 'AUTO';
+      state.decisionIntent = { DAYTRADE: 'AUTO', SWING: 'AUTO' };
+      state.shortGuards = { can_daytrade_short: true, is_disposition: false, below_flat_restricted: false };
       state.lastPremarket = null;
       state.aggregator = null;
     }
@@ -676,6 +885,9 @@
       const excludeDate = rtData?.mis?.date || '';
       if (!state.lastPremarket || state.lastPayload?.code !== code) {
         state.lastPremarket = await loadPremarketForCode(code, rtData?.mis?.market || 'TWSE', excludeDate);
+        if (state.lastPremarket) {
+          state.shortGuards.below_flat_restricted = Boolean(state.lastPremarket.below_flat_restricted);
+        }
       }
       state.lastPayload = rtData;
       renderEvaluatedCard();
