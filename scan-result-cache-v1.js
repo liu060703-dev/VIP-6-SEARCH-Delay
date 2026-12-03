@@ -235,7 +235,14 @@
       autoChecked.add('daytrade_v2');
       const panel = doc.getElementById('dayTradeResult');
       if (panel && panel.style.display === 'block') return;
-      Promise.resolve(root.ShitouDayTradeV2Ui?.restoreCached?.()).catch(() => {});
+      Promise.resolve(root.ShitouDayTradeV2Ui?.restoreCached?.())
+        .then(() => {
+          const p2 = doc.getElementById('dayTradeResult');
+          if ((!p2 || p2.style.display !== 'block') && root.ShitouPostCloseHubV1 && typeof root.runDayTradeLongScanV2 === 'function') {
+            root.runDayTradeLongScanV2();
+          }
+        })
+        .catch(() => {});
       return;
     }
     const map = {
@@ -249,8 +256,12 @@
     autoChecked.add(spec.key);
     const panel = doc.getElementById(spec.resultId);
     if (panel && panel.style.display === 'block') return;
-    load(spec.key).then((hit) => {
-      if (!hit) return;
+    const tryShared = () =>
+      root.ShitouPostCloseHubV1
+        ? root.ShitouPostCloseHubV1.getStrategyReport(filter).then((s) => Boolean(s?.report))
+        : Promise.resolve(false);
+    Promise.all([load(spec.key).catch(() => null), tryShared().catch(() => false)]).then(([hit, hasShared]) => {
+      if (!hit && !hasShared) return;
       const curPanel = doc.getElementById(spec.resultId);
       if (curPanel && curPanel.style.display === 'block') return;
       if (typeof root[spec.fn] === 'function') {

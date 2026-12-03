@@ -200,8 +200,32 @@
 
     try {
       const ScanCache = root.ShitouScanCacheV1;
+      if (ScanCache) ScanCache.clearNotice('macdPlusResult');
+      if (!state.forceRescan && root.ShitouPostCloseHubV1) {
+        try {
+          const shared = await root.ShitouPostCloseHubV1.getStrategyReport('macdPlus');
+          if (shared?.report?.schema === Engine.SCHEMA_V2) {
+            state.lastReport = shared.report;
+            renderResult(shared.report);
+            setProgress(
+              100,
+              `⚡ 已載入 ${shared.tradeDateIso} 證交所盤後共享資料｜MACD+ v2 符合 ${shared.report.totalQualified} 檔（顯示 Top ${shared.report.top?.length || 0}）。`
+            );
+            ScanCache?.showNotice?.('macdPlusResult', {
+              kind: 'restored',
+              info: { dataDate: shared.tradeDateIso, savedAt: shared.generatedAt, summary: `證交所共享資料｜符合 ${shared.report.totalQualified} 檔` },
+              onRescan: () => {
+                state.forceRescan = true;
+                runMacdPlusScanV1();
+              },
+            });
+            return;
+          }
+        } catch {
+          /* fallback to cache/live scan */
+        }
+      }
       if (ScanCache) {
-        ScanCache.clearNotice('macdPlusResult');
         if (!state.forceRescan) {
           const hit = await ScanCache.load('macdplus_v2');
           if (hit) {

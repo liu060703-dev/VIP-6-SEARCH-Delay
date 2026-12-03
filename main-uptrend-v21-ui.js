@@ -225,6 +225,29 @@
     if (state.running) return;
 
     const forceRescan = opts === true || Boolean(opts?.force);
+    if (!forceRescan && root.ShitouPostCloseHubV1) {
+      try {
+        const shared = await root.ShitouPostCloseHubV1.getStrategyReport('momentum');
+        if (shared?.report?.schema === Engine.SCHEMA) {
+          state.lastReport = shared.report;
+          showError('');
+          renderResult(shared.report);
+          root.ShitouScanCacheV1?.showNotice?.('momentumResult', {
+            kind: 'restored',
+            info: { dataDate: shared.tradeDateIso, savedAt: shared.generatedAt, summary: `證交所共享資料｜入選 ${shared.report.totalQualified} 檔` },
+            onRescan: () => runMainUptrendScanV21({ force: true }),
+          });
+          setProgress(
+            100,
+            `⚡ 已載入 ${shared.tradeDateIso} 證交所盤後共享資料｜主升段 v2.1 入選 ${shared.report.totalQualified} 檔（顯示 Top ${shared.report.top.length}）。`
+          );
+          $('momentumResult')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+      } catch {
+        /* fallback to cache/live scan */
+      }
+    }
     if (!forceRescan && root.ShitouScanCacheV1) {
       try {
         const hit = await root.ShitouScanCacheV1.load('momentum_v21');

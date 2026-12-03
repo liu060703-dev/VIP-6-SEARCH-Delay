@@ -177,11 +177,15 @@
   async function loadSectorDoc() {
     if (state.sectorDoc) return state.sectorDoc;
     if (!state.sectorLoading) {
-      state.sectorLoading = fetch(`./data/chips/sector-flow.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' })
-        .then((r) => {
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          return r.json();
-        })
+      const loader =
+        typeof root.ShitouPostCloseHubV1?.getDataset === 'function'
+          ? () => root.ShitouPostCloseHubV1.getDataset('data/chips/sector-flow.json')
+          : () =>
+              fetch(`./data/chips/sector-flow.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' }).then((r) => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+              });
+      state.sectorLoading = loader()
         .then((d) => {
           state.sectorDoc = d;
           return d;
@@ -197,11 +201,15 @@
   async function loadStocksDoc() {
     if (state.stocksDoc) return state.stocksDoc;
     if (!state.stocksLoading) {
-      state.stocksLoading = fetch(`./data/chips/stocks-latest.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' })
-        .then((r) => {
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          return r.json();
-        })
+      const loader =
+        typeof root.ShitouPostCloseHubV1?.getDataset === 'function'
+          ? () => root.ShitouPostCloseHubV1.getDataset('data/chips/stocks-latest.json')
+          : () =>
+              fetch(`./data/chips/stocks-latest.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' }).then((r) => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+              });
+      state.stocksLoading = loader()
         .then((d) => {
           state.stocksDoc = d;
           return d;

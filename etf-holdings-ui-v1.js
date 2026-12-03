@@ -71,11 +71,15 @@
   async function loadEtfDoc() {
     if (state.docData) return state.docData;
     if (!state.loading) {
-      state.loading = fetch(`./data/etf/holdings-latest.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' })
-        .then((r) => {
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          return r.json();
-        })
+      const loader =
+        typeof root.ShitouPostCloseHubV1?.getDataset === 'function'
+          ? () => root.ShitouPostCloseHubV1.getDataset('data/etf/holdings-latest.json')
+          : () =>
+              fetch(`./data/etf/holdings-latest.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' }).then((r) => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+              });
+      state.loading = loader()
         .then((d) => {
           state.docData = d;
           return d;

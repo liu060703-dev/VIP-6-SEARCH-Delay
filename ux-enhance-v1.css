@@ -508,7 +508,8 @@ html body.ui-polish-v1 #marketSimpleAnalysisButton,
 html body.ui-polish-v1 #momentumScanButton,
 html body.ui-polish-v1 #dayTradeScanButton,
 html body.ui-polish-v1 #strongStockScanButton,
-html body.ui-polish-v1 #macdPlusScanButton {
+html body.ui-polish-v1 #macdPlusScanButton,
+html body.ui-polish-v1 #aiScreenerScanButton {
   background: linear-gradient(135deg, #f6e2a1 0%, #d4af4e 52%, #a98229 100%) !important;
   border: 1px solid rgba(246, 226, 161, 0.72) !important;
   color: #12162e !important;
@@ -523,7 +524,8 @@ html body.ui-polish-v1 #marketSimpleAnalysisButton:hover:not(:disabled),
 html body.ui-polish-v1 #momentumScanButton:hover:not(:disabled),
 html body.ui-polish-v1 #dayTradeScanButton:hover:not(:disabled),
 html body.ui-polish-v1 #strongStockScanButton:hover:not(:disabled),
-html body.ui-polish-v1 #macdPlusScanButton:hover:not(:disabled) {
+html body.ui-polish-v1 #macdPlusScanButton:hover:not(:disabled),
+html body.ui-polish-v1 #aiScreenerScanButton:hover:not(:disabled) {
   filter: brightness(1.06);
   transform: translateY(-1px);
   box-shadow: 0 6px 26px rgba(232, 204, 125, 0.46) !important;
@@ -550,7 +552,8 @@ html body.ui-polish-v1 .strong-stock-actions > * {
 html body.ui-polish-v1 #momentumScanButton,
 html body.ui-polish-v1 #dayTradeScanButton,
 html body.ui-polish-v1 #strongStockScanButton,
-html body.ui-polish-v1 #macdPlusScanButton {
+html body.ui-polish-v1 #macdPlusScanButton,
+html body.ui-polish-v1 #aiScreenerScanButton {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -565,7 +568,8 @@ html body.ui-polish-v1 #macdPlusScanButton {
 html body.ui-polish-v1 #momentumStopButton,
 html body.ui-polish-v1 #dayTradeStopButton,
 html body.ui-polish-v1 #strongStockStopButton,
-html body.ui-polish-v1 #macdPlusStopButton {
+html body.ui-polish-v1 #macdPlusStopButton,
+html body.ui-polish-v1 #aiScreenerStopButton {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -587,14 +591,16 @@ html body.ui-polish-v1 #macdPlusStopButton {
 html body.ui-polish-v1 #momentumStopButton:disabled,
 html body.ui-polish-v1 #dayTradeStopButton:disabled,
 html body.ui-polish-v1 #strongStockStopButton:disabled,
-html body.ui-polish-v1 #macdPlusStopButton:disabled {
+html body.ui-polish-v1 #macdPlusStopButton:disabled,
+html body.ui-polish-v1 #aiScreenerStopButton:disabled {
   opacity: 0.56 !important;
   cursor: not-allowed !important;
 }
 html body.ui-polish-v1 #momentumStopButton:not(:disabled),
 html body.ui-polish-v1 #dayTradeStopButton:not(:disabled),
 html body.ui-polish-v1 #strongStockStopButton:not(:disabled),
-html body.ui-polish-v1 #macdPlusStopButton:not(:disabled) {
+html body.ui-polish-v1 #macdPlusStopButton:not(:disabled),
+html body.ui-polish-v1 #aiScreenerStopButton:not(:disabled) {
   border-color: rgba(232, 106, 122, 0.56) !important;
   background: rgba(232, 106, 122, 0.16) !important;
   color: #ffc2ca !important;
@@ -1318,29 +1324,23 @@ html body.ui-polish-v1 #dayTradeShortButton.is-active {
   padding: 10px 22px !important;
   border-radius: 999px !important;
 }
-#macdPlusList {
+#macdPlusList,
+#aiScreenerList {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) !important;
   gap: 14px !important;
 }
-/* 16:9 Widescreen 2-column scanner cards on wide desktops */
+/* Full-width 1-column cards for 4-metric-box macdplus-card layout across all desktop widths */
 @media (min-width: 1320px) {
   body.viewport-desktop #macdPlusList,
   body.viewport-desktop #momentumList,
   body.viewport-desktop #dayTradeList,
-  body.viewport-desktop #strongStockList {
+  body.viewport-desktop #strongStockList,
+  body.viewport-desktop #aiScreenerList {
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 14px !important;
     align-items: start;
-  }
-  body.viewport-desktop #strongStockList.is-single-card,
-  body.viewport-desktop #momentumList.is-single-card,
-  body.viewport-desktop #dayTradeList.is-single-card,
-  body.viewport-desktop #strongStockList:has(> .strong-stock-card:only-child),
-  body.viewport-desktop #momentumList:has(> .momentum-v92-card:only-child),
-  body.viewport-desktop #dayTradeList:has(> .daytrade-v92-card:only-child) {
-    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 .macdplus-card {
@@ -4114,3 +4114,89 @@ body.viewport-mobile .sr-rules-grid {
 body.viewport-mobile .sr-chart-stage { height: 380px; }
 body.viewport-mobile .sr-en-sub,
 body.viewport-mobile .sr-sep { display: none; }
+
+/* ============================================================================
+ * V9.3 盤後證交所共享跨版塊共振徽章 (Post-Close Shared Hub)
+ * ============================================================================ */
+.pchub-cross-strip {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed rgba(201, 162, 63, 0.24);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pchub-cross-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #c9a23f;
+  margin-right: 2px;
+}
+.pchub-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 78, 0.72);
+  color: #e2e8f0;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.pchub-chip.is-strat {
+  border-color: rgba(246, 226, 161, 0.45);
+  background: rgba(201, 162, 63, 0.14);
+  color: #f6e2a1;
+}
+.pchub-chip.is-bull {
+  border-color: rgba(255, 117, 136, 0.42);
+  background: rgba(255, 117, 136, 0.12);
+  color: #ffb3be;
+}
+.pchub-chip.is-bear {
+  border-color: rgba(79, 224, 168, 0.42);
+  background: rgba(79, 224, 168, 0.12);
+  color: #86efac;
+}
+.pchub-chip:hover {
+  filter: brightness(1.14);
+}
+.pchub-mini-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.pchub-mini-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(201, 162, 63, 0.18);
+  border: 1px solid rgba(246, 226, 161, 0.42);
+  color: #f6e2a1;
+  cursor: pointer;
+}
+.pchub-stock-banner {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(201, 162, 63, 0.12), rgba(20, 26, 56, 0.92));
+  border: 1px solid rgba(201, 162, 63, 0.36);
+}
+.pchub-stock-banner-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f6e2a1;
+}
+.pchub-stock-banner .pchub-cross-strip {
+  margin-top: 6px;
+  padding-top: 6px;
+}

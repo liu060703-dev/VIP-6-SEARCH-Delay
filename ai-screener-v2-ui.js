@@ -81,7 +81,10 @@
 
     const meta = $('aiScreenerMeta');
     if (meta) {
-      meta.textContent = `行情基準：${report.tradeDateIso}｜大盤燈號：${report.regime?.label || '—'}｜符合 ${report.totalQualified} 檔（顯示 Top ${report.top.length}）`;
+      const r = report.regime || {};
+      const riskPct = Math.round((r.risk_per_trade || r.riskPerTrade || 0.01) * 1000) / 10;
+      const maxWtPct = Math.round((r.max_single_weight || r.maxSingleWeight || 0.15) * 100);
+      meta.textContent = `行情基準：${report.tradeDateIso}｜大盤燈號：${r.label || '—'}（單筆風險 ${riskPct}%｜單股上限 ${maxWtPct}%）｜雙軌分流＋100分AI評分`;
     }
 
     const setVal = (id, val) => {
@@ -122,15 +125,19 @@
         const resText = item.resistance !== null && item.resistance !== undefined ? `${item.resistance}` : 'Blue-Sky 無壓';
         const bd = item.score_breakdown || {};
         const penVal = bd['異常扣分'] ?? 0;
+        const stopDistPct =
+          Number(item.trigger_price) > 0 && Number(item.stop_loss) > 0
+            ? Math.round(((Number(item.trigger_price) - Number(item.stop_loss)) / Number(item.trigger_price)) * 10000) / 100
+            : null;
         const summaryParts = [
           `${trackLabel}`,
-          `觸發 ${item.trigger_price} / 停損 ${item.stop_loss}（RR ${item.rr_ratio}x）`,
-          `5日中位量比 ${item.vol_med5_ratio}x｜5日均額 ${item.turnover_ma5_yi} 億`,
+          `觸發 ${item.trigger_price} / 停損 ${item.stop_loss}${stopDistPct !== null ? ` (-${stopDistPct}%)` : ''}｜RR ${item.rr_ratio}x`,
+          `5日均成交 ${item.turnover_ma5_yi} 億｜5日中位量比 ${item.vol_med5_ratio}x`,
           ...(item.notes || []),
         ];
 
         return `
-          <article class="momentum-card macdplus-card ${gradeCls}">
+          <article class="momentum-card macdplus-card ${gradeCls}" data-code="${esc(item.code)}">
             <div class="macdplus-card-head">
               <div class="macdplus-card-title-wrap">
                 <span class="macdplus-rank">#${idx + 1}</span>
@@ -149,14 +156,14 @@
                 <div class="macdplus-sub">MA20 乖離 ${item.bias_atr >= 0 ? '+' : ''}${item.bias_atr} ATR</div>
               </div>
               <div class="momentum-metric">
-                <div class="k">觸發參考 / 停損參考</div>
+                <div class="k">觸發參考 / 呼吸帶停損</div>
                 <div class="v">${item.trigger_price} / ${item.stop_loss}</div>
-                <div class="macdplus-sub">上方HVN：${esc(resText)}｜RR ${item.rr_ratio}x</div>
+                <div class="macdplus-sub">${stopDistPct !== null ? `風險 -${stopDistPct}%｜` : ''}上方HVN ${esc(resText)}</div>
               </div>
               <div class="momentum-metric">
-                <div class="k">5 日中位數量比</div>
-                <div class="v">${item.vol_med5_ratio}x</div>
-                <div class="macdplus-sub">5 日均成交值 ${item.turnover_ma5_yi} 億元</div>
+                <div class="k">5日均成交值 / 量比</div>
+                <div class="v">${item.turnover_ma5_yi} 億</div>
+                <div class="macdplus-sub">5日中位 ${item.vol_med5_ratio}x｜賺賠比 ${item.rr_ratio}x</div>
               </div>
               <div class="momentum-metric">
                 <div class="k">建議部位（百萬基準）</div>
@@ -195,6 +202,31 @@
 
     const cache = root.ShitouScanCacheV1;
     cache?.clearNotice?.('aiScreenerResult');
+    if (!state.forceRescan && root.ShitouPostCloseHubV1) {
+      try {
+        const shared = await root.ShitouPostCloseHubV1.getStrategyReport('aiScreener');
+        if (shared?.report?.schema === Engine.SCHEMA) {
+          state.lastReport = shared.report;
+          renderResult(shared.report);
+          setProgress(
+            100,
+            `⚡ 已載入 ${shared.tradeDateIso} 證交所盤後共享資料｜AI篩選 v2 入選 ${shared.report.totalQualified} 檔（顯示 Top ${shared.report.top?.length || 0}）`
+          );
+          cache?.showNotice?.('aiScreenerResult', {
+            kind: 'restored',
+            info: { dataDate: shared.tradeDateIso, savedAt: shared.generatedAt, summary: `證交所共享資料｜入選 ${shared.report.totalQualified} 檔` },
+            onRescan: () => {
+              state.forceRescan = true;
+              runAiScreenerScanV2();
+            },
+          });
+          $('aiScreenerResult')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+      } catch {
+        /* fallback to cache/live scan */
+      }
+    }
     if (!state.forceRescan && cache) {
       const hit = await cache.load('aiscreener');
       if (hit && hit.payload) {
@@ -493,13 +525,44 @@
     }
   }
 
+  function copyAiScreenerTextV2() {
+    const report = state.lastReport;
+    const msgEl = $('aiScreenerImageMessage');
+    if (!report || !Array.isArray(report.top) || !report.top.length) {
+      if (msgEl) msgEl.textContent = '尚無可複製的 AI篩選 v2 報告，請先執行查詢。';
+      return;
+    }
+    const lines = [
+      `🤖 孫悟空STOCK V9.3｜AI篩選 v2 Top ${report.top.length}（${report.tradeDateIso}）`,
+      `大盤燈號：${report.regime?.label || '—'}｜符合 ${report.totalQualified} 檔`,
+      '',
+    ];
+    report.top.forEach((item, idx) => {
+      const trackTxt = item.sub_track === 'TRACK_A_SQUEEZE' ? '清單A・蓄勢壓縮' : '清單B・強勢初動';
+      const pctText = `${item.pct_chg_pct >= 0 ? '+' : ''}${Number(item.pct_chg_pct).toFixed(2)}%`;
+      lines.push(
+        `#${idx + 1} [${item.grade}級 ${Number(item.score).toFixed(1)}分] ${item.code} ${item.name}（${trackTxt}｜${item.action_tag}）`,
+        `   收盤 ${item.close} (${pctText})｜觸發 ${item.trigger_price} / 停損 ${item.stop_loss}｜RR ${item.rr_ratio}x｜5日均額 ${item.turnover_ma5_yi}億｜量比 ${item.vol_med5_ratio}x｜建議 ${item.suggested_lots}張`
+      );
+    });
+    const text = lines.join('\n');
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => { if (msgEl) msgEl.textContent = '✅ 已複製 AI篩選 v2 文字報告至剪貼簿。'; },
+        () => { if (msgEl) msgEl.textContent = '⚠️ 瀏覽器不允許自動複製，請手動複製。'; }
+      );
+    }
+  }
+
   root.ShitouAiScreenerUiV2 = Object.freeze({
     run: runAiScreenerScanV2,
     stop: stopAiScreenerScanV2,
     showImage: showAiScreenerImageV2,
+    copyText: copyAiScreenerTextV2,
     getState: () => state,
   });
   root.runAiScreenerScanV2 = runAiScreenerScanV2;
   root.stopAiScreenerScanV2 = stopAiScreenerScanV2;
   root.showAiScreenerImageV2 = showAiScreenerImageV2;
+  root.copyAiScreenerTextV2 = copyAiScreenerTextV2;
 })(typeof window !== 'undefined' ? window : globalThis);

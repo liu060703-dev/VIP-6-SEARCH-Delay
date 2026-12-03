@@ -82,21 +82,23 @@ jobs:
       - name: Audit all updated research results
         run: |
           if ! git diff --quiet -- data/research/manifest.json; then node scripts/audit-official-research-v829.cjs; fi
+      - name: Refresh official TAIEX index snapshot for same-day strategy regime alignment
+        continue-on-error: true
+        run: node scripts/retry-transient.cjs node scripts/update-index-snapshot.cjs
       - name: Update official company paid-in capital snapshot
         run: node scripts/update-company-capital.cjs
       - name: Update official TWSE/TPEx institutional chips snapshot
         run: node scripts/update-institutional-chips.cjs
       - name: Update official Taiwan ETF daily holdings & changes snapshot
         run: node scripts/update-etf-holdings.cjs
-      - name: Build verified Telegram 4-strategy scan snapshot
-        continue-on-error: true
-        run: node scripts/build-telegram-strategies.cjs
+      - name: Build unified post-close shared hub & Telegram 6-strategy snapshot
+        run: node scripts/build-postclose-hub.cjs
       - name: Commit verified market data and its current update status together
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- data/market data/research data/chips data/etf data/kronos-future/update-status.json evidence/research-v829-all-stocks.json evidence/research-v829-all-stocks.csv evidence/official-research-universe-*.json
+          git add -- data/market data/index/TAIEX.json data/research data/chips data/etf data/kronos-future/update-status.json evidence/research-v829-all-stocks.json evidence/research-v829-all-stocks.csv evidence/official-research-universe-*.json
           if git diff --cached --quiet; then exit 0; fi
           TRADE_DATE=$(node -e "process.stdout.write(String(require('./data/market/latest.json').tradeDate))")
           git commit -m "data: verified complete market snapshot ${TRADE_DATE}"

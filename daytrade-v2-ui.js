@@ -339,6 +339,33 @@
     const cacheKey = cacheKeyFor(dir);
     cache?.clearNotice?.('dayTradeResult');
 
+    if (!state.forceRescan[dir] && root.ShitouPostCloseHubV1) {
+      try {
+        const shared = await root.ShitouPostCloseHubV1.getStrategyReport(dir === 'short' ? 'daytradeShort' : 'daytradeLong');
+        if (shared?.report) {
+          state.lastReports[dir] = shared.report;
+          renderResult(shared.report);
+          setProgress(
+            100,
+            `⚡ 已載入 ${shared.tradeDateIso} 證交所盤後共享資料｜${dirLabel(dir)} V5 核心 ${shared.report.top?.length || 0} 檔`
+          );
+          setButtonsBusy(false, dir);
+          cache?.showNotice?.('dayTradeResult', {
+            kind: 'restored',
+            info: { dataDate: shared.tradeDateIso, savedAt: shared.generatedAt, summary: `證交所共享資料｜核心 ${shared.report.top?.length || 0} 檔` },
+            onRescan: () => {
+              state.forceRescan[dir] = true;
+              runDayTradeV2Scan(dir);
+            },
+          });
+          $('dayTradeResult')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+      } catch {
+        /* fallback to cache/live scan */
+      }
+    }
+
     if (!state.forceRescan[dir] && cache) {
       const hit = await cache.load(cacheKey);
       if (hit && hit.payload) {
