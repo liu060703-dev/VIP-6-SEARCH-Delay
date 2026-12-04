@@ -1,13 +1,13 @@
 {
   "schema": "shitou-company-capital-v1",
-  "generatedAt": "2026-12-03T08:58:18.058Z",
+  "generatedAt": "2026-12-04T09:52:37.978Z",
   "sources": {
     "twse": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
     "tpex": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
   },
   "sourceDates": {
-    "twse": "2026-12-02",
-    "tpex": "2026-12-02"
+    "twse": "2026-12-03",
+    "tpex": "2026-12-03"
   },
   "counts": {
     "total": 1992,
@@ -1835,7 +1835,7 @@
     "2258": {
       "name": "鴻華先進-創",
       "market": "TWSE",
-      "paidInCapitalNtd": 17512673000,
+      "paidInCapitalNtd": 17514307000,
       "listingDate": "2023-11-20"
     },
     "2301": {
@@ -2753,7 +2753,7 @@
     "2536": {
       "name": "宏普",
       "market": "TWSE",
-      "paidInCapitalNtd": 3328086520,
+      "paidInCapitalNtd": 3108086520,
       "listingDate": "1996-03-14"
     },
     "2537": {
@@ -3137,7 +3137,7 @@
     "2751": {
       "name": "王座",
       "market": "TPEx",
-      "paidInCapitalNtd": 198112500,
+      "paidInCapitalNtd": 198455000,
       "listingDate": "2024-09-10"
     },
     "2752": {
@@ -5093,7 +5093,7 @@
     "3632": {
       "name": "研勤",
       "market": "TPEx",
-      "paidInCapitalNtd": 220000000,
+      "paidInCapitalNtd": 242350000,
       "listingDate": "2011-01-11"
     },
     "3645": {
@@ -5789,7 +5789,7 @@
     "4442": {
       "name": "竣邦-KY",
       "market": "TPEx",
-      "paidInCapitalNtd": 332705270,
+      "paidInCapitalNtd": 333237710,
       "listingDate": "2023-11-29"
     },
     "4502": {
@@ -6737,7 +6737,7 @@
     "5222": {
       "name": "全訊",
       "market": "TWSE",
-      "paidInCapitalNtd": 1001084650,
+      "paidInCapitalNtd": 1001024650,
       "listingDate": "2021-10-25"
     },
     "5223": {
@@ -8489,7 +8489,7 @@
     "6414": {
       "name": "樺漢",
       "market": "TWSE",
-      "paidInCapitalNtd": 1513150370,
+      "paidInCapitalNtd": 1571476550,
       "listingDate": "2014-03-28"
     },
     "6415": {
@@ -9395,7 +9395,7 @@
     "6720": {
       "name": "久昌",
       "market": "TPEx",
-      "paidInCapitalNtd": 302257410,
+      "paidInCapitalNtd": 302697410,
       "listingDate": "2024-12-04"
     },
     "6721": {
@@ -9455,7 +9455,7 @@
     "6739": {
       "name": "竹陞科技",
       "market": "TPEx",
-      "paidInCapitalNtd": 233925000,
+      "paidInCapitalNtd": 233355000,
       "listingDate": "2024-09-02"
     },
     "6741": {

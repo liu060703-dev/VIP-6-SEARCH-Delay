@@ -1482,7 +1482,7 @@
       "2027-12-29",
       "2027-12-30"
     ],
-    "generatedAt": "2026-12-04T09:47:31.164Z",
+    "generatedAt": "2026-12-04T09:52:34.639Z",
     "futureSessionPolicy": "依目前公告交易日；臨時休市可能變更",
     "sourceSha256": "79b9c509a48ecb746e7936fda5aa1a956283a90368a7a7d1f1e1b53799e23787",
     "historicalSource": "https://www.twse.com.tw/exchangeReport/FMTQIK",
@@ -1493,7 +1493,7 @@
   "sourceReceipt": {
     "url": "https://vip-6-market-api.liu060703.workers.dev/?market=TAIEX",
     "officialRecovery": null,
-    "retrievedAt": "2026-12-04T09:47:31.165Z",
+    "retrievedAt": "2026-12-04T09:52:34.639Z",
     "sha256": "a1958ce5003a4542b732fd3d23c14fa7edcb6dc424869417cea658064bf5f8c6",
     "officialChecks": [
       {
