@@ -53,8 +53,9 @@
         force_close_time: '13:15',
         atr_stop_k: 0.6,
         atr_target_k: 1.0,
-        time_stop_minutes: 30,
-        time_stop_min_atr_gain: 0.3,
+        enable_time_stop: false,
+        time_stop_minutes: 45,
+        time_stop_min_atr_gain: 0,
         vwap_break_bars: 2,
         max_spread_pct: 0.0035,
         max_intraday_chg: 0.065,
@@ -643,24 +644,28 @@
         };
       }
 
-      // [軟停損] 時間停損 or 連續 2 根 5 分 K 收盤站上 VWAP
-      const heldMins = Number.isFinite(Number(pos.held_minutes))
-        ? Number(pos.held_minutes)
-        : pos.entry_time
-        ? Math.max(0, nowMin - parseHhmmMinutes(pos.entry_time))
-        : 0;
-      if (heldMins >= this.cfg.time_stop_minutes && entryPrice - price < this.cfg.time_stop_min_atr_gain * atr) {
-        return {
-          mode: 'DAYTRADE',
-          symbol: snap.symbol,
-          action: 'STOP_LOSS_SOFT',
-          reason: `空單持倉逾 ${Math.floor(heldMins)} 分鐘不續跌（時間停損回補）`,
-          price,
-          stop_price: hardStop,
-          target_price: target,
-          priority: 'NORMAL',
-          extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
-        };
+      // [軟停損] 可選 45 分鐘保本時間停損（僅虧損／打平時觸發，不洗出獲利單）or 連續 2 根 5 分 K 收盤站上 VWAP
+      if (this.cfg.enable_time_stop) {
+        const heldMins = Number.isFinite(Number(pos.held_minutes))
+          ? Number(pos.held_minutes)
+          : pos.entry_time
+          ? Math.max(0, nowMin - parseHhmmMinutes(pos.entry_time))
+          : 0;
+        const minGain = Number(this.cfg.time_stop_min_atr_gain) || 0;
+        const threshold = minGain > 0 ? minGain * atr : 0;
+        if (heldMins >= this.cfg.time_stop_minutes && entryPrice - price <= threshold) {
+          return {
+            mode: 'DAYTRADE',
+            symbol: snap.symbol,
+            action: 'STOP_LOSS_SOFT',
+            reason: `空單持倉逾 ${Math.floor(heldMins)} 分鐘未獲利（保本時間停損回補）`,
+            price,
+            stop_price: hardStop,
+            target_price: target,
+            priority: 'NORMAL',
+            extra: { side: 'SHORT', dist_lu: distLu, limit_up: limitUp },
+          };
+        }
       }
       if ((Number(snap.consec_above_vwap) || 0) >= scfg.vwap_reclaim_bars) {
         return {
@@ -891,23 +896,27 @@
         };
       }
 
-      const heldMins = Number.isFinite(Number(pos.held_minutes))
-        ? Number(pos.held_minutes)
-        : pos.entry_time
-        ? Math.max(0, nowMin - parseHhmmMinutes(pos.entry_time))
-        : 0;
-      if (heldMins >= this.cfg.time_stop_minutes && price - entryPrice < this.cfg.time_stop_min_atr_gain * atr) {
-        return {
-          mode: 'DAYTRADE',
-          symbol: snap.symbol,
-          action: 'STOP_LOSS_SOFT',
-          reason: `持倉逾 ${Math.floor(heldMins)} 分鐘未發動(時間停損)`,
-          price,
-          stop_price: hardStop,
-          target_price: target,
-          priority: 'NORMAL',
-          extra: { side: 'LONG' },
-        };
+      if (this.cfg.enable_time_stop) {
+        const heldMins = Number.isFinite(Number(pos.held_minutes))
+          ? Number(pos.held_minutes)
+          : pos.entry_time
+          ? Math.max(0, nowMin - parseHhmmMinutes(pos.entry_time))
+          : 0;
+        const minGain = Number(this.cfg.time_stop_min_atr_gain) || 0;
+        const threshold = minGain > 0 ? minGain * atr : 0;
+        if (heldMins >= this.cfg.time_stop_minutes && price - entryPrice <= threshold) {
+          return {
+            mode: 'DAYTRADE',
+            symbol: snap.symbol,
+            action: 'STOP_LOSS_SOFT',
+            reason: `多單持倉逾 ${Math.floor(heldMins)} 分鐘未獲利（保本時間停損）`,
+            price,
+            stop_price: hardStop,
+            target_price: target,
+            priority: 'NORMAL',
+            extra: { side: 'LONG' },
+          };
+        }
       }
       if ((Number(snap.consec_below_vwap) || 0) >= this.cfg.vwap_break_bars) {
         return {
@@ -1483,6 +1492,7 @@
     directionOverride = null,
     manualEntryTime = '',
     manualEntrySide = 'LONG',
+    enableTimeStop = undefined,
     config = null,
   } = {}) {
     const modeKey = String(mode || 'DAYTRADE').toUpperCase() === 'SWING' ? 'SWING' : 'DAYTRADE';
@@ -1530,9 +1540,17 @@
     const limitDown = Number(mis?.lowerLimit) > 0 ? Number(mis.lowerLimit) : round2(prevClose * 0.9);
     const hvnSup = Number(premarket?.hvn_support ?? premarket?.HVN_SUPPORT ?? 0) || 0;
 
+    const dtCfg =
+      modeKey === 'DAYTRADE'
+        ? {
+            ...DEFAULT_DUAL_CONFIG.modes.DAYTRADE,
+            ...(config || {}),
+            ...(enableTimeStop !== undefined ? { enable_time_stop: Boolean(enableTimeStop) } : {}),
+          }
+        : null;
     const strat =
       modeKey === 'DAYTRADE'
-        ? new DaytradeStrategy(config || DEFAULT_DUAL_CONFIG.modes.DAYTRADE, regime)
+        ? new DaytradeStrategy(dtCfg, regime)
         : new SwingStrategy(config || DEFAULT_DUAL_CONFIG.modes.SWING, regime);
 
     let pvSum = 0;
@@ -1808,6 +1826,76 @@
     };
   }
 
+  /**
+   * 盤中多檔當沖雷達：解析使用者輸入的多檔股票代號（去重、維持順序、預設上限 12 檔）
+   */
+  function parseRadarCodes(input, maxCount = 12) {
+    const tokens = Array.isArray(input)
+      ? input
+      : String(input || '')
+          .split(/[\s,，、;；/|]+/)
+          .filter(Boolean);
+    const seen = new Set();
+    const out = [];
+    const cap = Math.max(1, Math.min(20, Number(maxCount) || 12));
+    for (const raw of tokens) {
+      const m = String(raw || '')
+        .trim()
+        .match(/^([0-9]{4,6}[A-Za-z]?)$/);
+      if (!m) continue;
+      const code = m[1].toUpperCase();
+      if (seen.has(code)) continue;
+      seen.add(code);
+      out.push(code);
+      if (out.length >= cap) break;
+    }
+    return out;
+  }
+
+  /**
+   * 盤中多檔當沖雷達優先排序分數：
+   * - Tier 3 (3000+): 即時觸發買進或放空（BUY_DAYTRADE / SHORT_ORB_BREAK / SHORT_VWAP_REJECT）
+   * - Tier 2 (2000+): U型預估量 >= 1.8x（爆量）或當日 5分K 回測已出現進場訊號
+   * - Tier 1 (1000+): U型預估量 >= 1.2x 或外／內盤力道 >= 60%
+   * - Tier 0 (0+):    其餘等待標的，依量能倍數由高至低排列；錯誤列排最底 (-1)
+   */
+  function scoreRadarRow(row) {
+    if (!row || row.error) return -1;
+    const act = String(row.action || 'WAIT').toUpperCase();
+    const volRatio = Number.isFinite(Number(row.volRatio)) ? Number(row.volRatio) : 0;
+    const outer = Number.isFinite(Number(row.outerRatio)) ? Number(row.outerRatio) : 0.5;
+    const inner = Number.isFinite(Number(row.innerRatio)) ? Number(row.innerRatio) : 1 - outer;
+    const domFlow = Math.max(outer, inner);
+    const btEntries = Number(row.backtestEntries) || 0;
+    const absPct = Math.abs(Number(row.pct) || 0);
+
+    const isTrigger = act === 'BUY_DAYTRADE' || act === 'SHORT_ORB_BREAK' || act === 'SHORT_VWAP_REJECT';
+    const isVolSurge = volRatio >= 1.8;
+
+    let tier = 0;
+    if (isTrigger) tier = 3;
+    else if (isVolSurge || btEntries > 0) tier = 2;
+    else if (volRatio >= 1.2 || domFlow >= 0.6) tier = 1;
+
+    return Math.round(
+      tier * 1000 +
+        (isVolSurge ? 180 : 0) +
+        Math.min(volRatio, 10) * 40 +
+        btEntries * 35 +
+        domFlow * 50 +
+        Math.min(absPct, 10) * 3
+    );
+  }
+
+  function sortRadarRows(rows) {
+    return [...(Array.isArray(rows) ? rows : [])].sort((a, b) => {
+      const sa = scoreRadarRow(a);
+      const sb = scoreRadarRow(b);
+      if (sb !== sa) return sb - sa;
+      return String(a?.code || '').localeCompare(String(b?.code || ''));
+    });
+  }
+
   return Object.freeze({
     SCHEMA,
     VOL_CURVE,
@@ -1823,5 +1911,8 @@
     computePremarketCache,
     buildSnapshotFromMisAnd5m,
     replayIntradaySignals,
+    parseRadarCodes,
+    scoreRadarRow,
+    sortRadarRows,
   });
 });

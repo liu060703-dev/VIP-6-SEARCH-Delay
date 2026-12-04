@@ -14,6 +14,9 @@
 
   const MARKET_API_BASE = 'https://vip-6-market-api.liu060703.workers.dev';
   const STOCK_API_BASE = 'https://vip-6-stock-api.liu060703.workers.dev';
+  const RADAR_STORAGE_KEY = 'shitou_rt_radar_watchlist_v94';
+  const RADAR_MAX_CODES = 12;
+  const RADAR_POPULAR_PRESET = ['2330', '2317', '2454', '2382', '3231', '2603', '2303', '2881'];
 
   const ACTION_META = {
     BUY_DAYTRADE: { label: '當沖買進・突破ORB', badge: 'BUY_DAYTRADE', tone: 'buy', icon: '⚡' },
@@ -63,6 +66,7 @@
     },
     entryPrice: { DAYTRADE: '', SWING: '' },
     heldMinutes: 15,
+    enableTimeStop: false, // 預設關閉，採純軟硬停損；勾選開啟 45 分鐘保本時間停損
     backtestOpen: true,
     backtestMode: 'auto', // 'auto' | 'manual'
     backtestEntryTime: '09:20',
@@ -71,6 +75,21 @@
     lastPremarket: null,
     aggregator: null,
     lastAlertText: '',
+    radar: {
+      initialized: false,
+      codes: [],
+      direction: 'AUTO', // 'AUTO' | 'LONG' | 'SHORT'
+      scanning: false,
+      progressDone: 0,
+      progressTotal: 0,
+      autoPoll: false,
+      pollTimer: null,
+      lastScanAt: null,
+      sourceNote: '',
+      rows: [],
+      premarketCache: {},
+      sourceTags: {}, // code -> '當沖多' | '當沖空' | '強勢' | '主升' | 'MACD+'
+    },
   };
 
   const $ = (id) => doc.getElementById(id);
@@ -430,7 +449,8 @@
     const snap = built.snap;
 
     const marketRegime = getCurrentMarketRegime();
-    const dtStrat = new Engine.DaytradeStrategy(Engine.DEFAULT_DUAL_CONFIG.modes.DAYTRADE, marketRegime);
+    const dtCfg = { ...Engine.DEFAULT_DUAL_CONFIG.modes.DAYTRADE, enable_time_stop: Boolean(state.enableTimeStop) };
+    const dtStrat = new Engine.DaytradeStrategy(dtCfg, marketRegime);
     const swStrat = new Engine.SwingStrategy(Engine.DEFAULT_DUAL_CONFIG.modes.SWING, marketRegime);
 
     const buildPos = (modeKey) => {
@@ -460,6 +480,7 @@
             directionOverride: isDT ? dtDirOverride : null,
             manualEntryTime: state.backtestMode === 'manual' ? state.backtestEntryTime : '',
             manualEntrySide: isDT ? state.backtestSide : 'LONG',
+            enableTimeStop: Boolean(state.enableTimeStop),
           })
         : null;
     const activeSig = isDT ? sigDT : sigSW;
@@ -673,7 +694,7 @@
             : ''
         }
         ${
-          holding && isDT
+          holding && isDT && state.enableTimeStop
             ? `<label class="rt-ctrl-input"><span>已持倉(分)</span><input type="number" min="0" max="270" step="5" id="rtHeldMinsInputV93" value="${esc(state.heldMinutes)}"></label>`
             : ''
         }
@@ -681,7 +702,8 @@
           isDT
             ? `
               <div class="rt-ctrl-group rt-guard-group">
-                <span class="rt-ctrl-label">防標借避雷</span>
+                <span class="rt-ctrl-label">風控開關</span>
+                <label class="rt-guard-chk" title="預設關閉採純軟硬停損；勾選後持倉滿 45 分鐘且仍未獲利（帳面損益 ≤ 0）觸發時間停損，不洗出已獲利趨勢單"><input type="checkbox" id="rtTimeStopToggleV94" ${state.enableTimeStop ? 'checked' : ''}>45分保本時間停損</label>
                 <label class="rt-guard-chk"><input type="checkbox" data-rt-guard="can_daytrade_short" ${state.shortGuards.can_daytrade_short ? 'checked' : ''}>可先賣後買</label>
                 <label class="rt-guard-chk"><input type="checkbox" data-rt-guard="is_disposition" ${state.shortGuards.is_disposition ? 'checked' : ''}>處置股</label>
                 <label class="rt-guard-chk"><input type="checkbox" data-rt-guard="below_flat_restricted" ${state.shortGuards.below_flat_restricted ? 'checked' : ''}>平盤下禁空</label>
@@ -854,6 +876,10 @@
       state.heldMinutes = Math.max(0, Number(e.target.value) || 0);
       renderEvaluatedCard();
     });
+    host.querySelector('#rtTimeStopToggleV94')?.addEventListener('change', (e) => {
+      state.enableTimeStop = Boolean(e.target.checked);
+      renderEvaluatedCard();
+    });
     host.querySelector('#rtBacktestBtnV94')?.addEventListener('click', () => {
       state.backtestOpen = !state.backtestOpen;
       renderEvaluatedCard();
@@ -930,6 +956,7 @@
               <li>於上方輸入 4 碼股票代號或中文名稱（如 <code>2330</code>、<code>台積電</code>），按下 <strong>「⚡ 證交所即時買賣」</strong> 即可連線證交所 MIS 取得即時成交價、五檔委買賣、漲跌停價與當日 5 分 K。</li>
               <li>盤中可開啟 <strong>「⏱️ 每10秒監控」</strong> 自動輪詢，或點擊 <strong>「📋 複製警示」</strong> 一鍵複製含價位／停損／目標的標準化警示文字。</li>
               <li>點擊 <strong>「⏪ 當日訊號回測」</strong> 可逐根重播當日 5 分 K，列出自動觸發的進場／出場／減碼精確時間點與模擬損益，亦可切換「指定時間進場模擬」檢查任一時間進場後的停損／停利／強制平倉時間。</li>
+              <li>下方 <strong>「📡 盤中多檔當沖雷達」</strong> 支援一鍵匯入「明日當沖」清單或自訂最多 12 檔股票，同步掃描並將觸發買進／放空或 U 型預估量 ≥ 1.8 倍的標的自動排到最上方，點擊即可展開完整五檔與回測。</li>
             </ul>
           </section>
 
@@ -952,7 +979,7 @@
               <li><strong>防標借避雷＆持倉熔斷優先序</strong>：
                 <br>① <strong>防鎖漲停標借強制回補 (CRITICAL)</strong>：空單距漲停 ≤ 2.5%、漲幅 ≥ 7.5% 或賣一歸零鎖漲停，立即市價回補；空手距漲停 ≤ 3.5% 或禁先賣後買／處置股／平盤下禁空一律跳過放空。
                 <br>② <strong>13:15 強制平倉 (CRITICAL)</strong>：多空皆於 13:15 強制結清不留倉。
-                <br>③ <strong>0.6x ATR / ORB 硬停損 (CRITICAL)</strong> ＞ <strong>1R 停利</strong>（買氣／殺盤鈍化＜48%）＞ <strong>30 分鐘時間停損</strong> ＞ <strong>連 2 根 5 分 K 破／站回 VWAP</strong>。
+                <br>③ <strong>0.6x ATR / ORB 硬停損 (CRITICAL)</strong> ＞ <strong>1R 停利</strong>（買氣／殺盤鈍化＜48%）＞ <strong>連 2 根 5 分 K 破／站回 VWAP 軟停損</strong>（預設採純軟硬停損；可選勾選開啟 <strong>45 分鐘保本時間停損</strong>，僅對未獲利單生效、不洗出獲利趨勢單）。
               </li>
             </ul>
           </section>
@@ -1001,6 +1028,543 @@
     if (doc?.body) doc.body.classList.add('rt-help-modal-open');
   }
 
+  function ensureRadarHost() {
+    let host = $('stockRealtimeRadarV94');
+    if (host) return host;
+    const card = ensureCardHost();
+    const panel = card?.parentElement || doc.querySelector('.search-row')?.closest('section.panel');
+    if (!panel) return null;
+    host = doc.createElement('section');
+    host.id = 'stockRealtimeRadarV94';
+    host.className = 'rt-radar-card';
+    host.hidden = true;
+    host.setAttribute('aria-label', '盤中多檔當沖雷達');
+    if (card && card.nextSibling) panel.insertBefore(host, card.nextSibling);
+    else panel.appendChild(host);
+    return host;
+  }
+
+  function stopRadarPoll() {
+    state.radar.autoPoll = false;
+    if (state.radar.pollTimer) {
+      clearInterval(state.radar.pollTimer);
+      state.radar.pollTimer = null;
+    }
+  }
+
+  function saveRadarWatchlist() {
+    try {
+      root.localStorage?.setItem(RADAR_STORAGE_KEY, JSON.stringify(state.radar.codes));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function loadRadarWatchlistFromStorage() {
+    try {
+      const raw = root.localStorage?.getItem(RADAR_STORAGE_KEY);
+      if (!raw) return null;
+      const arr = JSON.parse(raw);
+      const Engine = root.ShitouRealtimeSignalV1;
+      const parsed = Engine?.parseRadarCodes ? Engine.parseRadarCodes(arr, RADAR_MAX_CODES) : [];
+      return parsed.length ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function collectDaytradeCandidates(maxCount = 8) {
+    const out = [];
+    const seen = new Set();
+    const tags = {};
+    const addItems = (arr, tag) => {
+      for (const item of Array.isArray(arr) ? arr : []) {
+        const code = String(item?.code || item?.symbol || '').trim().toUpperCase();
+        if (!/^\d{4,6}[A-Za-z]?$/.test(code) || seen.has(code)) continue;
+        seen.add(code);
+        out.push(code);
+        if (tag && !tags[code]) tags[code] = tag;
+        if (out.length >= maxCount) return;
+      }
+    };
+
+    // 1. 優先讀取使用者剛跑過的「明日當沖」當日快取
+    try {
+      const cacheApi = root.ShitouScanResultCacheV1;
+      if (cacheApi?.load) {
+        const dtLong = cacheApi.load('daytrade_long_v5');
+        const dtShort = cacheApi.load('daytrade_short_v5');
+        addItems(dtLong?.report?.top || dtLong?.top, '當沖多');
+        addItems(dtShort?.report?.top || dtShort?.top, '當沖空');
+      }
+    } catch {
+      /* ignore */
+    }
+
+    // 2. 讀取共用的盤後中心 postclose-hub.json（當沖多／空優先，不足 6 檔時補入強勢動能與主升段）
+    let hubDate = '';
+    try {
+      const hub = root.ShitouPostCloseHubV1?.loadHub
+        ? await root.ShitouPostCloseHubV1.loadHub()
+        : root.ShitouPostCloseHubV1?.getHubSync?.() || (await fetchJson('./data/market/postclose-hub.json', 8000)).data;
+      hubDate = String(hub?.tradeDateIso || hub?.tradeDate || '');
+      const reps = hub?.reports || {};
+      addItems(reps.daytradeLong?.top, '當沖多');
+      addItems(reps.daytradeShort?.top, '當沖空');
+      if (out.length < 6) addItems(reps.strong?.top, '強勢');
+      if (out.length < 6) addItems(reps.momentum?.top, '主升');
+      if (out.length < 6) addItems(reps.macdPlus?.top, 'MACD+');
+    } catch {
+      /* ignore */
+    }
+
+    if (!out.length) {
+      return {
+        codes: RADAR_POPULAR_PRESET.slice(0, 6),
+        tags: {},
+        note: '已載入預設熱門權值清單',
+      };
+    }
+    return {
+      codes: out.slice(0, maxCount),
+      tags,
+      note: hubDate ? `已匯入 ${hubDate} 明日當沖＋強勢候選（${out.length} 檔）` : `已匯入明日當沖候選（${out.length} 檔）`,
+    };
+  }
+
+  async function ensureRadarInitialized() {
+    if (state.radar.initialized) return;
+    state.radar.initialized = true;
+    const saved = loadRadarWatchlistFromStorage();
+    if (saved && saved.length) {
+      state.radar.codes = saved;
+      state.radar.sourceNote = `自訂監控清單（${saved.length} 檔）`;
+    } else {
+      const imported = await collectDaytradeCandidates(8);
+      state.radar.codes = imported.codes;
+      state.radar.sourceTags = imported.tags;
+      state.radar.sourceNote = imported.note;
+      saveRadarWatchlist();
+    }
+  }
+
+  async function importDaytradePicksToRadar({ autoScan = false } = {}) {
+    const imported = await collectDaytradeCandidates(8);
+    state.radar.codes = imported.codes;
+    state.radar.sourceTags = { ...state.radar.sourceTags, ...imported.tags };
+    state.radar.sourceNote = imported.note;
+    state.radar.rows = [];
+    saveRadarWatchlist();
+    renderRadarPanel();
+    if (autoScan) await scanRadarWatchlist();
+  }
+
+  async function evaluateSingleRadarStock(code, marketRegime, directionOverride) {
+    const Engine = root.ShitouRealtimeSignalV1;
+    const rtData = await fetchTwseRealtime(code);
+    const mis = rtData?.mis || {};
+    const excludeDate = mis.date || '';
+    let pre = state.radar.premarketCache[code];
+    if (!pre) {
+      pre = await loadPremarketForCode(code, mis.market || 'TWSE', excludeDate);
+      if (pre) state.radar.premarketCache[code] = pre;
+    }
+    const basePre = pre || {
+      symbol: code,
+      market: mis.market === 'TPEx' ? 'otc' : 'tse',
+      asOfDate: '—',
+      n_high: mis.high || mis.price || 0,
+      key_low: mis.low || mis.prevClose || 0,
+      hvn_support: mis.low || mis.prevClose || 0,
+      hvn_resist: mis.high || mis.price || 0,
+      atr14: Math.max(0.5, Math.round(((mis.high || mis.price || 100) - (mis.low || mis.price || 100)) * 100) / 100),
+      vol_5d: mis.volumeLots || 1000,
+      ma5: mis.prevClose || mis.price || 0,
+      bb_mid: mis.prevClose || mis.price || 0,
+      bb_upper: mis.high || mis.price || 0,
+      can_daytrade_short: true,
+      is_disposition: false,
+      below_flat_restricted: false,
+    };
+
+    const evalTimeStr = getTaipeiHHMM();
+    const built = Engine.buildSnapshotFromMisAnd5m({
+      mis,
+      bars5m: rtData.bars5m || [],
+      premarket: basePre,
+      nowTime: evalTimeStr,
+    });
+    const snap = built.snap;
+    const dtCfg = { ...Engine.DEFAULT_DUAL_CONFIG.modes.DAYTRADE, enable_time_stop: Boolean(state.enableTimeStop) };
+    const dtStrat = new Engine.DaytradeStrategy(dtCfg, marketRegime);
+    const sig = dtStrat.evaluate(snap, basePre, null, { directionOverride });
+    const dec3 = Engine.mapActionToDecision3 ? Engine.mapActionToDecision3(sig.action, sig.extra) : { key: 'HOLD', label: '持有', detail: '' };
+    const replay =
+      typeof Engine.replayIntradaySignals === 'function'
+        ? Engine.replayIntradaySignals({
+            bars5m: rtData.bars5m || [],
+            mis,
+            premarket: basePre,
+            mode: 'DAYTRADE',
+            marketRegime,
+            directionOverride,
+            enableTimeStop: Boolean(state.enableTimeStop),
+          })
+        : null;
+
+    const volRatio = basePre.vol_5d > 0 ? Number((snap.est_vol / basePre.vol_5d).toFixed(2)) : 0;
+    const outerRatio = Number.isFinite(Number(snap.outer_ratio)) ? Number(snap.outer_ratio) : 0.5;
+    const innerRatio = Number.isFinite(Number(snap.inner_ratio)) ? Number(snap.inner_ratio) : Math.max(0, 1 - outerRatio);
+    const price = Number(mis.price) || Number(snap.price) || 0;
+    const vwap = Number(snap.est_vwap) || 0;
+    const orbH = Number(snap.orb_high) || 0;
+    const orbL = Number(snap.orb_low) || 0;
+
+    const posHints = [];
+    if (vwap > 0) posHints.push(price >= vwap ? '站VWAP' : '壓VWAP');
+    if (orbH > 0 && price > orbH) posHints.push('破ORB高');
+    else if (orbL > 0 && price < orbL) posHints.push('破ORB低');
+    else if (orbH > 0 && orbL > 0) posHints.push('ORB區間內');
+
+    return {
+      code,
+      name: String(mis.name || code),
+      market: mis.market === 'TPEx' ? '上櫃' : '上市',
+      sourceTag: state.radar.sourceTags[code] || '',
+      price,
+      change: Number(mis.change),
+      pct: Number(mis.pct),
+      volRatio,
+      estVol: Number(snap.est_vol) || 0,
+      vol5d: Number(basePre.vol_5d) || 0,
+      outerRatio,
+      innerRatio,
+      spreadPct: Number(snap.spread_pct) || 0,
+      vwap,
+      orbHigh: orbH,
+      orbLow: orbL,
+      posHint: posHints.join('・') || '—',
+      action: sig.action,
+      side: String(sig?.extra?.side || 'LONG').toUpperCase(),
+      decisionKey: dec3.key,
+      decisionLabel: dec3.label,
+      reason: sig.reason,
+      backtestEntries: Number(replay?.summary?.entryCount) || 0,
+      backtestPnlPct: Number(replay?.summary?.totalPnlPct) || 0,
+      quoteTime: String(mis.time || ''),
+      error: null,
+    };
+  }
+
+  async function scanRadarWatchlist({ quiet = false } = {}) {
+    if (state.radar.scanning) return;
+    await ensureRadarInitialized();
+    const codes = state.radar.codes.slice(0, RADAR_MAX_CODES);
+    if (!codes.length) {
+      renderRadarPanel();
+      return;
+    }
+
+    const Engine = root.ShitouRealtimeSignalV1;
+    const marketRegime = getCurrentMarketRegime();
+    const dirOverride = state.radar.direction === 'AUTO' ? null : state.radar.direction;
+
+    state.radar.scanning = true;
+    state.radar.progressDone = 0;
+    state.radar.progressTotal = codes.length;
+    if (!quiet) renderRadarPanel();
+
+    const results = new Array(codes.length);
+    let cursor = 0;
+    const concurrency = Math.min(3, codes.length);
+
+    const worker = async () => {
+      while (cursor < codes.length) {
+        const idx = cursor++;
+        const code = codes[idx];
+        try {
+          results[idx] = await evaluateSingleRadarStock(code, marketRegime, dirOverride);
+        } catch (err) {
+          results[idx] = {
+            code,
+            name: code,
+            market: '',
+            sourceTag: state.radar.sourceTags[code] || '',
+            error: String(err?.message || err || '抓取失敗'),
+          };
+        }
+        state.radar.progressDone += 1;
+        state.radar.rows = Engine?.sortRadarRows ? Engine.sortRadarRows(results.filter(Boolean)) : results.filter(Boolean);
+        renderRadarPanel();
+      }
+    };
+
+    try {
+      await Promise.all(Array.from({ length: concurrency }, () => worker()));
+      state.radar.lastScanAt = Date.now();
+    } finally {
+      state.radar.scanning = false;
+      renderRadarPanel();
+    }
+  }
+
+  function renderRadarBadge(row) {
+    if (row.error) return '<span class="rt-radar-badge is-err">❌ 失敗</span>';
+    if (row.action === 'BUY_DAYTRADE') return '<span class="rt-radar-badge is-buy">🔴 當沖買進</span>';
+    if (row.action === 'SHORT_ORB_BREAK') return '<span class="rt-radar-badge is-sell">🟢 破ORB放空</span>';
+    if (row.action === 'SHORT_VWAP_REJECT') return '<span class="rt-radar-badge is-sell">🟢 反彈不過空</span>';
+    if (row.volRatio >= 1.8) return '<span class="rt-radar-badge is-surge">🔥 爆量警戒</span>';
+    if (row.backtestEntries > 0) return '<span class="rt-radar-badge is-watch">🎯 今日曾觸發</span>';
+    return '<span class="rt-radar-badge is-wait">⏳ 等待</span>';
+  }
+
+  function renderRadarPanel() {
+    const host = ensureRadarHost();
+    if (!host) return;
+    if (state.subtab !== 'realtime') {
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+
+    const r = state.radar;
+    const regime = getCurrentMarketRegime();
+    const triggerCnt = r.rows.filter(
+      (x) => !x.error && (x.action === 'BUY_DAYTRADE' || x.action === 'SHORT_ORB_BREAK' || x.action === 'SHORT_VWAP_REJECT')
+    ).length;
+    const surgeCnt = r.rows.filter((x) => !x.error && x.volRatio >= 1.8).length;
+    const btHitCnt = r.rows.filter((x) => !x.error && x.backtestEntries > 0).length;
+    const lastScanTxt = r.lastScanAt ? new Date(r.lastScanAt).toLocaleTimeString('zh-TW', { hour12: false }) : '尚未掃描';
+
+    const chipsHtml = r.codes.length
+      ? r.codes
+          .map((code) => {
+            const tag = r.sourceTags[code] ? `<em>${esc(r.sourceTags[code])}</em>` : '';
+            return `<span class="rt-radar-chip"><button type="button" class="rt-radar-chip-open" data-rt-radar-open="${esc(code)}" title="載入 ${esc(code)} 即時詳細卡片">${esc(code)}${tag}</button><button type="button" class="rt-radar-chip-del" data-rt-radar-del="${esc(code)}" aria-label="移除 ${esc(code)}">✕</button></span>`;
+          })
+          .join('')
+      : '<span class="rt-radar-empty-chips">尚未加入監控標的，可點擊「📥 匯入明日當沖」或輸入代號加入。</span>';
+
+    const tableHtml = r.rows.length
+      ? `
+        <div class="rt-radar-table-wrap">
+          <table class="rt-radar-table">
+            <thead>
+              <tr>
+                <th>狀態／訊號</th>
+                <th>股票</th>
+                <th>現價／漲跌</th>
+                <th>U型預估量</th>
+                <th>外盤 / 內盤</th>
+                <th>VWAP / ORB 位階</th>
+                <th>當日訊號</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${r.rows
+                .map((row) => {
+                  if (row.error) {
+                    return `
+                      <tr class="is-err">
+                        <td>${renderRadarBadge(row)}</td>
+                        <td><strong>${esc(row.code)}</strong></td>
+                        <td colspan="5" class="rt-radar-reason">${esc(row.error)}</td>
+                        <td><button type="button" class="mini-btn rt-mini-btn" data-rt-radar-open="${esc(row.code)}">重試</button></td>
+                      </tr>
+                    `;
+                  }
+                  const pctCls = row.pct > 0 ? 'ux-up' : row.pct < 0 ? 'ux-down' : '';
+                  const pctTxt = Number.isFinite(row.pct) ? `${row.pct >= 0 ? '+' : ''}${row.pct.toFixed(2)}%` : '—';
+                  const isSurge = row.volRatio >= 1.8;
+                  const volTxt = row.volRatio > 0 ? `${row.volRatio.toFixed(2)}x` : '—';
+                  const flowTxt = `${(row.outerRatio * 100).toFixed(0)}% / ${(row.innerRatio * 100).toFixed(0)}%`;
+                  const btCls = row.backtestPnlPct > 0 ? 'ux-up' : row.backtestPnlPct < 0 ? 'ux-down' : '';
+                  const btTxt =
+                    row.backtestEntries > 0
+                      ? `<strong>${row.backtestEntries}次</strong> <small class="${btCls}">(${row.backtestPnlPct > 0 ? '+' : ''}${row.backtestPnlPct.toFixed(2)}%)</small>`
+                      : '<span class="rt-radar-muted">0次</span>';
+                  const rowCls =
+                    row.action === 'BUY_DAYTRADE'
+                      ? 'is-row-buy'
+                      : row.action === 'SHORT_ORB_BREAK' || row.action === 'SHORT_VWAP_REJECT'
+                      ? 'is-row-sell'
+                      : isSurge
+                      ? 'is-row-surge'
+                      : '';
+                  return `
+                    <tr class="${rowCls}">
+                      <td>${renderRadarBadge(row)}</td>
+                      <td class="rt-radar-stock">
+                        <button type="button" class="rt-radar-stock-btn" data-rt-radar-open="${esc(row.code)}">
+                          <strong>${esc(row.code)} ${esc(row.name)}</strong>
+                          <small>${esc(row.market)}${row.sourceTag ? ` · ${esc(row.sourceTag)}` : ''}</small>
+                        </button>
+                      </td>
+                      <td class="rt-radar-num"><strong>${fmtPrice(row.price)}</strong> <span class="${pctCls}">${esc(pctTxt)}</span></td>
+                      <td class="rt-radar-num ${isSurge ? 'is-vol-hot' : ''}">${isSurge ? '🔥 ' : ''}${esc(volTxt)}</td>
+                      <td class="rt-radar-num">${esc(flowTxt)}</td>
+                      <td class="rt-radar-pos">${esc(row.posHint)}</td>
+                      <td class="rt-radar-num">${btTxt}</td>
+                      <td><button type="button" class="mini-btn rt-mini-btn rt-radar-open-btn" data-rt-radar-open="${esc(row.code)}">⚡ 詳細</button></td>
+                    </tr>
+                  `;
+                })
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      `
+      : `
+        <div class="rt-radar-placeholder">
+          <span>點選右上角 <strong>「📡 立即掃描全部」</strong>，即可同時掃描清單內 ${esc(r.codes.length)} 檔股票的即時五檔與 5 分 K，將觸發買進／放空或 U 型預估量 ≥ 1.8x 的標的自動排到最上方。</span>
+        </div>
+      `;
+
+    host.innerHTML = `
+      <div class="rt-radar-head">
+        <div class="rt-radar-title-wrap">
+          <div class="rt-radar-title-row">
+            <strong class="rt-radar-title">📡 盤中多檔當沖雷達</strong>
+            <span class="rt-tag">${esc(REGIME_LABELS[regime] || regime)}</span>
+            <span class="rt-radar-meta">監控 ${esc(r.codes.length)}/${RADAR_MAX_CODES} 檔｜更新 ${esc(lastScanTxt)}${r.scanning ? `｜掃描中 ${r.progressDone}/${r.progressTotal}…` : ''}</span>
+          </div>
+          <div class="rt-radar-stats">
+            <span>即時觸發 <strong class="${triggerCnt > 0 ? 'ux-up' : ''}">${esc(triggerCnt)}</strong></span>
+            <span>爆量 ≥1.8x <strong class="${surgeCnt > 0 ? 'rt-radar-hot-num' : ''}">${esc(surgeCnt)}</strong></span>
+            <span>今日曾觸發訊號 <strong>${esc(btHitCnt)}</strong></span>
+            ${r.sourceNote ? `<span class="rt-radar-note">${esc(r.sourceNote)}</span>` : ''}
+          </div>
+        </div>
+        <div class="rt-radar-actions">
+          <button type="button" class="mini-btn rt-mini-btn is-active" id="rtRadarScanBtnV94" ${r.scanning ? 'disabled' : ''}>${r.scanning ? `⏳ 掃描中 (${r.progressDone}/${r.progressTotal})` : '📡 立即掃描全部'}</button>
+          <button type="button" class="mini-btn rt-mini-btn ${r.autoPoll ? 'is-active' : ''}" id="rtRadarAutoBtnV94">${r.autoPoll ? '⏸ 停止30秒雷達' : '⏱️ 每30秒自動雷達'}</button>
+          <button type="button" class="mini-btn rt-mini-btn" id="rtRadarImportBtnV94" ${r.scanning ? 'disabled' : ''}>📥 匯入明日當沖</button>
+          <button type="button" class="mini-btn rt-mini-btn" id="rtRadarPresetBtnV94" ${r.scanning ? 'disabled' : ''}>🔥 熱門權值</button>
+        </div>
+      </div>
+
+      <div class="rt-radar-toolbar">
+        <div class="rt-radar-add-group">
+          <input type="text" id="rtRadarAddInputV94" class="rt-radar-input" placeholder="輸入代號或中文名（可空白/逗號多檔，如 2330 2317 4919）" autocomplete="off">
+          <button type="button" class="mini-btn rt-mini-btn" id="rtRadarAddBtnV94">＋ 加入清單</button>
+          <button type="button" class="mini-btn rt-mini-btn" id="rtRadarClearBtnV94">清空</button>
+        </div>
+        <div class="rt-ctrl-group">
+          <span class="rt-ctrl-label">雷達方向</span>
+          <div class="rt-seg" role="group" aria-label="雷達方向篩選">
+            <button type="button" class="${r.direction === 'AUTO' ? 'is-active' : ''}" data-rt-radar-dir="AUTO">自動(${esc(REGIME_ALLOWED_SHORT[regime] || '多/空')})</button>
+            <button type="button" class="${r.direction === 'LONG' ? 'is-active' : ''}" data-rt-radar-dir="LONG">僅看多</button>
+            <button type="button" class="${r.direction === 'SHORT' ? 'is-active' : ''}" data-rt-radar-dir="SHORT">僅看空</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rt-radar-chips">${chipsHtml}</div>
+      ${tableHtml}
+    `;
+
+    host.querySelector('#rtRadarScanBtnV94')?.addEventListener('click', () => scanRadarWatchlist());
+    host.querySelector('#rtRadarAutoBtnV94')?.addEventListener('click', () => {
+      if (state.radar.autoPoll) {
+        stopRadarPoll();
+        renderRadarPanel();
+      } else {
+        state.radar.autoPoll = true;
+        renderRadarPanel();
+        scanRadarWatchlist();
+        state.radar.pollTimer = setInterval(() => {
+          const ws = doc.body?.getAttribute('data-workspace-v831');
+          if (state.subtab !== 'realtime' || (ws && ws !== 'stock')) {
+            stopRadarPoll();
+            return;
+          }
+          scanRadarWatchlist({ quiet: true });
+        }, 30000);
+      }
+    });
+    host.querySelector('#rtRadarImportBtnV94')?.addEventListener('click', () => importDaytradePicksToRadar({ autoScan: false }));
+    host.querySelector('#rtRadarPresetBtnV94')?.addEventListener('click', () => {
+      state.radar.codes = RADAR_POPULAR_PRESET.slice(0, 8);
+      state.radar.sourceNote = '已套用熱門權值預設（8 檔）';
+      state.radar.rows = [];
+      saveRadarWatchlist();
+      renderRadarPanel();
+    });
+    host.querySelector('#rtRadarClearBtnV94')?.addEventListener('click', () => {
+      stopRadarPoll();
+      state.radar.codes = [];
+      state.radar.rows = [];
+      state.radar.sourceNote = '清單已清空';
+      saveRadarWatchlist();
+      renderRadarPanel();
+    });
+
+    const handleAdd = async () => {
+      const inp = host.querySelector('#rtRadarAddInputV94');
+      const raw = String(inp?.value || '').trim();
+      if (!raw) return;
+      const tokens = raw.split(/[\s,，、;；/|]+/).filter(Boolean);
+      const next = [...state.radar.codes];
+      let added = 0;
+      for (const tok of tokens) {
+        if (next.length >= RADAR_MAX_CODES) break;
+        const resolved = await resolveStockCode(tok);
+        if (resolved && !next.includes(resolved)) {
+          next.push(resolved);
+          added += 1;
+        }
+      }
+      if (added > 0) {
+        state.radar.codes = next;
+        state.radar.sourceNote = `自訂監控清單（${next.length} 檔）`;
+        saveRadarWatchlist();
+      }
+      if (inp) inp.value = '';
+      renderRadarPanel();
+    };
+    host.querySelector('#rtRadarAddBtnV94')?.addEventListener('click', handleAdd);
+    host.querySelector('#rtRadarAddInputV94')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleAdd();
+      }
+    });
+
+    host.querySelectorAll('[data-rt-radar-dir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextDir = btn.getAttribute('data-rt-radar-dir') || 'AUTO';
+        if (nextDir === 'AUTO' || nextDir === 'LONG' || nextDir === 'SHORT') {
+          state.radar.direction = nextDir;
+          renderRadarPanel();
+          if (state.radar.rows.length) scanRadarWatchlist();
+        }
+      });
+    });
+
+    host.querySelectorAll('[data-rt-radar-del]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const delCode = btn.getAttribute('data-rt-radar-del');
+        state.radar.codes = state.radar.codes.filter((c) => c !== delCode);
+        state.radar.rows = state.radar.rows.filter((x) => x.code !== delCode);
+        saveRadarWatchlist();
+        renderRadarPanel();
+      });
+    });
+
+    host.querySelectorAll('[data-rt-radar-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const openCode = btn.getAttribute('data-rt-radar-open');
+        if (!openCode) return;
+        const inp = $('stockInput');
+        if (inp) inp.value = openCode;
+        runStockRealtimeSignalV1({ silentCode: openCode }).then(() => {
+          $('stockRealtimeCardV93')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+    });
+  }
+
   function renderRealtimeIdlePrompt() {
     const host = ensureCardHost();
     if (!host) return;
@@ -1041,6 +1605,9 @@
     }
     if (next === 'postclose') {
       stopAutoPoll();
+      stopRadarPoll();
+      const radarHost = $('stockRealtimeRadarV94');
+      if (radarHost) radarHost.hidden = true;
     } else {
       const host = ensureCardHost();
       if (host) host.hidden = false;
@@ -1052,6 +1619,9 @@
       } else {
         renderEvaluatedCard();
       }
+      ensureRadarInitialized().then(() => {
+        if (state.subtab === 'realtime') renderRadarPanel();
+      });
     }
   }
 
@@ -1099,8 +1669,9 @@
 
     new root.MutationObserver(() => {
       const ws = doc.body.getAttribute('data-workspace-v831');
-      if (ws && ws !== 'stock' && state.autoPoll) {
-        stopAutoPoll();
+      if (ws && ws !== 'stock') {
+        if (state.autoPoll) stopAutoPoll();
+        if (state.radar.autoPoll) stopRadarPoll();
       }
     }).observe(doc.body, { attributes: true, attributeFilter: ['data-workspace-v831'] });
 
@@ -1183,6 +1754,9 @@
     setSubtab: setStockSubtab,
     openHelp: openRealtimeHelpModal,
     closeHelp: closeRealtimeHelpModal,
+    scanRadar: scanRadarWatchlist,
+    importDaytradePicks: importDaytradePicksToRadar,
+    stopRadarPoll,
     stopAutoPoll,
     getState: () => state,
   });

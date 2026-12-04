@@ -102,10 +102,20 @@ test('DaytradeStrategy enforces RED regime, ORB entry, FORCE_CLOSE (CRITICAL), S
   const tp = dt.evaluate(makeSnap({ price: 108.5, intraday_high: 109.0, outer_ratio: 0.44 }), BASE_PRE, pos);
   assert.equal(tp.action, 'TAKE_PROFIT');
 
-  // Time stop: held >= 30 mins and gain < 0.3 * ATR (1.2) -> STOP_LOSS_SOFT
-  const ts = dt.evaluate(makeSnap({ price: 104.5, intraday_high: 105.0 }), BASE_PRE, { ...pos, held_minutes: 35 });
-  assert.equal(ts.action, 'STOP_LOSS_SOFT');
-  assert.match(ts.reason, /時間停損/);
+  // Time stop is OFF by default (pure soft/hard stops): 50 mins flat remains HOLD
+  const tsOff = dt.evaluate(makeSnap({ price: 104.0, intraday_high: 105.0 }), BASE_PRE, { ...pos, held_minutes: 50 });
+  assert.equal(tsOff.action, 'HOLD');
+
+  // Optional 45m breakeven time stop: triggers when held >= 45 mins & pnl <= 0, but NEVER kicks out a profitable trade
+  const dtTs = new Engine.DaytradeStrategy(
+    { ...Engine.DEFAULT_DUAL_CONFIG.modes.DAYTRADE, enable_time_stop: true },
+    'YELLOW'
+  );
+  const tsWin = dtTs.evaluate(makeSnap({ price: 104.5, intraday_high: 105.0 }), BASE_PRE, { ...pos, held_minutes: 50 });
+  assert.equal(tsWin.action, 'HOLD', 'profitable trade must not be kicked out by breakeven time stop');
+  const tsFlat = dtTs.evaluate(makeSnap({ price: 104.0, intraday_high: 105.0 }), BASE_PRE, { ...pos, held_minutes: 45 });
+  assert.equal(tsFlat.action, 'STOP_LOSS_SOFT');
+  assert.match(tsFlat.reason, /保本時間停損/);
 });
 
 test('SwingStrategy enforces BUY_BREAKOUT, BUY_PULLBACK, KEY_LOW/ATR hard stop, 13:10 MA5/BB_MID, and TRIM', () => {
@@ -182,6 +192,7 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
   assert.ok(css.includes('.rt-dual-tabs'));
   assert.ok(css.includes('.rt-decision-bar'));
   assert.ok(css.includes('.rt-bt-box') && css.includes('.rt-bt-table'), 'backtest panel styles required');
+  assert.ok(css.includes('body[data-stock-subtab="postclose"] #stockRealtimeRadarV94') && css.includes('.rt-radar-table'), 'intraday radar styles required');
 
   const uiJs = fs.readFileSync(path.join(root, 'realtime-signal-ui-v1.js'), 'utf8');
   assert.ok(uiJs.includes('id="rtDecisionBarV94"'));
@@ -189,6 +200,8 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
   assert.ok(uiJs.includes('id="rtHelpBtnV94"') && uiJs.includes('rtHelpModalV94'), 'realtime help popup button and modal required');
   assert.ok(!uiJs.includes('data-rt-time') && !uiJs.includes('判讀時段'), 'eval time selector must be removed (live-only)');
   assert.ok(uiJs.includes('id="rtBacktestBoxV94"') && uiJs.includes('id="rtBacktestBtnV94"'), 'intraday backtest UI required');
+  assert.ok(uiJs.includes('id="rtTimeStopToggleV94"'), 'optional 45m breakeven time-stop toggle required');
+  assert.ok(uiJs.includes("host.id = 'stockRealtimeRadarV94'") && uiJs.includes('id="rtRadarScanBtnV94"'), 'multi-stock intraday radar UI required');
 
   const mod = await import(pathToFileURL(path.join(root, 'market-worker.mjs')).href);
   const badCode = await mod.default.fetch(
@@ -419,4 +432,22 @@ test('replayIntradaySignals captures exact intraday entry/exit timestamps, PnL, 
   assert.equal(rSwing.events[0].action, 'BUY_BREAKOUT');
   assert.equal(rSwing.events[1].time, '13:10');
   assert.equal(rSwing.events[1].action, 'STOP_LOSS_SOFT');
+});
+
+test('parseRadarCodes and sortRadarRows prioritize live triggers, >=1.8x volume surges, and intraday hits', () => {
+  assert.deepEqual(Engine.parseRadarCodes('2330, 2317 2330、2454; invalid! 0050', 4), ['2330', '2317', '2454', '0050']);
+
+  const ranked = Engine.sortRadarRows([
+    { code: '1101', action: 'WAIT', volRatio: 0.7, outerRatio: 0.48, backtestEntries: 0, pct: 0.2 },
+    { code: '2317', action: 'WAIT', volRatio: 2.35, outerRatio: 0.64, backtestEntries: 0, pct: 3.1 },
+    { code: '2330', action: 'WAIT', volRatio: 0.65, outerRatio: 0.49, backtestEntries: 2, pct: -2.3 },
+    { code: '4919', action: 'BUY_DAYTRADE', volRatio: 2.1, outerRatio: 0.68, backtestEntries: 1, pct: 4.5 },
+    { code: '3029', action: 'SHORT_ORB_BREAK', volRatio: 1.9, outerRatio: 0.30, innerRatio: 0.70, backtestEntries: 1, pct: -3.2 },
+    { code: '9999', error: 'timeout' },
+  ]);
+
+  assert.deepEqual(
+    ranked.map((r) => r.code),
+    ['4919', '3029', '2317', '2330', '1101', '9999']
+  );
 });
