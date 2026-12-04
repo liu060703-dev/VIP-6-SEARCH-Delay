@@ -15,11 +15,13 @@
   const MARKET_API_BASE = 'https://vip-6-market-api.liu060703.workers.dev';
   const STOCK_API_BASE = 'https://vip-6-stock-api.liu060703.workers.dev';
   const RADAR_STORAGE_KEY = 'shitou_rt_radar_watchlist_v94';
+  const NOTIFY_STORAGE_KEY = 'shitou_rt_desktop_notify_v95';
   const RADAR_MAX_CODES = 12;
   const RADAR_POPULAR_PRESET = ['2330', '2317', '2454', '2382', '3231', '2603', '2303', '2881'];
 
   const ACTION_META = {
     BUY_DAYTRADE: { label: '當沖買進・突破ORB', badge: 'BUY_DAYTRADE', tone: 'buy', icon: '⚡' },
+    BUY_VWAP_PULLBACK: { label: '當沖買進・回測VWAP有守', badge: 'BUY_VWAP_PULLBACK', tone: 'buy', icon: '🎯' },
     SHORT_ORB_BREAK: { label: '當沖放空・破ORB低點', badge: 'SHORT_ORB_BREAK', tone: 'sell', icon: '🔻' },
     SHORT_VWAP_REJECT: { label: '當沖放空・反彈不過VWAP', badge: 'SHORT_VWAP_REJECT', tone: 'sell', icon: '🔻' },
     BUY_BREAKOUT: { label: '波段買進・突破N字頸線', badge: 'BUY_BREAKOUT', tone: 'buy', icon: '🚀' },
@@ -90,6 +92,11 @@
       premarketCache: {},
       sourceTags: {}, // code -> '當沖多' | '當沖空' | '強勢' | '主升' | 'MACD+'
     },
+    notify: {
+      enabled: false,
+      seenKeys: new Set(),
+      toastTimer: null,
+    },
   };
 
   const $ = (id) => doc.getElementById(id);
@@ -107,6 +114,188 @@
     } catch {
       return false;
     }
+  }
+
+  function isDesktopMode() {
+    if (!doc?.body) return false;
+    if (doc.body.classList.contains('viewport-mobile')) return false;
+    if (typeof root.innerWidth === 'number' && root.innerWidth > 0 && root.innerWidth <= 640) return false;
+    return true;
+  }
+
+  function loadNotifyPreference() {
+    try {
+      return root.localStorage?.getItem(NOTIFY_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function saveNotifyPreference(enabled) {
+    try {
+      root.localStorage?.setItem(NOTIFY_STORAGE_KEY, enabled ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function getDesktopNotifyBtnLabel() {
+    if (!state.notify.enabled) return '🔕 桌面通知';
+    const perm = typeof root.Notification === 'function' ? root.Notification.permission : 'unsupported';
+    return perm === 'granted' ? '🔔 桌面通知中' : '🔔 音效提示中';
+  }
+
+  function playAlertChime(tone = 'info') {
+    if (!isDesktopMode()) return;
+    try {
+      const AudioCtx = root.AudioContext || root.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const notes =
+        tone === 'buy'
+          ? [
+              { freq: 659.25, t: 0, dur: 0.11 },
+              { freq: 880.0, t: 0.12, dur: 0.18 },
+            ]
+          : tone === 'sell' || tone === 'critical'
+          ? [
+              { freq: 880.0, t: 0, dur: 0.1 },
+              { freq: 587.33, t: 0.11, dur: 0.14 },
+              ...(tone === 'critical' ? [{ freq: 880.0, t: 0.28, dur: 0.16 }] : []),
+            ]
+          : [{ freq: 739.99, t: 0, dur: 0.14 }];
+      for (const n of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.freq, now + n.t);
+        gain.gain.setValueAtTime(0.001, now + n.t);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + n.t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.dur + 0.02);
+      }
+      setTimeout(() => {
+        try {
+          ctx.close?.();
+        } catch {
+          /* ignore */
+        }
+      }, 800);
+    } catch {
+      /* ignore audio block */
+    }
+  }
+
+  function showDesktopNotifyToast({ title, body, tone = 'info', code = '' }) {
+    if (!isDesktopMode() || !doc?.body) return;
+    let toast = $('rtNotifyToastV95');
+    if (!toast) {
+      toast = doc.createElement('div');
+      toast.id = 'rtNotifyToastV95';
+      toast.className = 'rt-notify-toast rt-desktop-notify-only';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      doc.body.appendChild(toast);
+    }
+    toast.className = `rt-notify-toast rt-desktop-notify-only is-${tone} is-show`;
+    toast.innerHTML = `
+      <div class="rt-toast-head">
+        <strong>${esc(title)}</strong>
+        <button type="button" class="rt-toast-close" aria-label="關閉通知">✕</button>
+      </div>
+      <div class="rt-toast-body">${esc(body)}</div>
+      ${code ? `<button type="button" class="mini-btn rt-mini-btn rt-toast-jump" data-rt-toast-code="${esc(code)}">⚡ 檢視 ${esc(code)}</button>` : ''}
+    `;
+    toast.querySelector('.rt-toast-close')?.addEventListener('click', () => {
+      toast.classList.remove('is-show');
+    });
+    toast.querySelector('[data-rt-toast-code]')?.addEventListener('click', (e) => {
+      const targetCode = e.currentTarget.getAttribute('data-rt-toast-code');
+      toast.classList.remove('is-show');
+      if (targetCode) {
+        const inp = $('stockInput');
+        if (inp) inp.value = targetCode;
+        runStockRealtimeSignalV1({ silentCode: targetCode });
+      }
+    });
+    if (state.notify.toastTimer) clearTimeout(state.notify.toastTimer);
+    state.notify.toastTimer = setTimeout(() => {
+      toast.classList.remove('is-show');
+    }, 7500);
+  }
+
+  function fireDesktopSignalAlert({ key, title, body, tone = 'info', priority = 'NORMAL', code = '' }) {
+    if (!state.notify.enabled || !isDesktopMode()) return false;
+    const dedupeKey =
+      priority === 'CRITICAL' ? `${key}|${Math.floor(Date.now() / 60000)}` : String(key || `${title}|${body}`);
+    if (state.notify.seenKeys.has(dedupeKey)) return false;
+    state.notify.seenKeys.add(dedupeKey);
+    if (state.notify.seenKeys.size > 200) {
+      const first = state.notify.seenKeys.values().next().value;
+      state.notify.seenKeys.delete(first);
+    }
+
+    playAlertChime(priority === 'CRITICAL' ? 'critical' : tone);
+    showDesktopNotifyToast({ title, body, tone: priority === 'CRITICAL' ? 'sell' : tone, code });
+
+    try {
+      if (typeof root.Notification === 'function' && root.Notification.permission === 'granted') {
+        const n = new root.Notification(title, { body, tag: dedupeKey });
+        n.onclick = () => {
+          try {
+            root.focus?.();
+            if (code) {
+              const inp = $('stockInput');
+              if (inp) inp.value = code;
+              runStockRealtimeSignalV1({ silentCode: code });
+            }
+            n.close();
+          } catch {
+            /* ignore */
+          }
+        };
+      }
+    } catch {
+      /* ignore notification error */
+    }
+    return true;
+  }
+
+  async function toggleDesktopNotify() {
+    if (!isDesktopMode()) return;
+    if (state.notify.enabled) {
+      state.notify.enabled = false;
+      saveNotifyPreference(false);
+      if (state.lastPayload) renderEvaluatedCard();
+      if (state.subtab === 'realtime') renderRadarPanel();
+      return;
+    }
+
+    let perm = typeof root.Notification === 'function' ? root.Notification.permission : 'unsupported';
+    if (perm === 'default' && typeof root.Notification?.requestPermission === 'function') {
+      try {
+        perm = await root.Notification.requestPermission();
+      } catch {
+        perm = 'denied';
+      }
+    }
+    state.notify.enabled = true;
+    saveNotifyPreference(true);
+    playAlertChime('buy');
+    showDesktopNotifyToast({
+      title: perm === 'granted' ? '🔔 桌面板即時通知已開啟' : '🔔 桌面板站內音效提示已開啟',
+      body:
+        perm === 'granted'
+          ? '開啟「每10秒監控」或「每30秒自動雷達」時，出現新買進／放空／停損訊號將自動彈出瀏覽器通知並響鈴。'
+          : '瀏覽器未授予系統通知權限，已自動改用站內提示窗與音效提醒。',
+      tone: 'buy',
+    });
+    if (state.lastPayload) renderEvaluatedCard();
+    if (state.subtab === 'realtime') renderRadarPanel();
   }
 
   function fmtPrice(v) {
@@ -277,6 +466,7 @@
 
     const actionLabels = {
       BUY_DAYTRADE: '當沖作多進場',
+      BUY_VWAP_PULLBACK: '回測VWAP守穩多',
       SHORT_ORB_BREAK: '破ORB低放空',
       SHORT_VWAP_REJECT: '反彈不過VWAP空',
       BUY_BREAKOUT: '破N字頸線買進',
@@ -548,7 +738,7 @@
       `;
 
     const ruleSummary = isDT
-      ? `雙向當沖 DaytradeStrategy｜大盤綠燈作多、黃燈多空雙向、紅燈專走放空（09:15–11:30）。作多：破ORB高＋站VWAP＋U型量≥1.8x＋外盤≥62%；放空：S1破ORB低(內盤≥62%)／S2反彈不過VWAP(內盤≥58%＋出量)＋防標借鎖漲停熔斷(距漲停≤2.5%或漲≥7.5%立即市價回補)＋13:15強制結清。`
+      ? `雙向當沖 DaytradeStrategy｜大盤綠燈作多、黃燈多空雙向、紅燈專走放空（09:15–11:30）。作多：L1破ORB高(U型量≥1.8x＋外盤≥62%)／L2回測VWAP守穩收紅(外盤≥58%＋出量)；放空：S1破ORB低(內盤≥62%)／S2反彈不過VWAP(內盤≥58%＋出量)＋防標借鎖漲停熔斷＋13:15強制結清。`
       : `SwingStrategy｜突破時窗 09:20–11:30（破N字頸線＋U型量≥1.5x＋外盤≥60%）／回測時窗 10:00–13:15（觸支撐±0.5%＋5分K補量站VWAP）；持倉優先 破KEY_LOW / 1.5x ATR硬停損(CRITICAL) ＞ 13:10尾盤MA5/中軌 ＞ 連2根破VWAP ＞ 1.5ATR+2.5x量+3%回吐減碼。`;
 
     const decisionOptions = [
@@ -586,6 +776,7 @@
         <div class="rt-head-actions">
           <button type="button" class="mini-btn rt-mini-btn" id="rtRefreshNowBtnV93">🔄 立即更新</button>
           <button type="button" class="mini-btn rt-mini-btn ${state.autoPoll ? 'is-active' : ''}" id="rtAutoPollBtnV93">${state.autoPoll ? '⏸ 停止10秒輪詢' : '⏱️ 每10秒監控'}</button>
+          <button type="button" class="mini-btn rt-mini-btn rt-desktop-notify-only ${state.notify.enabled ? 'is-active' : ''}" id="rtNotifyBtnV95" title="桌面板專屬：有新買進／放空／停損訊號時發出瀏覽器桌面通知與提示音">${esc(getDesktopNotifyBtnLabel())}</button>
           <button type="button" class="mini-btn rt-mini-btn ${state.backtestOpen ? 'is-active' : ''}" id="rtBacktestBtnV94">⏪ 當日訊號回測</button>
           <button type="button" class="mini-btn rt-mini-btn" id="rtCopyAlertBtnV93">📋 複製警示</button>
           <button type="button" class="mini-btn rt-mini-btn rt-help-trigger" id="rtHelpBtnV94" aria-haspopup="dialog">📖 使用說明</button>
@@ -786,7 +977,34 @@
         });
       }
     });
+    host.querySelector('#rtNotifyBtnV95')?.addEventListener('click', toggleDesktopNotify);
     host.querySelector('#rtHelpBtnV94')?.addEventListener('click', openRealtimeHelpModal);
+
+    // 桌面板即時通知：單股出現可執行訊號或盤中輪詢產生新 5 分 K 訊號時自動推播提醒
+    if (state.notify.enabled && isDesktopMode()) {
+      if (Engine.ACTIONABLE?.has(activeSig.action)) {
+        fireDesktopSignalAlert({
+          key: `${mis.code}|LIVE|${modeKey}|${activeSig.action}|${mis.date || ''}|${String(mis.time || '').slice(0, 5)}`,
+          title: `${meta.icon} ${mis.code} ${mis.name}｜${dec3.label}（${meta.label}）`,
+          body: `現價 ${fmtPrice(mis.price)}（${pctTxt}）｜${activeSig.reason}`,
+          tone: meta.tone === 'buy' ? 'buy' : 'sell',
+          priority: activeSig.priority || 'NORMAL',
+          code: mis.code,
+        });
+      } else if (state.autoPoll && replay?.events?.length) {
+        const latestEv = replay.events[replay.events.length - 1];
+        if (latestEv && latestEv.time === replay.lastTime) {
+          fireDesktopSignalAlert({
+            key: `${mis.code}|BT|${modeKey}|${latestEv.action}|${latestEv.time}`,
+            title: `⏪ ${mis.code} ${mis.name}｜${latestEv.time} 新 5 分 K 訊號`,
+            body: `${latestEv.type === 'ENTRY' ? '進場' : '出場'} @ ${fmtPrice(latestEv.price)}｜${latestEv.reason}`,
+            tone: latestEv.type === 'ENTRY' && latestEv.side !== 'SHORT' ? 'buy' : 'sell',
+            priority: latestEv.priority || 'NORMAL',
+            code: mis.code,
+          });
+        }
+      }
+    }
 
     host.querySelectorAll('[data-rt-strategy]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -957,6 +1175,7 @@
               <li>盤中可開啟 <strong>「⏱️ 每10秒監控」</strong> 自動輪詢，或點擊 <strong>「📋 複製警示」</strong> 一鍵複製含價位／停損／目標的標準化警示文字。</li>
               <li>點擊 <strong>「⏪ 當日訊號回測」</strong> 可逐根重播當日 5 分 K，列出自動觸發的進場／出場／減碼精確時間點與模擬損益，亦可切換「指定時間進場模擬」檢查任一時間進場後的停損／停利／強制平倉時間。</li>
               <li>下方 <strong>「📡 盤中多檔當沖雷達」</strong> 支援一鍵匯入「明日當沖」清單或自訂最多 12 檔股票，同步掃描並將觸發買進／放空或 U 型預估量 ≥ 1.8 倍的標的自動排到最上方，點擊即可展開完整五檔與回測。</li>
+              <li>桌面板提供 <strong>「🔔 桌面通知」</strong> 開關，搭配「每10秒監控」或「每30秒自動雷達」時，出現新進場／出場訊號將自動彈出瀏覽器通知並播放提示音（行動版不啟用）。</li>
             </ul>
           </section>
 
@@ -974,7 +1193,7 @@
             <h4>3. ⚡ 當沖即時模式（DAYTRADE — 多空雙向）</h4>
             <ul>
               <li><strong>大盤燈號自動分流</strong>：🟢 綠燈作多、🟡 黃燈多空雙向、🔴 紅燈專走放空（亦可於「當沖方向」手動切換作多／放空）。</li>
-              <li><strong>作多進場（09:15–11:30）</strong>：站穩 VWAP ＋ 突破 ORB 開盤高點 ＋ U 型預估量 ≥ 5 日均量 1.8 倍 ＋ 外盤比 ≥ 62% ＋ 紅 5 分 K ＋ 五檔價差 ≤ 0.35%。</li>
+              <li><strong>作多雙劇本（09:15–11:30）</strong>：<strong>L1 破 ORB 高</strong>（站穩 VWAP＋U 型預估量 ≥ 1.8x＋外盤比 ≥ 62%＋紅 5 分 K）；<strong>L2 回測 VWAP 守穩低接</strong>（站上後拉回觸及均價線有守收紅＋外盤比 ≥ 58%＋當根 5 分 K 出量）。</li>
               <li><strong>放空雙劇本（09:15–11:30）</strong>：<strong>S1 破 ORB 低</strong>（壓於 VWAP 下＋內盤比 ≥ 62%＋黑 K＋量 ≥ 1.8x）；<strong>S2 反彈不過 VWAP</strong>（跌破後反彈觸及均價線遇壓收黑＋內盤比 ≥ 58%＋當根 5 分 K 出量）。</li>
               <li><strong>防標借避雷＆持倉熔斷優先序</strong>：
                 <br>① <strong>防鎖漲停標借強制回補 (CRITICAL)</strong>：空單距漲停 ≤ 2.5%、漲幅 ≥ 7.5% 或賣一歸零鎖漲停，立即市價回補；空手距漲停 ≤ 3.5% 或禁先賣後買／處置股／平盤下禁空一律跳過放空。
@@ -1302,6 +1521,27 @@
     try {
       await Promise.all(Array.from({ length: concurrency }, () => worker()));
       state.radar.lastScanAt = Date.now();
+      if (state.notify.enabled && isDesktopMode()) {
+        const triggered = state.radar.rows.filter(
+          (x) =>
+            !x.error &&
+            (x.action === 'BUY_DAYTRADE' ||
+              x.action === 'BUY_VWAP_PULLBACK' ||
+              x.action === 'SHORT_ORB_BREAK' ||
+              x.action === 'SHORT_VWAP_REJECT')
+        );
+        for (const row of triggered.slice(0, 3)) {
+          const isBuy = row.action === 'BUY_DAYTRADE' || row.action === 'BUY_VWAP_PULLBACK';
+          fireDesktopSignalAlert({
+            key: `${row.code}|RADAR|${row.action}|${String(row.quoteTime || '').slice(0, 5)}`,
+            title: `📡 雷達觸發：${row.code} ${row.name}（${isBuy ? '當沖作多' : '當沖放空'}）`,
+            body: `現價 ${fmtPrice(row.price)}｜U型量 ${row.volRatio.toFixed(2)}x｜${row.reason}`,
+            tone: isBuy ? 'buy' : 'sell',
+            priority: 'NORMAL',
+            code: row.code,
+          });
+        }
+      }
     } finally {
       state.radar.scanning = false;
       renderRadarPanel();
@@ -1311,6 +1551,7 @@
   function renderRadarBadge(row) {
     if (row.error) return '<span class="rt-radar-badge is-err">❌ 失敗</span>';
     if (row.action === 'BUY_DAYTRADE') return '<span class="rt-radar-badge is-buy">🔴 當沖買進</span>';
+    if (row.action === 'BUY_VWAP_PULLBACK') return '<span class="rt-radar-badge is-buy">🔴 回測VWAP多</span>';
     if (row.action === 'SHORT_ORB_BREAK') return '<span class="rt-radar-badge is-sell">🟢 破ORB放空</span>';
     if (row.action === 'SHORT_VWAP_REJECT') return '<span class="rt-radar-badge is-sell">🟢 反彈不過空</span>';
     if (row.volRatio >= 1.8) return '<span class="rt-radar-badge is-surge">🔥 爆量警戒</span>';
@@ -1330,7 +1571,12 @@
     const r = state.radar;
     const regime = getCurrentMarketRegime();
     const triggerCnt = r.rows.filter(
-      (x) => !x.error && (x.action === 'BUY_DAYTRADE' || x.action === 'SHORT_ORB_BREAK' || x.action === 'SHORT_VWAP_REJECT')
+      (x) =>
+        !x.error &&
+        (x.action === 'BUY_DAYTRADE' ||
+          x.action === 'BUY_VWAP_PULLBACK' ||
+          x.action === 'SHORT_ORB_BREAK' ||
+          x.action === 'SHORT_VWAP_REJECT')
     ).length;
     const surgeCnt = r.rows.filter((x) => !x.error && x.volRatio >= 1.8).length;
     const btHitCnt = r.rows.filter((x) => !x.error && x.backtestEntries > 0).length;
@@ -1385,7 +1631,7 @@
                       ? `<strong>${row.backtestEntries}次</strong> <small class="${btCls}">(${row.backtestPnlPct > 0 ? '+' : ''}${row.backtestPnlPct.toFixed(2)}%)</small>`
                       : '<span class="rt-radar-muted">0次</span>';
                   const rowCls =
-                    row.action === 'BUY_DAYTRADE'
+                    row.action === 'BUY_DAYTRADE' || row.action === 'BUY_VWAP_PULLBACK'
                       ? 'is-row-buy'
                       : row.action === 'SHORT_ORB_BREAK' || row.action === 'SHORT_VWAP_REJECT'
                       ? 'is-row-sell'
@@ -1439,6 +1685,7 @@
         <div class="rt-radar-actions">
           <button type="button" class="mini-btn rt-mini-btn is-active" id="rtRadarScanBtnV94" ${r.scanning ? 'disabled' : ''}>${r.scanning ? `⏳ 掃描中 (${r.progressDone}/${r.progressTotal})` : '📡 立即掃描全部'}</button>
           <button type="button" class="mini-btn rt-mini-btn ${r.autoPoll ? 'is-active' : ''}" id="rtRadarAutoBtnV94">${r.autoPoll ? '⏸ 停止30秒雷達' : '⏱️ 每30秒自動雷達'}</button>
+          <button type="button" class="mini-btn rt-mini-btn rt-desktop-notify-only ${state.notify.enabled ? 'is-active' : ''}" id="rtRadarNotifyBtnV95" title="桌面板專屬：雷達偵測到買進／放空訊號時自動彈出桌面通知">${esc(getDesktopNotifyBtnLabel())}</button>
           <button type="button" class="mini-btn rt-mini-btn" id="rtRadarImportBtnV94" ${r.scanning ? 'disabled' : ''}>📥 匯入明日當沖</button>
           <button type="button" class="mini-btn rt-mini-btn" id="rtRadarPresetBtnV94" ${r.scanning ? 'disabled' : ''}>🔥 熱門權值</button>
         </div>
@@ -1465,6 +1712,7 @@
     `;
 
     host.querySelector('#rtRadarScanBtnV94')?.addEventListener('click', () => scanRadarWatchlist());
+    host.querySelector('#rtRadarNotifyBtnV95')?.addEventListener('click', toggleDesktopNotify);
     host.querySelector('#rtRadarAutoBtnV94')?.addEventListener('click', () => {
       if (state.radar.autoPoll) {
         stopRadarPoll();
@@ -1627,6 +1875,9 @@
 
   function initSubtabs() {
     if (!doc?.body) return;
+    if (isDesktopMode()) {
+      state.notify.enabled = loadNotifyPreference();
+    }
     if (!doc.body.dataset.stockSubtab) {
       doc.body.dataset.stockSubtab = 'postclose';
     }
@@ -1754,6 +2005,8 @@
     setSubtab: setStockSubtab,
     openHelp: openRealtimeHelpModal,
     closeHelp: closeRealtimeHelpModal,
+    toggleDesktopNotify,
+    fireDesktopSignalAlert,
     scanRadar: scanRadarWatchlist,
     importDaytradePicks: importDaytradePicksToRadar,
     stopRadarPoll,

@@ -193,6 +193,7 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
   assert.ok(css.includes('.rt-decision-bar'));
   assert.ok(css.includes('.rt-bt-box') && css.includes('.rt-bt-table'), 'backtest panel styles required');
   assert.ok(css.includes('body[data-stock-subtab="postclose"] #stockRealtimeRadarV94') && css.includes('.rt-radar-table'), 'intraday radar styles required');
+  assert.ok(css.includes('viewport-mobile .rt-desktop-notify-only') && css.includes('.rt-notify-toast'), 'desktop-only notification styles required');
 
   const uiJs = fs.readFileSync(path.join(root, 'realtime-signal-ui-v1.js'), 'utf8');
   assert.ok(uiJs.includes('id="rtDecisionBarV94"'));
@@ -202,6 +203,8 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
   assert.ok(uiJs.includes('id="rtBacktestBoxV94"') && uiJs.includes('id="rtBacktestBtnV94"'), 'intraday backtest UI required');
   assert.ok(uiJs.includes('id="rtTimeStopToggleV94"'), 'optional 45m breakeven time-stop toggle required');
   assert.ok(uiJs.includes("host.id = 'stockRealtimeRadarV94'") && uiJs.includes('id="rtRadarScanBtnV94"'), 'multi-stock intraday radar UI required');
+  assert.ok(uiJs.includes('id="rtNotifyBtnV95"') && uiJs.includes('rt-desktop-notify-only'), 'desktop-only notification controls required');
+  assert.ok(html.includes('孫悟空STOCK V9.5'), 'index.html must carry V9.5 release label');
 
   const mod = await import(pathToFileURL(path.join(root, 'market-worker.mjs')).href);
   const badCode = await mod.default.fetch(
@@ -450,4 +453,49 @@ test('parseRadarCodes and sortRadarRows prioritize live triggers, >=1.8x volume 
     ranked.map((r) => r.code),
     ['4919', '3029', '2317', '2330', '1101', '9999']
   );
+});
+
+test('ORB boundary excludes 09:15 bar, rolling CLV flow reacts to reversals, and L2 BUY_VWAP_PULLBACK triggers', () => {
+  const misBase = { code: '4919', date: '2026-12-04', prevClose: 100.0, limitUp: 110.0, limitDown: 90.0 };
+  const pre = { ...BASE_PRE, symbol: '4919', vol_5d: 2000, atr14: 3.0 };
+
+  // 1. 09:15 bar breaks above 09:00-09:10 ORB high (102.0) -> triggers immediately at 09:15 (not absorbed into ORB)
+  const orbBars = [
+    { time: '09:00', open: 100.0, high: 101.8, low: 99.8, close: 101.0, volume: 220000 },
+    { time: '09:05', open: 101.0, high: 102.0, low: 100.5, close: 101.5, volume: 220000 },
+    { time: '09:10', open: 101.5, high: 101.9, low: 101.0, close: 101.6, volume: 220000 },
+    { time: '09:15', open: 101.7, high: 103.6, low: 101.6, close: 103.5, volume: 450000 },
+    { time: '13:15', open: 104.5, high: 105.0, low: 104.2, close: 104.8, volume: 180000 },
+  ];
+  const rOrb = Engine.replayIntradaySignals({
+    bars5m: orbBars,
+    mis: misBase,
+    premarket: pre,
+    mode: 'DAYTRADE',
+    marketRegime: 'GREEN',
+  });
+  assert.equal(rOrb.events[0].time, '09:15', '09:15 breakout bar must trigger immediately without ORB lag');
+  assert.equal(rOrb.events[0].action, 'BUY_DAYTRADE');
+
+  // 2. L2 BUY_VWAP_PULLBACK: rally above VWAP, pull back to touch VWAP, then red volume expansion bar -> BUY_VWAP_PULLBACK
+  const dt = new Engine.DaytradeStrategy(Engine.DEFAULT_DUAL_CONFIG.modes.DAYTRADE, 'GREEN');
+  const l2 = dt.evaluate(
+    makeSnap({
+      price: 103.2,
+      prev_close: 100.0,
+      est_vwap: 102.6,
+      orb_high: 104.5, // below ORB high so L1 does NOT trigger
+      est_vol: 2100, // below 1.8x so L1 does NOT trigger
+      outer_ratio: 0.60,
+      bar5m_is_red: true,
+      bar5m_close: 103.2,
+      bar5m_vol: 320,
+      bar5m_avg_vol3: 180,
+      touched_vwap_from_above: true,
+    }),
+    pre,
+    null
+  );
+  assert.equal(l2.action, 'BUY_VWAP_PULLBACK');
+  assert.equal(Engine.mapActionToDecision3(l2.action, l2.extra).key, 'BUY');
 });

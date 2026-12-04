@@ -61,6 +61,7 @@
         max_intraday_chg: 0.065,
         min_vol_ratio: 1.8,
         min_outer_ratio: 0.62,
+        min_outer_ratio_vwap: 0.58,
         cooldown_minutes: 5,
         regime_direction_map: Object.freeze({
           GREEN: Object.freeze(['LONG']),
@@ -107,6 +108,7 @@
 
   const ACTIONABLE = new Set([
     'BUY_DAYTRADE',
+    'BUY_VWAP_PULLBACK',
     'SHORT_ORB_BREAK',
     'SHORT_VWAP_REJECT',
     'BUY_BREAKOUT',
@@ -125,8 +127,14 @@
   function mapActionToDecision3(action, extra = {}) {
     const act = String(action || 'WAIT').toUpperCase();
     const side = String(extra?.side || 'LONG').toUpperCase();
-    if (act === 'BUY_DAYTRADE' || act === 'BUY_BREAKOUT' || act === 'BUY_PULLBACK') {
-      return { key: 'BUY', label: '買進', detail: act === 'BUY_DAYTRADE' ? '當沖作多進場' : '波段買進進場' };
+    if (act === 'BUY_DAYTRADE' || act === 'BUY_VWAP_PULLBACK' || act === 'BUY_BREAKOUT' || act === 'BUY_PULLBACK') {
+      const detail =
+        act === 'BUY_DAYTRADE'
+          ? '當沖作多進場'
+          : act === 'BUY_VWAP_PULLBACK'
+          ? '當沖回測VWAP低接'
+          : '波段買進進場';
+      return { key: 'BUY', label: '買進', detail };
     }
     if (
       act === 'SHORT_ORB_BREAK' ||
@@ -163,6 +171,24 @@
   function round3(v) {
     const n = Number(v);
     return Number.isFinite(n) ? Math.round(n * 1000) / 1000 : null;
+  }
+
+  /**
+   * 以 K 棒收盤位置 CLV = (收-低)/(高-低) 結合紅黑 K 方向估算單根 5 分 K 的主動外盤買氣比例
+   */
+  function estimateBarBuyFraction(open, high, low, close) {
+    const o = Number(open) || Number(close) || 0;
+    const h = Number(high) || Number(close) || 0;
+    const l = Number(low) || Number(close) || 0;
+    const c = Number(close) || 0;
+    if (h > l) {
+      const clv = (c - l) / (h - l);
+      const dirBias = c > o ? 0.1 : c < o ? -0.1 : 0;
+      return Math.max(0.08, Math.min(0.92, clv + dirBias));
+    }
+    if (c > o) return 0.72;
+    if (c < o) return 0.28;
+    return 0.5;
   }
 
   function parseHhmmMinutes(hhmm) {
@@ -223,6 +249,7 @@
       this.cur_bucket = null;
       this.bar_open = 0;
       this.bar_high = 0;
+      this.bar_low = Infinity;
       this.bar_close = 0;
       this.bar_vol = 0;
       this.closed_bar_vols = [];
@@ -231,6 +258,8 @@
       this.touched_support = false;
       this.was_below_vwap = false;
       this.touched_vwap_from_below = false;
+      this.was_above_vwap = false;
+      this.touched_vwap_from_above = false;
     }
 
     /**
@@ -241,12 +270,14 @@
       if (!list.length) return;
       let pvSum = 0;
       let vSum = 0;
-      let upVol = 0;
-      let downVol = 0;
+      const recentFlows = [];
       const vols = [];
       const vwapSeries = [];
+      let lastTouchBelowIdx = -99;
+      let lastTouchAboveIdx = -99;
 
-      for (const b of list) {
+      for (let idx = 0; idx < list.length; idx++) {
+        const b = list[idx];
         const tMin = parseHhmmMinutes(b.time || '09:00');
         const o = Number(b.open) || Number(b.close);
         const h = Number(b.high) || Number(b.close);
@@ -260,11 +291,12 @@
         const curVwap = pvSum / vSum;
         vwapSeries.push(curVwap);
 
-        if (c >= o) upVol += v;
-        else downVol += v;
+        const buyFrac = estimateBarBuyFraction(o, h, l, c);
+        recentFlows.push({ buy: v * buyFrac, sell: v * (1 - buyFrac) });
+        if (recentFlows.length > 6) recentFlows.shift();
 
-        // 09:00–09:15 ORB 區間（前 3 根 5分K：09:00, 09:05, 09:10）
-        if (tMin >= 9 * 60 && tMin <= 9 * 60 + 15) {
+        // 09:00–09:15 ORB 區間（前 3 根 5分K：09:00, 09:05, 09:10；09:15 為 09:15–09:20 第一根發動棒）
+        if (tMin >= 9 * 60 && tMin < 9 * 60 + 15) {
           this.orb_high = Math.max(this.orb_high, h);
           this.orb_low = Math.min(this.orb_low, l);
         }
@@ -283,11 +315,23 @@
           this.was_below_vwap = true;
         }
         if (this.was_below_vwap && h >= curVwap * (1 - 0.004) && c < curVwap) {
-          this.touched_vwap_from_below = true;
+          lastTouchBelowIdx = idx;
+        }
+        // 多方追蹤：曾站上 VWAP 0.4% 以上，後續拉回觸及 VWAP±0.4% 有守並收在 VWAP 之上
+        if (h > curVwap * 1.004 || c > curVwap * 1.004) {
+          this.was_above_vwap = true;
+        }
+        if (this.was_above_vwap && l <= curVwap * (1 + 0.004) && c > curVwap) {
+          lastTouchAboveIdx = idx;
         }
         vols.push(Math.round(v));
       }
 
+      this.touched_vwap_from_below = list.length - 1 - lastTouchBelowIdx <= 2;
+      this.touched_vwap_from_above = list.length - 1 - lastTouchAboveIdx <= 2;
+
+      const upVol = recentFlows.reduce((s, f) => s + f.buy, 0);
+      const downVol = recentFlows.reduce((s, f) => s + f.sell, 0);
       const last = list[list.length - 1];
       this.cum_pv = pvSum;
       this.prev_vol = Math.round(vSum);
@@ -296,6 +340,7 @@
       this.last_price = Number(last.close);
       this.bar_open = Number(last.open) || Number(last.close);
       this.bar_high = Number(last.high) || Number(last.close);
+      this.bar_low = Number(last.low) || Number(last.close);
       this.bar_close = Number(last.close);
       this.bar_vol = vols[vols.length - 1] || 0;
       this.closed_bar_vols = vols.slice(Math.max(0, vols.length - 6), Math.max(0, vols.length - 1));
@@ -397,6 +442,7 @@
       }
 
       this.bar_high = Math.max(this.bar_high, price || 0);
+      if (price && price > 0) this.bar_low = Math.min(this.bar_low, price);
       this.bar_close = price || this.bar_close;
       this.bar_vol += deltaV;
 
@@ -406,6 +452,13 @@
       }
       if (this.was_below_vwap && est_vwap > 0 && this.bar_high >= est_vwap * (1 - 0.004) && price < est_vwap) {
         this.touched_vwap_from_below = true;
+      }
+      // 多方追蹤：站上 VWAP 後拉回觸及 VWAP 守穩旗標
+      if (price && est_vwap > 0 && price > est_vwap * 1.004) {
+        this.was_above_vwap = true;
+      }
+      if (this.was_above_vwap && est_vwap > 0 && this.bar_low <= est_vwap * (1 + 0.004) && price > est_vwap) {
+        this.touched_vwap_from_above = true;
       }
 
       const tail3 = this.closed_bar_vols.slice(-3);
@@ -446,6 +499,7 @@
         consec_above_vwap: this.consec_above_vwap,
         touched_support: this.touched_support,
         touched_vwap_from_below: this.touched_vwap_from_below,
+        touched_vwap_from_above: this.touched_vwap_from_above,
         stale_count: this.stale_count,
       };
     }
@@ -971,9 +1025,11 @@
 
       const prevClose = Math.max(Number(snap.prev_close) || price, 1e-6);
       const chgPct = (price - prevClose) / prevClose;
+      const vwapRef = Number(snap.est_vwap) > 0 ? Number(snap.est_vwap) : price;
 
+      // --- 劇本 L1：帶量突破 ORB 高點多（順勢突破） ---
       if (
-        price >= Number(snap.est_vwap) &&
+        price >= vwapRef &&
         price >= Number(snap.orb_high) &&
         chgPct < this.cfg.max_intraday_chg &&
         vol5d > 0 &&
@@ -988,6 +1044,30 @@
           reason: '帶量突破ORB高點＋站穩VWAP＋外盤強勢',
           price,
           stop_price: stopPx,
+          target_price: targetPx,
+          priority: 'NORMAL',
+          extra: { side: 'LONG' },
+        };
+      }
+
+      // --- 劇本 L2：回測 VWAP 守穩轉強低接多（與空方 S2 對稱，無須追高突破） ---
+      const vwapLongStop = round2(Math.max(vwapRef * 0.997, price - this.cfg.atr_stop_k * atr));
+      const minOuterVwap = Number(this.cfg.min_outer_ratio_vwap) || 0.58;
+      if (
+        Boolean(snap.touched_vwap_from_above) &&
+        Number(snap.bar5m_close) > vwapRef &&
+        Boolean(snap.bar5m_is_red) &&
+        chgPct < this.cfg.max_intraday_chg &&
+        Number(snap.outer_ratio) >= minOuterVwap &&
+        Number(snap.bar5m_vol) > Number(snap.bar5m_avg_vol3)
+      ) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'BUY_VWAP_PULLBACK',
+          reason: `回測VWAP(${vwapRef})有守收紅＋出量買盤承接`,
+          price,
+          stop_price: vwapLongStop,
           target_price: targetPx,
           priority: 'NORMAL',
           extra: { side: 'LONG' },
@@ -1474,7 +1554,7 @@
     return { snap, aggregator: agg, barCount: Array.isArray(bars5m) ? bars5m.length : 0 };
   }
 
-  const ENTRY_ACTIONS = new Set(['BUY_DAYTRADE', 'SHORT_ORB_BREAK', 'SHORT_VWAP_REJECT', 'BUY_BREAKOUT', 'BUY_PULLBACK']);
+  const ENTRY_ACTIONS = new Set(['BUY_DAYTRADE', 'BUY_VWAP_PULLBACK', 'SHORT_ORB_BREAK', 'SHORT_VWAP_REJECT', 'BUY_BREAKOUT', 'BUY_PULLBACK']);
   const EXIT_ACTIONS = new Set(['TAKE_PROFIT', 'TRIM', 'STOP_LOSS_SOFT', 'STOP_LOSS_HARD', 'FORCE_CLOSE', 'FORCE_COVER_SQUEEZE']);
 
   /**
@@ -1555,8 +1635,7 @@
 
     let pvSum = 0;
     let volSum = 0;
-    let outerVol = 0;
-    let innerVol = 0;
+    const recentFlows = [];
     let orbHigh = 0;
     let orbLow = Infinity;
     let intradayHigh = 0;
@@ -1566,6 +1645,8 @@
     let lastTouchSupportIdx = -99;
     let wasBelowVwap = false;
     let lastTouchVwapIdx = -99;
+    let wasAboveVwap = false;
+    let lastTouchVwapAboveIdx = -99;
     const closedVols = [];
 
     const events = [];
@@ -1585,15 +1666,20 @@
       volSum += b.volLots;
       const estVwap = round2(pvSum / Math.max(volSum, 0.001));
 
-      if (b.close >= b.open) outerVol += b.volLots;
-      else innerVol += b.volLots;
-      const totCls = outerVol + innerVol;
-      const outerRatio = totCls > 0 ? round3(outerVol / totCls) : 0.5;
+      // 近 6 根（30 分鐘）CLV 收盤位置加權滑動外／內盤估算，避免開盤洗盤量拖慢盤中轉折判讀
+      const buyFrac = estimateBarBuyFraction(b.open, b.high, b.low, b.close);
+      recentFlows.push({ buy: b.volLots * buyFrac, sell: b.volLots * (1 - buyFrac) });
+      if (recentFlows.length > 6) recentFlows.shift();
+      const winBuy = recentFlows.reduce((s, f) => s + f.buy, 0);
+      const winSell = recentFlows.reduce((s, f) => s + f.sell, 0);
+      const totCls = winBuy + winSell;
+      const outerRatio = totCls > 0 ? round3(winBuy / totCls) : 0.5;
       const innerRatio = round3(Math.max(0, Math.min(1, 1 - outerRatio)));
 
       intradayHigh = Math.max(intradayHigh, b.high);
       intradayLow = Math.min(intradayLow, b.low);
-      if (b.min >= 9 * 60 && b.min <= 9 * 60 + 15) {
+      // 09:00–09:15 ORB 區間只含前 3 根 5 分 K（09:00、09:05、09:10）；09:15 為 09:15–09:20 第一根突破棒
+      if (b.min >= 9 * 60 && b.min < 9 * 60 + 15) {
         orbHigh = Math.max(orbHigh, b.high);
         orbLow = Math.min(orbLow, b.low);
       }
@@ -1610,8 +1696,15 @@
       if (wasBelowVwap && estVwap > 0 && b.high >= estVwap * (1 - 0.004) && b.close < estVwap) {
         lastTouchVwapIdx = i;
       }
+      if (estVwap > 0 && (b.high > estVwap * 1.004 || b.close > estVwap * 1.004)) {
+        wasAboveVwap = true;
+      }
+      if (wasAboveVwap && estVwap > 0 && b.low <= estVwap * (1 + 0.004) && b.close > estVwap) {
+        lastTouchVwapAboveIdx = i;
+      }
       const touchedSupport = i - lastTouchSupportIdx <= 2;
       const touchedVwapFromBelow = i - lastTouchVwapIdx <= 2;
+      const touchedVwapFromAbove = i - lastTouchVwapAboveIdx <= 2;
 
       if (b.close < estVwap) consecBelow += 1;
       else consecBelow = 0;
@@ -1650,6 +1743,7 @@
         consec_above_vwap: consecAbove,
         touched_support: touchedSupport,
         touched_vwap_from_below: touchedVwapFromBelow,
+        touched_vwap_from_above: touchedVwapFromAbove,
         stale_count: 0,
       };
 
@@ -1869,7 +1963,8 @@
     const btEntries = Number(row.backtestEntries) || 0;
     const absPct = Math.abs(Number(row.pct) || 0);
 
-    const isTrigger = act === 'BUY_DAYTRADE' || act === 'SHORT_ORB_BREAK' || act === 'SHORT_VWAP_REJECT';
+    const isTrigger =
+      act === 'BUY_DAYTRADE' || act === 'BUY_VWAP_PULLBACK' || act === 'SHORT_ORB_BREAK' || act === 'SHORT_VWAP_REJECT';
     const isVolSurge = volRatio >= 1.8;
 
     let tier = 0;
