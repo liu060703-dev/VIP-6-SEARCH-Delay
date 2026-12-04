@@ -6,8 +6,8 @@ on:
     branches: ['main']
     paths: ['.github/workflows/kronos-forecast.yml', 'kronos/**', 'scripts/kronos-automation.cjs', 'scripts/update-kronos-sources.cjs', 'scripts/taiex-source-recovery.cjs', 'scripts/retry-transient.cjs']
   schedule:
-    # Independent recovery attempts if a chained run is interrupted (UTC).
-    - cron: '19 10-23 * * 1-5'
+    # Post-20:00 Taipei fallback recovery if chained run from 20:00 master is interrupted (UTC 12:20 & 13:20).
+    - cron: '20 12,13 * * 1-5'
 permissions:
   contents: read
 concurrency:

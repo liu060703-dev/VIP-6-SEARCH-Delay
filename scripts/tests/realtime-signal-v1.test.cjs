@@ -181,10 +181,14 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
   assert.ok(css.includes('body[data-stock-subtab="realtime"] #result'));
   assert.ok(css.includes('.rt-dual-tabs'));
   assert.ok(css.includes('.rt-decision-bar'));
+  assert.ok(css.includes('.rt-bt-box') && css.includes('.rt-bt-table'), 'backtest panel styles required');
 
   const uiJs = fs.readFileSync(path.join(root, 'realtime-signal-ui-v1.js'), 'utf8');
   assert.ok(uiJs.includes('id="rtDecisionBarV94"'));
   assert.ok(uiJs.includes("title: '買進'") && uiJs.includes("title: '持有'") && uiJs.includes("title: '賣出'"));
+  assert.ok(uiJs.includes('id="rtHelpBtnV94"') && uiJs.includes('rtHelpModalV94'), 'realtime help popup button and modal required');
+  assert.ok(!uiJs.includes('data-rt-time') && !uiJs.includes('判讀時段'), 'eval time selector must be removed (live-only)');
+  assert.ok(uiJs.includes('id="rtBacktestBoxV94"') && uiJs.includes('id="rtBacktestBtnV94"'), 'intraday backtest UI required');
 
   const mod = await import(pathToFileURL(path.join(root, 'market-worker.mjs')).href);
   const badCode = await mod.default.fetch(
@@ -310,4 +314,109 @@ test('DaytradeStrategy supports bidirectional SHORT entries (S1/S2), regime rout
   assert.equal(reb.limit_down, 90.0);
   assert.ok(reb.inner_ratio >= 0 && reb.inner_ratio <= 1);
   assert.equal(reb.touched_vwap_from_below, true);
+});
+
+test('replayIntradaySignals captures exact intraday entry/exit timestamps, PnL, and manual entry simulation', () => {
+  const misBase = {
+    code: '2330',
+    date: '2026-12-04',
+    prevClose: 102.0,
+    limitUp: 112.0,
+    limitDown: 92.0,
+    bids: [{ price: 105.0, vol: 50 }],
+    asks: [{ price: 105.1, vol: 50 }],
+  };
+
+  // 1. DAYTRADE LONG: ORB 09:00-09:15 high=104, 09:20 breakout red bar with heavy vol -> 13:15 FORCE_CLOSE
+  const longBars = [
+    { time: '09:00', open: 102.0, high: 103.5, low: 101.8, close: 103.0, volume: 220000 },
+    { time: '09:05', open: 103.0, high: 104.0, low: 102.5, close: 103.5, volume: 240000 },
+    { time: '09:10', open: 103.5, high: 104.0, low: 102.8, close: 103.8, volume: 240000 },
+    { time: '09:20', open: 103.9, high: 106.0, low: 103.9, close: 105.8, volume: 500000 },
+    { time: '09:25', open: 105.8, high: 107.0, low: 105.6, close: 106.8, volume: 300000 },
+    { time: '13:15', open: 106.5, high: 107.0, low: 106.2, close: 106.6, volume: 180000 },
+  ];
+  const rLong = Engine.replayIntradaySignals({
+    bars5m: longBars,
+    mis: misBase,
+    premarket: BASE_PRE,
+    mode: 'DAYTRADE',
+    marketRegime: 'GREEN',
+  });
+  assert.equal(rLong.barCount, 6);
+  assert.equal(rLong.summary.entryCount, 1);
+  assert.equal(rLong.summary.exitCount, 1);
+  assert.equal(rLong.events[0].type, 'ENTRY');
+  assert.equal(rLong.events[0].time, '09:20');
+  assert.equal(rLong.events[0].action, 'BUY_DAYTRADE');
+  assert.equal(rLong.events[1].type, 'EXIT');
+  assert.equal(rLong.events[1].time, '13:15');
+  assert.equal(rLong.events[1].action, 'FORCE_CLOSE');
+  assert.ok(rLong.events[1].pnl_pct > 0);
+  assert.equal(rLong.openPosition, null);
+
+  // 2. DAYTRADE SHORT (RED regime): ORB low=101.0, 09:20 heavy breakdown black bar -> 13:15 FORCE_CLOSE
+  const shortBars = [
+    { time: '09:00', open: 102.0, high: 102.5, low: 101.2, close: 101.5, volume: 250000 },
+    { time: '09:05', open: 101.5, high: 102.0, low: 101.0, close: 101.2, volume: 250000 },
+    { time: '09:10', open: 101.2, high: 101.8, low: 101.0, close: 101.1, volume: 250000 },
+    { time: '09:20', open: 101.0, high: 101.1, low: 99.4, close: 99.5, volume: 550000 },
+    { time: '09:25', open: 99.5, high: 99.6, low: 98.8, close: 98.9, volume: 260000 },
+    { time: '13:15', open: 98.8, high: 99.0, low: 98.4, close: 98.5, volume: 180000 },
+  ];
+  const rShort = Engine.replayIntradaySignals({
+    bars5m: shortBars,
+    mis: misBase,
+    premarket: BASE_PRE,
+    mode: 'DAYTRADE',
+    marketRegime: 'RED',
+  });
+  assert.equal(rShort.summary.entryCount, 1);
+  assert.equal(rShort.events[0].time, '09:20');
+  assert.equal(rShort.events[0].action, 'SHORT_ORB_BREAK');
+  assert.equal(rShort.events[0].side, 'SHORT');
+  assert.equal(rShort.events[1].time, '13:15');
+  assert.equal(rShort.events[1].action, 'FORCE_CLOSE');
+  assert.ok(rShort.events[1].pnl_pct > 0, 'short profit should be positive when price drops');
+
+  // 3. Manual entry time simulation: enter LONG at 09:20 on falling day -> hits hard stop at 09:25
+  const fallBars = [
+    { time: '09:00', open: 103.0, high: 104.0, low: 102.5, close: 103.5, volume: 200000 },
+    { time: '09:20', open: 103.5, high: 103.8, low: 103.0, close: 103.2, volume: 150000 },
+    { time: '09:25', open: 103.0, high: 103.1, low: 100.0, close: 100.2, volume: 260000 },
+    { time: '13:15', open: 100.2, high: 100.5, low: 100.0, close: 100.3, volume: 100000 },
+  ];
+  const rManual = Engine.replayIntradaySignals({
+    bars5m: fallBars,
+    mis: misBase,
+    premarket: BASE_PRE,
+    mode: 'DAYTRADE',
+    marketRegime: 'YELLOW',
+    manualEntryTime: '09:20',
+    manualEntrySide: 'LONG',
+  });
+  assert.equal(rManual.events[0].action, 'MANUAL_BUY');
+  assert.equal(rManual.events[0].time, '09:20');
+  assert.equal(rManual.events[1].type, 'EXIT');
+  assert.equal(rManual.events[1].time, '09:25');
+  assert.equal(rManual.events[1].action, 'STOP_LOSS_HARD');
+  assert.ok(rManual.events[1].pnl_pct < 0);
+
+  // 4. SWING mode breakout at 09:20 -> 13:10 EOD soft stop when falling below MA5 & BB_MID (101.0)
+  const swingBars = [
+    { time: '09:00', open: 103.0, high: 104.5, low: 102.5, close: 104.0, volume: 260000 },
+    { time: '09:20', open: 104.2, high: 106.2, low: 104.1, close: 106.0, volume: 650000 },
+    { time: '13:10', open: 101.2, high: 101.4, low: 100.4, close: 100.5, volume: 180000 },
+  ];
+  const rSwing = Engine.replayIntradaySignals({
+    bars5m: swingBars,
+    mis: misBase,
+    premarket: BASE_PRE,
+    mode: 'SWING',
+    marketRegime: 'GREEN',
+  });
+  assert.equal(rSwing.events[0].time, '09:20');
+  assert.equal(rSwing.events[0].action, 'BUY_BREAKOUT');
+  assert.equal(rSwing.events[1].time, '13:10');
+  assert.equal(rSwing.events[1].action, 'STOP_LOSS_SOFT');
 });

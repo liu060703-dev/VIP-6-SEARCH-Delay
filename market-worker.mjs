@@ -937,10 +937,11 @@ async function handlePostCloseLiveFetchV93(request, corsHeaders, env) {
     }
   }
 
-  const [twseRes, tpexRes, taiexRes] = await Promise.allSettled([
+  const [twseRes, tpexRes, taiexRes, taiexVolRes] = await Promise.allSettled([
     fetchJsonSafeV93("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL", 12000),
     fetchJsonSafeV93("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes", 12000),
-    fetchTaiexHistoryOfficial(2, false).catch(() => null)
+    fetchTaiexHistoryOfficial(2, false).catch(() => null),
+    fetchTaiexMarketVolumeOfficial(2, false).catch(() => null)
   ]);
 
   const rows = [];
@@ -1008,13 +1009,15 @@ async function handlePostCloseLiveFetchV93(request, corsHeaders, env) {
             const change = signTxt.includes("-") || signTxt.includes("－") ? -Math.abs(rawDiff) : signTxt.includes("+") || signTxt.includes("＋") ? Math.abs(rawDiff) : rawDiff;
             const prevClose = close - change;
             const pct = prevClose > 0 ? Math.round((change / prevClose) * 10000) / 100 : 0;
+            const closePos = high > low ? Math.round(((close - low) / (high - low)) * 10000) / 10000 : 0.5;
             const item = {
               code,
               name: String(r?.[idxName] || code).trim(),
               market: "TWSE",
+              quoteDate: taipeiYmd,
               open, high, low, close,
               change: Math.round(change * 100) / 100,
-              pct, volume, tradeValue, officialTradeValue: tradeValue
+              pct, closePos, volume, tradeValue, officialTradeValue: tradeValue
             };
             rowMap.set(code, item);
             rows.push(item);
@@ -1046,16 +1049,19 @@ async function handlePostCloseLiveFetchV93(request, corsHeaders, env) {
       if (!Number.isFinite(close) || close <= 0) continue;
       const prevClose = close - change;
       const pct = prevClose > 0 ? Math.round((change / prevClose) * 10000) / 100 : 0;
+      const closePos = high > low ? Math.round(((close - low) / (high - low)) * 10000) / 10000 : 0.5;
       const item = {
         code,
         name: String(r?.Name || code).trim(),
         market: "TWSE",
+        quoteDate: twseDateIso ? twseDateIso.replace(/-/g, "") : "",
         open,
         high,
         low,
         close,
         change: Math.round(change * 100) / 100,
         pct,
+        closePos,
         volume,
         tradeValue,
         officialTradeValue: tradeValue
@@ -1095,13 +1101,15 @@ async function handlePostCloseLiveFetchV93(request, corsHeaders, env) {
           const tradeValue = parseTwNumV93(r?.[8]) ?? 0;
           const prevClose = close - change;
           const pct = prevClose > 0 ? Math.round((change / prevClose) * 10000) / 100 : 0;
+          const closePos = high > low ? Math.round(((close - low) / (high - low)) * 10000) / 10000 : 0.5;
           const item = {
             code,
             name: String(r?.[1] || code).trim(),
             market: "TPEx",
+            quoteDate: twseDateIso ? twseDateIso.replace(/-/g, "") : "",
             open, high, low, close,
             change: Math.round(change * 100) / 100,
-            pct, volume, tradeValue, officialTradeValue: tradeValue
+            pct, closePos, volume, tradeValue, officialTradeValue: tradeValue
           };
           rowMap.set(code, item);
           rows.push(item);
@@ -1132,16 +1140,19 @@ async function handlePostCloseLiveFetchV93(request, corsHeaders, env) {
       if (!Number.isFinite(close) || close <= 0) continue;
       const prevClose = close - change;
       const pct = prevClose > 0 ? Math.round((change / prevClose) * 10000) / 100 : 0;
+      const closePos = high > low ? Math.round(((close - low) / (high - low)) * 10000) / 10000 : 0.5;
       const item = {
         code,
         name: String(r?.CompanyName || code).trim(),
         market: "TPEx",
+        quoteDate: tpexDateIso ? tpexDateIso.replace(/-/g, "") : "",
         open,
         high,
         low,
         close,
         change: Math.round(change * 100) / 100,
         pct,
+        closePos,
         volume,
         tradeValue,
         officialTradeValue: tradeValue
@@ -1235,6 +1246,16 @@ async function handlePostCloseLiveFetchV93(request, corsHeaders, env) {
   if (taiexRows.length) {
     const last = taiexRows[taiexRows.length - 1];
     const prev = taiexRows.length >= 2 ? taiexRows[taiexRows.length - 2] : null;
+    const volRows = Array.isArray(taiexVolRes.status === "fulfilled" ? taiexVolRes.value?.rows : null)
+      ? taiexVolRes.value.rows
+      : [];
+    const matchedVolRow = volRows.find((vr) => vr?.date === last.date) || null;
+    const resolvedVolume =
+      Number(matchedVolRow?.volume) > 0
+        ? Math.round(Number(matchedVolRow.volume))
+        : Number(last.volume) > 0
+        ? Math.round(Number(last.volume))
+        : null;
     const chg = prev && prev.close ? Math.round((last.close - prev.close) * 100) / 100 : null;
     const pct = prev && prev.close ? Math.round(((last.close - prev.close) / prev.close) * 10000) / 100 : null;
     taiexLatest = {
@@ -1243,6 +1264,8 @@ async function handlePostCloseLiveFetchV93(request, corsHeaders, env) {
       high: last.high,
       low: last.low,
       close: last.close,
+      volume: resolvedVolume,
+      completed: true,
       change: chg,
       pct
     };

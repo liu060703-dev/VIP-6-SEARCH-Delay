@@ -22,10 +22,12 @@ on:
       - 'scripts/tests/update-market-snapshot.test.mjs'
       - '.github/workflows/deploy-data-pages.yml'
   schedule:
-    # UTC: start at Taipei 14:07; the shared calendar/cutoff and official-source
-    # verification decide readiness. Continue recovery through the next morning.
-    - cron: '7,27,47 6-23 * * 1-5'
-    - cron: '27 23 * * 0-4'
+    # Unified daily post-close capture at Taipei 20:00 (UTC 12:00 Mon-Fri):
+    # fetches 大盤 (TAIEX) + 個股 (TWSE/TPEx & research history) + 籌碼 (BFI82U/T86/TPEx) + ETF 持股
+    # and builds the single shared hub consumed by all frontend modules & Telegram Bot.
+    # Secondary slot at Taipei 20:30 (UTC 12:30) acts as transient-failure retry (auto-skipped if 20:00 succeeded).
+    - cron: '0 12 * * 1-5'
+    - cron: '30 12 * * 1-5'
 permissions:
   contents: write
   actions: read

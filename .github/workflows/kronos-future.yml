@@ -6,8 +6,8 @@ on:
     branches: ['main', 'feat/future-kronos-v872']
     paths: ['kronos/future.py', 'kronos/future_cache.py', 'kronos-future-core-v1.js', 'scripts/kronos-future-automation.cjs', 'scripts/kronos-future-update-status.cjs', 'scripts/retry-transient.cjs', '.github/workflows/kronos-future.yml']
   schedule:
-    - cron: '57 7-23 * * 1-5'
-    - cron: '57 23 * * 0-4'
+    # Post-20:00 Taipei fallback recovery after the 20:00 unified post-close pipeline (UTC 12:40 & 13:40).
+    - cron: '40 12,13 * * 1-5'
 permissions:
   contents: read
 concurrency:

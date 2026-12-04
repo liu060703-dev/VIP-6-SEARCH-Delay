@@ -143,3 +143,100 @@ test('market-worker.mjs exposes POSTCLOSE_STATUS, POSTCLOSE_LIVE_FETCH, and POST
   assert.equal(noTokJson.code, 'TOKEN_MISSING');
   assert.match(String(noTokJson.actionsUrl || ''), /github\.com\/liu060703-dev\/VIP-6-SEARCH-Delay/);
 });
+
+test('daily unified capture runs at Taipei 20:00 (UTC 12:00) and force-latest overlay merges all 5 static datasets cleanly', () => {
+  const snapWf = fs.readFileSync(path.join(ROOT, '.github/workflows/update-market-snapshot.yml'), 'utf8');
+  assert.match(snapWf, /cron:\s*'0 12 \* \* 1-5'/, 'master workflow must run at Taipei 20:00 (UTC 12:00)');
+
+  const tgCfg = fs.readFileSync(path.join(ROOT, 'cloudflare/telegram-bot/cloudflare.config.ts'), 'utf8');
+  assert.match(tgCfg, /15,45 12-14 \* \* 1-5/, 'Telegram Bot cron must run after 20:00 Taipei capture');
+
+  const chipsUi = fs.readFileSync(path.join(ROOT, 'chips-sector-ui-v1.js'), 'utf8');
+  const etfUi = fs.readFileSync(path.join(ROOT, 'etf-holdings-ui-v1.js'), 'utf8');
+  const uxJs = fs.readFileSync(path.join(ROOT, 'ux-enhance-v1.js'), 'utf8');
+  assert.ok(chipsUi.includes('reloadBoard'), 'ShitouChipsUiV1 must expose reloadBoard for static UI refresh');
+  assert.ok(etfUi.includes('reloadBoard'), 'ShitouEtfHoldingsUiV1 must expose reloadBoard for static UI refresh');
+  assert.ok(uxJs.includes('reloadRegimeBanner'), 'ShitouUxEnhanceV1 must expose reloadRegimeBanner for top 5-KPI bar refresh');
+
+  const hubApi = require('../../postclose-shared-hub-v1.js');
+  assert.equal(typeof hubApi.applyOverlayToDataset, 'function');
+  assert.equal(typeof hubApi.refreshAllStaticViews, 'function');
+
+  const overlayNew = {
+    ok: true,
+    tradeDate: '20261204',
+    tradeDateIso: '2026-12-04',
+    fetchedAt: '2026-12-04T13:30:00Z',
+    counts: { total: 1960 },
+    taiex: { date: '2026-12-04', open: 42100, high: 42350, low: 42050, close: 42300.5, volume: 9876543210, completed: true, change: 257.41, pct: 0.61 },
+    marketChips: { date: '2026-12-04', foreignYi: 120.5, trustYi: 25.3, dealerYi: 14.2, totalYi: 160.0 },
+    rows: [{ code: '2330', name: '台積電', market: 'TWSE', open: 2320, high: 2350, low: 2310, close: 2345, change: 30, pct: 1.3, volume: 35000000, tradeValue: 81000000000 }],
+    chipsByCode: { '2330': [5000, 800, 200, 6000] },
+  };
+
+  // 1. latest.json preserves industry and upgrades date + closePos
+  const latestMerged = hubApi.applyOverlayToDataset(
+    'data/market/latest.json',
+    { tradeDate: '20261203', tradeDateIso: '2026-12-03', rows: [{ code: '2330', industry: '半導體業', close: 2315 }] },
+    overlayNew
+  );
+  assert.equal(latestMerged.tradeDateIso, '2026-12-04');
+  assert.equal(latestMerged.rows[0].industry, '半導體業');
+  assert.equal(latestMerged.rows[0].close, 2345);
+  assert.equal(latestMerged.rows[0].closePos, 0.875);
+
+  // 2. TAIEX.json appends valid completed bar with volume > 0 & updates calendar
+  const taiexMerged = hubApi.applyOverlayToDataset(
+    'data/index/TAIEX.json',
+    {
+      closeDate: '2026-12-03',
+      close: 42043.09,
+      tradingCalendar: { dates: ['2026-12-02', '2026-12-03'] },
+      dailySeries: [{ date: '2026-12-03', open: 41800, high: 42100, low: 41700, close: 42043.09, volume: 8000000000, completed: true }],
+      dailySeriesMeta: { lastDate: '2026-12-03', count: 1, onlyCompletedBars: true },
+    },
+    overlayNew
+  );
+  assert.equal(taiexMerged.closeDate, '2026-12-04');
+  assert.equal(taiexMerged.dailySeries.length, 2);
+  assert.equal(taiexMerged.dailySeries[1].volume, 9876543210);
+  assert.equal(taiexMerged.dailySeriesMeta.lastDate, '2026-12-04');
+  assert.ok(taiexMerged.tradingCalendar.dates.includes('2026-12-04'));
+
+  // 3. stocks-latest.json & sector-flow.json update chips
+  const stocksMerged = hubApi.applyOverlayToDataset(
+    'data/chips/stocks-latest.json',
+    { tradeDate: '2026-12-03', stocks: { '2330': { close: 2315, f1: 100, t1: 10, d1: 5, tot1: 115, s: [['2026-12-03', 100, 10, 5, 115]] } } },
+    overlayNew
+  );
+  assert.equal(stocksMerged.tradeDate, '2026-12-04');
+  assert.equal(stocksMerged.stocks['2330'].tot1, 6000);
+  assert.equal(stocksMerged.stocks['2330'].s.at(-1)[0], '2026-12-04');
+
+  const sectorMerged = hubApi.applyOverlayToDataset(
+    'data/chips/sector-flow.json',
+    { tradeDate: '2026-12-03', marketSummary: { latest: { date: '2026-12-03', totalYi: 50 }, daily: [{ date: '2026-12-03', totalYi: 50 }] } },
+    overlayNew
+  );
+  assert.equal(sectorMerged.tradeDate, '2026-12-04');
+  assert.equal(sectorMerged.marketSummary.latest.totalYi, 160.0);
+  assert.equal(sectorMerged.marketSummary.daily.length, 2);
+
+  // 4. postclose-hub.json clears older-day precomputed reports so strategies recompute on 2026-12-04
+  const hubMerged = hubApi.applyOverlayToDataset(
+    'data/market/postclose-hub.json',
+    { tradeDate: '20261203', tradeDateIso: '2026-12-03', reports: { momentum: { top: [{ code: '2330' }] } }, byStock: { '2330': { chips: { tot1: 10 } } } },
+    overlayNew
+  );
+  assert.equal(hubMerged.tradeDateIso, '2026-12-04');
+  assert.deepEqual(hubMerged.reports, {});
+  assert.equal(hubMerged.byStock['2330'].chips.tot1, 6000);
+
+  // 5. Anti-rollback: older overlay date never overwrites newer static file
+  const rolled = hubApi.applyOverlayToDataset(
+    'data/market/latest.json',
+    { tradeDate: '20261204', tradeDateIso: '2026-12-04', rows: [{ code: '2330', close: 2345 }] },
+    { ...overlayNew, tradeDate: '20261202', tradeDateIso: '2026-12-02' }
+  );
+  assert.equal(rolled.tradeDateIso, '2026-12-04');
+});

@@ -1296,8 +1296,27 @@
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', hookStockAnalysis, { once: true });
   else hookStockAnalysis();
 
+  async function reloadBoard() {
+    state.sectorDoc = null;
+    state.sectorLoading = null;
+    state.stocksDoc = null;
+    state.stocksLoading = null;
+    state.lastStockCode = '';
+    if (doc.body.dataset.workspaceV831 === 'filters' && doc.body.dataset.workspaceFilterV831 === 'chips') {
+      await ensureSectorBoardLoaded();
+    }
+    const result = $('result');
+    if (result && result.style.display === 'block') {
+      const report = root.shitouGetLastReportV82?.();
+      if (report?.code || report?.stock) {
+        await renderStockChipsCard(report);
+      }
+    }
+  }
+
   root.ShitouChipsUiV1 = Object.freeze({
     ensureSectorBoardLoaded,
+    reloadBoard,
     renderStockChipsCard,
     renderStockKlineCard,
     renderStockIdentityBadge,

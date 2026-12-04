@@ -5,9 +5,9 @@ on:
     branches: ['main']
     paths: ['scripts/update-index-snapshot.cjs', 'scripts/index-update-plan.cjs', '.github/workflows/update-index-snapshot.yml']
   schedule:
-    # UTC, all hours: recover missed post-close runs through the next morning.
-    # The verified exchange calendar decides the completed session; current pairs skip inference.
-    - cron: '13,33,53 * * * *'
+    # Aligned after Taipei 20:00 unified capture (UTC 12:15 Mon-Fri = Taipei 20:15);
+    # auto-skips if the 20:00 master pipeline already refreshed TAIEX and its models.
+    - cron: '15 12 * * 1-5'
 permissions:
   contents: write
 concurrency:

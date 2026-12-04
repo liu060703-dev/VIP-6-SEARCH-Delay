@@ -9,8 +9,8 @@ on:
     types: [completed]
     branches: [main]
   schedule:
-    # Independent heartbeat; official calendar prevents weekend/holiday guessing.
-    - cron: '21,51 6-23 * * *'
+    # Post-20:00 Taipei recovery checks (UTC 12:35 & 13:35 Mon-Fri = Taipei 20:35 & 21:35).
+    - cron: '35 12,13 * * 1-5'
 permissions: {contents: write, actions: read, pages: write, id-token: write}
 concurrency:
   group: postclose-recovery

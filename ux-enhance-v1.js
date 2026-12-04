@@ -254,14 +254,39 @@
     }
   }
 
+  async function loadLatestDatasets({ force = false } = {}) {
+    const hub = root.ShitouPostCloseHubV1;
+    if (hub && typeof hub.getDataset === 'function') {
+      const [mktDoc, taiexDoc] = await Promise.all([
+        hub.getDataset('data/market/latest.json', { force }).catch(() => null),
+        hub.getDataset('data/index/TAIEX.json', { force }).catch(() => null),
+      ]);
+      if (mktDoc) state.marketDoc = mktDoc;
+      if (taiexDoc) state.taiexDoc = taiexDoc;
+      return;
+    }
+    const [mktRes, taiexRes] = await Promise.all([
+      fetch('./data/market/latest.json?v=' + Date.now(), { cache: 'no-store' }),
+      fetch('./data/index/TAIEX.json?v=' + Date.now(), { cache: 'no-store' }).catch(() => null),
+    ]);
+    if (mktRes && mktRes.ok) state.marketDoc = await mktRes.json();
+    if (taiexRes && taiexRes.ok) state.taiexDoc = await taiexRes.json();
+  }
+
+  async function reloadRegimeBanner({ force = true } = {}) {
+    try {
+      await loadLatestDatasets({ force });
+      state.regime = S.evaluateMarketRegime(state.taiexDoc, state.marketDoc);
+      renderRegimeBanner();
+      return state.regime;
+    } catch (_) {
+      return null;
+    }
+  }
+
   async function initData() {
     try {
-      const [mktRes, taiexRes] = await Promise.all([
-        fetch('./data/market/latest.json?v=' + Date.now(), { cache: 'no-store' }),
-        fetch('./data/index/TAIEX.json?v=' + Date.now(), { cache: 'no-store' }).catch(() => null),
-      ]);
-      if (mktRes && mktRes.ok) state.marketDoc = await mktRes.json();
-      if (taiexRes && taiexRes.ok) state.taiexDoc = await taiexRes.json();
+      await loadLatestDatasets({ force: false });
       state.regime = S.evaluateMarketRegime(state.taiexDoc, state.marketDoc);
       renderRegimeBanner();
       refreshLiveTaiexIfStale();
@@ -279,4 +304,10 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+
+  root.ShitouUxEnhanceV1 = Object.freeze({
+    reloadRegimeBanner,
+    renderRegimeBanner,
+    getState: () => ({ ...state }),
+  });
 })(globalThis);

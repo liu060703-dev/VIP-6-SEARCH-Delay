@@ -6,8 +6,8 @@ export default {
     compatibilityDate: "2026-11-01",
     workersDev: true,
     triggers: [
-      // UTC 07:15-11:45 Mon-Fri = Taipei 15:15-19:45 (auto-pushes once per new completed trading day)
-      { type: "scheduled", schedule: "15,45 7-11 * * 1-5" },
+      // UTC 12:15-14:45 Mon-Fri = Taipei 20:15-22:45 (runs right after the unified 20:00 Taipei capture)
+      { type: "scheduled", schedule: "15,45 12-14 * * 1-5" },
     ],
     env: {
       STOCK_API: { type: "worker", worker: "vip-6-stock-api" },

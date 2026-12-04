@@ -605,8 +605,17 @@
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
 
+  async function reloadBoard() {
+    state.docData = null;
+    state.loading = null;
+    if (doc.body.dataset.workspaceV831 === 'filters' && doc.body.dataset.workspaceFilterV831 === 'etf') {
+      await ensureEtfBoardLoaded();
+    }
+  }
+
   root.ShitouEtfHoldingsUiV1 = Object.freeze({
     ensureEtfBoardLoaded,
+    reloadBoard,
     getState: () => ({ ...state }),
   });
 })(globalThis);

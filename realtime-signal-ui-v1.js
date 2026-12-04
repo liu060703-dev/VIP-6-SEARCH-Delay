@@ -63,8 +63,10 @@
     },
     entryPrice: { DAYTRADE: '', SWING: '' },
     heldMinutes: 15,
-    timeMode: 'live', // 'live' | 'quote' | 'custom'
-    customTime: '10:30',
+    backtestOpen: true,
+    backtestMode: 'auto', // 'auto' | 'manual'
+    backtestEntryTime: '09:20',
+    backtestSide: 'LONG', // 'LONG' | 'SHORT'
     lastPayload: null,
     lastPremarket: null,
     aggregator: null,
@@ -236,15 +238,135 @@
     }
   }
 
-  function getEvalTimeString(mis) {
-    if (state.timeMode === 'quote') {
-      const t = String(mis?.time || '').trim();
-      if (/^\d{1,2}:\d{2}/.test(t)) return t.slice(0, 5);
+  function renderIntradayBacktestSection(replay, isDT, mis) {
+    if (!replay || !replay.barCount) {
+      return `
+        <div class="rt-bt-box" id="rtBacktestBoxV94">
+          <div class="rt-bt-head">
+            <span class="rt-sub-title">⏪ 當日時間與訊號回測（5分K逐根重播）</span>
+          </div>
+          <div class="rt-bt-empty">尚未取得當日 5 分 K 序列，暫無法執行當日訊號回測。</div>
+        </div>
+      `;
     }
-    if (state.timeMode === 'custom' && /^\d{1,2}:\d{2}$/.test(state.customTime)) {
-      return state.customTime;
-    }
-    return getTaipeiHHMM();
+    const sum = replay.summary || {};
+    const availTimes = Array.isArray(sum.availableTimes) && sum.availableTimes.length ? sum.availableTimes : ['09:20'];
+    const curManualTime = availTimes.includes(state.backtestEntryTime) ? state.backtestEntryTime : availTimes[0];
+    const pnlNum = Number(sum.totalPnlPct) || 0;
+    const pnlCls = pnlNum > 0 ? 'ux-up' : pnlNum < 0 ? 'ux-down' : '';
+    const pnlTxt = `${pnlNum > 0 ? '+' : ''}${pnlNum.toFixed(2)}%`;
+
+    const actionLabels = {
+      BUY_DAYTRADE: '當沖作多進場',
+      SHORT_ORB_BREAK: '破ORB低放空',
+      SHORT_VWAP_REJECT: '反彈不過VWAP空',
+      BUY_BREAKOUT: '破N字頸線買進',
+      BUY_PULLBACK: '回測支撐買進',
+      MANUAL_BUY: '模擬時間作多',
+      MANUAL_SHORT: '模擬時間放空',
+      TAKE_PROFIT: '達1R停利出場',
+      TRIM: '爆量分批減碼',
+      STOP_LOSS_SOFT: '軟停損出場',
+      STOP_LOSS_HARD: '硬停損出場',
+      FORCE_CLOSE: '13:15強制平倉',
+      FORCE_COVER_SQUEEZE: '防標借強制回補',
+    };
+
+    const rowsHtml = replay.events.length
+      ? `
+        <div class="rt-bt-table-wrap">
+          <table class="rt-bt-table">
+            <thead>
+              <tr>
+                <th>觸發時間</th>
+                <th>動作</th>
+                <th>方向</th>
+                <th>訊號</th>
+                <th>價位</th>
+                <th>模擬損益</th>
+                <th>觸發條件說明</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${replay.events
+                .map((ev) => {
+                  const typeCls = ev.type === 'ENTRY' ? 'is-entry' : ev.type === 'TRIM' ? 'is-trim' : 'is-exit';
+                  const typeTxt = ev.type === 'ENTRY' ? '進場' : ev.type === 'TRIM' ? '減碼' : '出場';
+                  const sideTxt = ev.side === 'SHORT' ? '🔻 空' : '🔺 多';
+                  const evPnl =
+                    ev.pnl_pct !== undefined
+                      ? `<span class="${ev.pnl_pct > 0 ? 'ux-up' : ev.pnl_pct < 0 ? 'ux-down' : ''}">${ev.pnl_pct > 0 ? '+' : ''}${ev.pnl_pct.toFixed(2)}%${ev.held_minutes ? ` <small>(${ev.held_minutes}分)</small>` : ''}</span>`
+                      : '—';
+                  return `
+                    <tr>
+                      <td class="rt-bt-time"><strong>${esc(ev.time)}</strong></td>
+                      <td><span class="rt-bt-badge ${typeCls}">${typeTxt}</span></td>
+                      <td>${sideTxt}</td>
+                      <td><strong>${esc(actionLabels[ev.action] || ev.action)}</strong>${ev.priority === 'CRITICAL' ? ' <em class="rt-critical-pill">CRITICAL</em>' : ''}</td>
+                      <td class="rt-bt-num">${fmtPrice(ev.price)}</td>
+                      <td class="rt-bt-num">${evPnl}</td>
+                      <td class="rt-bt-reason">${esc(ev.reason)}</td>
+                    </tr>
+                  `;
+                })
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      `
+      : `
+        <div class="rt-bt-empty">
+          <span>今日 ${esc(replay.firstTime)}–${esc(replay.lastTime)} 逐根 5 分 K 未觸發完整${isDT ? '當沖' : '波段'}進場門檻（嚴格過濾雜訊，無假訊號進場）。</span>
+          <button type="button" class="mini-btn rt-mini-btn rt-bt-sim-btn" id="rtBtQuickSimBtnV94">🎯 以 ${esc(curManualTime)} 模擬進場回測出場時間</button>
+        </div>
+      `;
+
+    const openHtml = replay.openPosition
+      ? `<div class="rt-bt-open-note">📌 至收盤 <strong>${esc(replay.openPosition.last_time)}</strong>（${fmtPrice(replay.openPosition.last_price)}）仍持有 ${replay.openPosition.side === 'SHORT' ? '空單' : '多單'}（自 ${esc(replay.openPosition.entry_time)} @ ${fmtPrice(replay.openPosition.entry_price)} 進場，持倉 ${esc(replay.openPosition.held_minutes)} 分，未平倉損益 <strong class="${replay.openPosition.pnl_pct > 0 ? 'ux-up' : replay.openPosition.pnl_pct < 0 ? 'ux-down' : ''}">${replay.openPosition.pnl_pct > 0 ? '+' : ''}${replay.openPosition.pnl_pct.toFixed(2)}%</strong>）。</div>`
+      : '';
+
+    return `
+      <div class="rt-bt-box" id="rtBacktestBoxV94">
+        <div class="rt-bt-head">
+          <div class="rt-bt-title-wrap">
+            <span class="rt-sub-title">⏪ 當日時間與訊號回測（${esc(mis?.date || '當日')}｜${esc(replay.firstTime)}–${esc(replay.lastTime)}｜${esc(replay.barCount)} 根 5分K）</span>
+            <div class="rt-bt-summary">
+              <span>進場 <strong>${esc(sum.entryCount)}</strong> 次</span>
+              <span>出場 <strong>${esc(sum.exitCount)}</strong> 次</span>
+              <span>模擬累計 <strong class="${pnlCls}">${esc(pnlTxt)}</strong></span>
+            </div>
+          </div>
+          <div class="rt-bt-controls">
+            <div class="rt-seg" role="group" aria-label="回測模式">
+              <button type="button" class="${state.backtestMode === 'auto' ? 'is-active' : ''}" data-rt-bt-mode="auto">自動偵測訊號</button>
+              <button type="button" class="${state.backtestMode === 'manual' ? 'is-active' : ''}" data-rt-bt-mode="manual">指定時間進場模擬</button>
+            </div>
+            ${
+              state.backtestMode === 'manual'
+                ? `
+                  <label class="rt-bt-select-wrap">
+                    <span>進場時間</span>
+                    <select id="rtBtTimeSelectV94" class="rt-bt-select">
+                      ${availTimes.map((t) => `<option value="${esc(t)}" ${t === curManualTime ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+                    </select>
+                  </label>
+                  ${
+                    isDT
+                      ? `<div class="rt-seg" role="group" aria-label="模擬進場方向">
+                          <button type="button" class="${state.backtestSide === 'LONG' ? 'is-active' : ''}" data-rt-bt-side="LONG">作多</button>
+                          <button type="button" class="${state.backtestSide === 'SHORT' ? 'is-active' : ''}" data-rt-bt-side="SHORT">放空</button>
+                        </div>`
+                      : ''
+                  }
+                `
+                : ''
+            }
+          </div>
+        </div>
+        ${rowsHtml}
+        ${openHtml}
+      </div>
+    `;
   }
 
   function renderOrderBookRows(bids, asks) {
@@ -296,15 +418,15 @@
       below_flat_restricted: Boolean(state.shortGuards.below_flat_restricted),
     };
 
-    const evalTimeStr = getEvalTimeString(mis);
+    const evalTimeStr = getTaipeiHHMM();
     const built = Engine.buildSnapshotFromMisAnd5m({
       mis,
       bars5m: payload.bars5m || [],
       premarket: pre,
       nowTime: evalTimeStr,
-      aggregator: state.timeMode === 'live' ? state.aggregator : null,
+      aggregator: state.aggregator,
     });
-    if (state.timeMode === 'live') state.aggregator = built.aggregator;
+    state.aggregator = built.aggregator;
     const snap = built.snap;
 
     const marketRegime = getCurrentMarketRegime();
@@ -327,6 +449,19 @@
     const sigDT = dtStrat.evaluate(snap, pre, buildPos('DAYTRADE'), { directionOverride: dtDirOverride });
     const sigSW = swStrat.evaluate(snap, pre, buildPos('SWING'));
     const isDT = state.activeStrategy === 'DAYTRADE';
+    const replay =
+      typeof Engine.replayIntradaySignals === 'function'
+        ? Engine.replayIntradaySignals({
+            bars5m: payload.bars5m || [],
+            mis,
+            premarket: pre,
+            mode: state.activeStrategy,
+            marketRegime,
+            directionOverride: isDT ? dtDirOverride : null,
+            manualEntryTime: state.backtestMode === 'manual' ? state.backtestEntryTime : '',
+            manualEntrySide: isDT ? state.backtestSide : 'LONG',
+          })
+        : null;
     const activeSig = isDT ? sigDT : sigSW;
     const otherSig = isDT ? sigSW : sigDT;
     const activeStrat = isDT ? dtStrat : swStrat;
@@ -430,7 +565,9 @@
         <div class="rt-head-actions">
           <button type="button" class="mini-btn rt-mini-btn" id="rtRefreshNowBtnV93">🔄 立即更新</button>
           <button type="button" class="mini-btn rt-mini-btn ${state.autoPoll ? 'is-active' : ''}" id="rtAutoPollBtnV93">${state.autoPoll ? '⏸ 停止10秒輪詢' : '⏱️ 每10秒監控'}</button>
+          <button type="button" class="mini-btn rt-mini-btn ${state.backtestOpen ? 'is-active' : ''}" id="rtBacktestBtnV94">⏪ 當日訊號回測</button>
           <button type="button" class="mini-btn rt-mini-btn" id="rtCopyAlertBtnV93">📋 複製警示</button>
+          <button type="button" class="mini-btn rt-mini-btn rt-help-trigger" id="rtHelpBtnV94" aria-haspopup="dialog">📖 使用說明</button>
         </div>
       </div>
 
@@ -540,19 +677,6 @@
             ? `<label class="rt-ctrl-input"><span>已持倉(分)</span><input type="number" min="0" max="270" step="5" id="rtHeldMinsInputV93" value="${esc(state.heldMinutes)}"></label>`
             : ''
         }
-        <div class="rt-ctrl-group">
-          <span class="rt-ctrl-label">判讀時段 (${esc(evalTimeStr)})</span>
-          <div class="rt-seg">
-            <button type="button" class="${state.timeMode === 'live' ? 'is-active' : ''}" data-rt-time="live">即時</button>
-            <button type="button" class="${state.timeMode === 'quote' ? 'is-active' : ''}" data-rt-time="quote">報價時間</button>
-            <button type="button" class="${state.timeMode === 'custom' ? 'is-active' : ''}" data-rt-time="custom">自訂</button>
-          </div>
-          ${
-            state.timeMode === 'custom'
-              ? `<input type="time" id="rtCustomTimeInputV93" class="rt-time-input" value="${esc(state.customTime)}">`
-              : ''
-          }
-        </div>
         ${
           isDT
             ? `
@@ -585,6 +709,8 @@
         </div>
         ${box4Html}
       </div>
+
+      ${state.backtestOpen ? renderIntradayBacktestSection(replay, isDT, mis) : ''}
 
       <div class="rt-bottom-grid">
         <div class="rt-bar5m-box">
@@ -638,6 +764,7 @@
         });
       }
     });
+    host.querySelector('#rtHelpBtnV94')?.addEventListener('click', openRealtimeHelpModal);
 
     host.querySelectorAll('[data-rt-strategy]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -727,16 +854,151 @@
       state.heldMinutes = Math.max(0, Number(e.target.value) || 0);
       renderEvaluatedCard();
     });
-    host.querySelectorAll('[data-rt-time]').forEach((btn) => {
+    host.querySelector('#rtBacktestBtnV94')?.addEventListener('click', () => {
+      state.backtestOpen = !state.backtestOpen;
+      renderEvaluatedCard();
+      if (state.backtestOpen) {
+        host.querySelector('#rtBacktestBoxV94')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+    host.querySelectorAll('[data-rt-bt-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.timeMode = btn.getAttribute('data-rt-time') || 'live';
-        renderEvaluatedCard();
+        const nextMode = btn.getAttribute('data-rt-bt-mode');
+        if (nextMode === 'auto' || nextMode === 'manual') {
+          state.backtestMode = nextMode;
+          const avail = replay?.summary?.availableTimes || [];
+          if (nextMode === 'manual' && avail.length && !avail.includes(state.backtestEntryTime)) {
+            state.backtestEntryTime = avail[0];
+          }
+          renderEvaluatedCard();
+        }
       });
     });
-    host.querySelector('#rtCustomTimeInputV93')?.addEventListener('change', (e) => {
-      state.customTime = e.target.value || '10:30';
+    host.querySelector('#rtBtTimeSelectV94')?.addEventListener('change', (e) => {
+      state.backtestEntryTime = e.target.value || '09:20';
       renderEvaluatedCard();
     });
+    host.querySelectorAll('[data-rt-bt-side]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextSide = btn.getAttribute('data-rt-bt-side');
+        if (nextSide === 'LONG' || nextSide === 'SHORT') {
+          state.backtestSide = nextSide;
+          renderEvaluatedCard();
+        }
+      });
+    });
+    host.querySelector('#rtBtQuickSimBtnV94')?.addEventListener('click', () => {
+      const avail = replay?.summary?.availableTimes || [];
+      if (avail.length && !avail.includes(state.backtestEntryTime)) {
+        state.backtestEntryTime = avail[0];
+      }
+      state.backtestMode = 'manual';
+      renderEvaluatedCard();
+    });
+  }
+
+  function closeRealtimeHelpModal() {
+    const modal = $('rtHelpModalV94');
+    if (!modal) return;
+    modal.hidden = true;
+    modal.classList.remove('is-open');
+    if (doc?.body) doc.body.classList.remove('rt-help-modal-open');
+  }
+
+  function ensureRealtimeHelpModal() {
+    let modal = $('rtHelpModalV94');
+    if (modal) return modal;
+    if (!doc?.body) return null;
+    modal = doc.createElement('div');
+    modal.id = 'rtHelpModalV94';
+    modal.className = 'rt-help-modal';
+    modal.hidden = true;
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'rtHelpModalTitleV94');
+    modal.innerHTML = `
+      <div class="rt-help-backdrop" data-rt-help-close="1"></div>
+      <div class="rt-help-dialog">
+        <div class="rt-help-head">
+          <strong id="rtHelpModalTitleV94">📖 ⚡ 證交所即時買賣｜功能使用說明</strong>
+          <button type="button" class="rt-help-close" data-rt-help-close="1" aria-label="關閉使用說明">✕</button>
+        </div>
+        <div class="rt-help-body">
+          <section class="rt-help-sec">
+            <h4>1. 快速操作流程</h4>
+            <ul>
+              <li>於上方輸入 4 碼股票代號或中文名稱（如 <code>2330</code>、<code>台積電</code>），按下 <strong>「⚡ 證交所即時買賣」</strong> 即可連線證交所 MIS 取得即時成交價、五檔委買賣、漲跌停價與當日 5 分 K。</li>
+              <li>盤中可開啟 <strong>「⏱️ 每10秒監控」</strong> 自動輪詢，或點擊 <strong>「📋 複製警示」</strong> 一鍵複製含價位／停損／目標的標準化警示文字。</li>
+              <li>點擊 <strong>「⏪ 當日訊號回測」</strong> 可逐根重播當日 5 分 K，列出自動觸發的進場／出場／減碼精確時間點與模擬損益，亦可切換「指定時間進場模擬」檢查任一時間進場後的停損／停利／強制平倉時間。</li>
+            </ul>
+          </section>
+
+          <section class="rt-help-sec">
+            <h4>2. 三態決策列（🔴 買進 ／ 🟡 持有 ／ 🟢 賣出）</h4>
+            <ul>
+              <li><strong>系統建議標章</strong>：系統會依即時價格、量能與風控規則，在對應決策卡上自動點亮「系統建議」。</li>
+              <li><strong>🔴 買進</strong>：切換至空手作多進場檢核（當沖破 ORB 高、波段突破 N 字頸線或回測支撐）。</li>
+              <li><strong>🟡 持有</strong>：切換至持倉防守管理，可輸入實際「進場價」與「已持倉分鐘數」，即時監控硬停損、軟停損與時間停損。</li>
+              <li><strong>🟢 賣出</strong>：當沖模式下可檢視放空雙劇本與防標借風險；波段模式下立即檢視破線停損與爆量分批減碼（TRIM）條件。</li>
+            </ul>
+          </section>
+
+          <section class="rt-help-sec">
+            <h4>3. ⚡ 當沖即時模式（DAYTRADE — 多空雙向）</h4>
+            <ul>
+              <li><strong>大盤燈號自動分流</strong>：🟢 綠燈作多、🟡 黃燈多空雙向、🔴 紅燈專走放空（亦可於「當沖方向」手動切換作多／放空）。</li>
+              <li><strong>作多進場（09:15–11:30）</strong>：站穩 VWAP ＋ 突破 ORB 開盤高點 ＋ U 型預估量 ≥ 5 日均量 1.8 倍 ＋ 外盤比 ≥ 62% ＋ 紅 5 分 K ＋ 五檔價差 ≤ 0.35%。</li>
+              <li><strong>放空雙劇本（09:15–11:30）</strong>：<strong>S1 破 ORB 低</strong>（壓於 VWAP 下＋內盤比 ≥ 62%＋黑 K＋量 ≥ 1.8x）；<strong>S2 反彈不過 VWAP</strong>（跌破後反彈觸及均價線遇壓收黑＋內盤比 ≥ 58%＋當根 5 分 K 出量）。</li>
+              <li><strong>防標借避雷＆持倉熔斷優先序</strong>：
+                <br>① <strong>防鎖漲停標借強制回補 (CRITICAL)</strong>：空單距漲停 ≤ 2.5%、漲幅 ≥ 7.5% 或賣一歸零鎖漲停，立即市價回補；空手距漲停 ≤ 3.5% 或禁先賣後買／處置股／平盤下禁空一律跳過放空。
+                <br>② <strong>13:15 強制平倉 (CRITICAL)</strong>：多空皆於 13:15 強制結清不留倉。
+                <br>③ <strong>0.6x ATR / ORB 硬停損 (CRITICAL)</strong> ＞ <strong>1R 停利</strong>（買氣／殺盤鈍化＜48%）＞ <strong>30 分鐘時間停損</strong> ＞ <strong>連 2 根 5 分 K 破／站回 VWAP</strong>。
+              </li>
+            </ul>
+          </section>
+
+          <section class="rt-help-sec">
+            <h4>4. 📈 波段即時模式（SWING）</h4>
+            <ul>
+              <li><strong>劇本 A（09:20–11:30 突破）</strong>：帶量突破日線 N 字頸線 ＋ 站穩 VWAP ＋ U 型預估量 ≥ 1.5x ＋ 外盤比 ≥ 60% ＋ 紅 5 分 K（價差 ≤ 0.50%）。</li>
+              <li><strong>劇本 B（10:00–13:15 回測）</strong>：回測 VWAP 或 HVN 支撐區（±0.5%）有守 ＋ 5 分 K 補量重站 VWAP ＋ 外盤比 ≥ 55%。</li>
+              <li><strong>持倉風控優先序</strong>：破日線關鍵低點 <code>KEY_LOW</code> 或 <code>1.5x ATR</code> 硬停損 (CRITICAL) ＞ <code>13:10</code> 尾盤失守 MA5／20MA 中軌 ＞ 連 2 根 5 分 K 破 VWAP ＞ 達標 1.5x ATR 且爆量 ≥ 2.5x 並自高點回吐 ≥ 3% 建議分批減碼（<code>TRIM</code>）。</li>
+            </ul>
+          </section>
+
+          <section class="rt-help-sec">
+            <h4>5. 核心盤中指標速查</h4>
+            <ul>
+              <li><strong>估計 VWAP</strong>：當日成交量加權均價線，作為盤中多空分水嶺。</li>
+              <li><strong>U 型預估量</strong>：依台股開盤後分鐘數對照經驗 U 型成交量曲線，推估全日成交張數並與 5 日均量比較。</li>
+              <li><strong>外盤比 / 內盤比</strong>：依成交價貼近賣一或買一歸類主動買盤（外盤）與主動倒貨（內盤）比例。</li>
+              <li><strong>ORB 開盤區間</strong>：09:00–09:15 前 15 分鐘最高／最低價，用來界定當沖突破與防守邊界。</li>
+              <li><strong>距漲停緩衝</strong>：現價距離當日漲停價（TWSE <code>u</code>）的剩餘空間，放空時用以控管嘎空與標借風險。</li>
+            </ul>
+          </section>
+        </div>
+        <div class="rt-help-foot">
+          <span class="rt-help-note">※ 本模組為量化規則與風險控制輔助工具，非投資建議；實單交易請留意流動性與券源狀況。</span>
+          <button type="button" class="mini-btn rt-mini-btn is-active" data-rt-help-close="1">我知道了</button>
+        </div>
+      </div>
+    `;
+    modal.querySelectorAll('[data-rt-help-close]').forEach((el) => {
+      el.addEventListener('click', closeRealtimeHelpModal);
+    });
+    doc.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.hidden) closeRealtimeHelpModal();
+    });
+    doc.body.appendChild(modal);
+    return modal;
+  }
+
+  function openRealtimeHelpModal() {
+    const modal = ensureRealtimeHelpModal();
+    if (!modal) return;
+    modal.hidden = false;
+    modal.classList.add('is-open');
+    if (doc?.body) doc.body.classList.add('rt-help-modal-open');
   }
 
   function renderRealtimeIdlePrompt() {
@@ -746,10 +1008,14 @@
     host.className = 'rt-signal-card';
     host.innerHTML = `
       <div class="rt-idle-box">
-        <strong>⚡ 證交所雙模式即時買賣建議（雙向當沖 DAYTRADE ｜ 波段 SWING）</strong>
+        <div class="rt-idle-head">
+          <strong>⚡ 證交所雙模式即時買賣建議（雙向當沖 DAYTRADE ｜ 波段 SWING）</strong>
+          <button type="button" class="mini-btn rt-mini-btn rt-help-trigger" id="rtHelpBtnV94" aria-haspopup="dialog">📖 使用說明</button>
+        </div>
         <p>請在上方輸入股票代號或中文名稱（例如 <code>2330</code> 或 <code>台積電</code>），點擊「⚡ 證交所即時買賣」即可即時連線證交所取得五檔委買賣、漲跌停價、U 型預估量、ORB 開盤區間與 5分K，於上方明顯處提供 <strong>買進／持有／賣出</strong> 三態決策，並支援 <strong>多空雙向即時當沖（大盤燈號切換放空＋防標借熔斷＋13:15強制平倉）</strong> 與 <strong>波段即時模式（N字頸線／1.5x ATR／13:10尾盤確認）</strong>。</p>
       </div>
     `;
+    host.querySelector('#rtHelpBtnV94')?.addEventListener('click', openRealtimeHelpModal);
   }
 
   function setStockSubtab(mode, { autoRun = false } = {}) {
@@ -864,6 +1130,9 @@
       state.daytradeDirection = 'AUTO';
       state.decisionIntent = { DAYTRADE: 'AUTO', SWING: 'AUTO' };
       state.shortGuards = { can_daytrade_short: true, is_disposition: false, below_flat_restricted: false };
+      state.backtestMode = 'auto';
+      state.backtestEntryTime = '09:20';
+      state.backtestSide = 'LONG';
       state.lastPremarket = null;
       state.aggregator = null;
     }
@@ -912,6 +1181,8 @@
   root.ShitouRealtimeUiV1 = Object.freeze({
     run: runStockRealtimeSignalV1,
     setSubtab: setStockSubtab,
+    openHelp: openRealtimeHelpModal,
+    closeHelp: closeRealtimeHelpModal,
     stopAutoPoll,
     getState: () => state,
   });

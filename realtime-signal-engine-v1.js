@@ -1465,6 +1465,349 @@
     return { snap, aggregator: agg, barCount: Array.isArray(bars5m) ? bars5m.length : 0 };
   }
 
+  const ENTRY_ACTIONS = new Set(['BUY_DAYTRADE', 'SHORT_ORB_BREAK', 'SHORT_VWAP_REJECT', 'BUY_BREAKOUT', 'BUY_PULLBACK']);
+  const EXIT_ACTIONS = new Set(['TAKE_PROFIT', 'TRIM', 'STOP_LOSS_SOFT', 'STOP_LOSS_HARD', 'FORCE_CLOSE', 'FORCE_COVER_SQUEEZE']);
+
+  /**
+   * 當日 5分K 逐根時間與訊號回測引擎（零前視偏差）：
+   * - 逐根重播當日 09:00–13:25 的 5 分 K，真實重建 ORB、VWAP、U 型預估量、外／內盤比、連破／連站 VWAP、回測支撐與反彈遇壓
+   * - 自動擷取當日所有觸發的進場與出場訊號時間點、價位、方向、原因與單筆損益
+   * - 可選傳入 manualEntryTime（如 "09:20"）與 manualEntrySide（"LONG" | "SHORT"）模擬指定時間點進場後的出場觸發時間
+   */
+  function replayIntradaySignals({
+    bars5m = [],
+    mis = null,
+    premarket = null,
+    mode = 'DAYTRADE',
+    marketRegime = 'YELLOW',
+    directionOverride = null,
+    manualEntryTime = '',
+    manualEntrySide = 'LONG',
+    config = null,
+  } = {}) {
+    const modeKey = String(mode || 'DAYTRADE').toUpperCase() === 'SWING' ? 'SWING' : 'DAYTRADE';
+    const regime = String(marketRegime || 'YELLOW').toUpperCase();
+    const symbol = String(mis?.code || premarket?.symbol || '');
+    const list = (Array.isArray(bars5m) ? bars5m : [])
+      .filter((b) => b && Number(b.close) > 0 && b.time)
+      .map((b) => ({
+        time: String(b.time).slice(0, 5),
+        min: parseHhmmMinutes(String(b.time).slice(0, 5)),
+        open: Number(b.open) || Number(b.close),
+        high: Number(b.high) || Number(b.close),
+        low: Number(b.low) || Number(b.close),
+        close: Number(b.close),
+        volLots: Math.max(0, Math.round(Number(b.volumeLots ?? (Number(b.volume || 0) / 1000)) || 0)),
+      }))
+      .sort((a, b) => a.min - b.min);
+
+    if (!list.length) {
+      return {
+        symbol,
+        mode: modeKey,
+        marketRegime: regime,
+        barCount: 0,
+        firstTime: null,
+        lastTime: null,
+        events: [],
+        trades: [],
+        timeline: [],
+        openPosition: null,
+        summary: {
+          entryCount: 0,
+          exitCount: 0,
+          trimCount: 0,
+          tradeCount: 0,
+          winCount: 0,
+          totalPnlPct: 0,
+          availableTimes: [],
+        },
+      };
+    }
+
+    const prevClose = Number(mis?.prevClose) > 0 ? Number(mis.prevClose) : list[0].open;
+    const limitUp = Number(mis?.upperLimit) > 0 ? Number(mis.upperLimit) : round2(prevClose * 1.1);
+    const limitDown = Number(mis?.lowerLimit) > 0 ? Number(mis.lowerLimit) : round2(prevClose * 0.9);
+    const hvnSup = Number(premarket?.hvn_support ?? premarket?.HVN_SUPPORT ?? 0) || 0;
+
+    const strat =
+      modeKey === 'DAYTRADE'
+        ? new DaytradeStrategy(config || DEFAULT_DUAL_CONFIG.modes.DAYTRADE, regime)
+        : new SwingStrategy(config || DEFAULT_DUAL_CONFIG.modes.SWING, regime);
+
+    let pvSum = 0;
+    let volSum = 0;
+    let outerVol = 0;
+    let innerVol = 0;
+    let orbHigh = 0;
+    let orbLow = Infinity;
+    let intradayHigh = 0;
+    let intradayLow = Infinity;
+    let consecBelow = 0;
+    let consecAbove = 0;
+    let lastTouchSupportIdx = -99;
+    let wasBelowVwap = false;
+    let lastTouchVwapIdx = -99;
+    const closedVols = [];
+
+    const events = [];
+    const trades = [];
+    const timeline = [];
+    let pos = null;
+    const wantManual = Boolean(manualEntryTime && /^\d{1,2}:\d{2}$/.test(manualEntryTime));
+    const manualMin = wantManual ? parseHhmmMinutes(manualEntryTime) : -1;
+    const manualSide = modeKey === 'SWING' ? 'LONG' : String(manualEntrySide || 'LONG').toUpperCase() === 'SHORT' ? 'SHORT' : 'LONG';
+    let manualTriggered = false;
+
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      const tp = (b.high + b.low + b.close) / 3;
+      const vWeight = Math.max(b.volLots, 0.001);
+      pvSum += tp * vWeight;
+      volSum += b.volLots;
+      const estVwap = round2(pvSum / Math.max(volSum, 0.001));
+
+      if (b.close >= b.open) outerVol += b.volLots;
+      else innerVol += b.volLots;
+      const totCls = outerVol + innerVol;
+      const outerRatio = totCls > 0 ? round3(outerVol / totCls) : 0.5;
+      const innerRatio = round3(Math.max(0, Math.min(1, 1 - outerRatio)));
+
+      intradayHigh = Math.max(intradayHigh, b.high);
+      intradayLow = Math.min(intradayLow, b.low);
+      if (b.min >= 9 * 60 && b.min <= 9 * 60 + 15) {
+        orbHigh = Math.max(orbHigh, b.high);
+        orbLow = Math.min(orbLow, b.low);
+      }
+
+      if (
+        (estVwap > 0 && Math.abs(b.low - estVwap) / estVwap <= 0.005) ||
+        (hvnSup > 0 && Math.abs(b.low - hvnSup) / hvnSup <= 0.005)
+      ) {
+        lastTouchSupportIdx = i;
+      }
+      if (estVwap > 0 && (b.low < estVwap * 0.996 || b.close < estVwap * 0.996)) {
+        wasBelowVwap = true;
+      }
+      if (wasBelowVwap && estVwap > 0 && b.high >= estVwap * (1 - 0.004) && b.close < estVwap) {
+        lastTouchVwapIdx = i;
+      }
+      const touchedSupport = i - lastTouchSupportIdx <= 2;
+      const touchedVwapFromBelow = i - lastTouchVwapIdx <= 2;
+
+      if (b.close < estVwap) consecBelow += 1;
+      else consecBelow = 0;
+      if (b.close > estVwap) consecAbove += 1;
+      else consecAbove = 0;
+
+      const tail3 = closedVols.slice(-3);
+      const avgVol3 = tail3.length ? Math.round(tail3.reduce((s, v) => s + v, 0) / tail3.length) : 0;
+
+      const snap = {
+        symbol,
+        ts: `${mis?.date || 'today'}T${b.time}:00+08:00`,
+        now_minutes: b.min,
+        price: b.close,
+        prev_close: prevClose,
+        limit_up: limitUp,
+        limit_down: limitDown,
+        intraday_high: intradayHigh,
+        intraday_low: intradayLow,
+        cum_vol: volSum,
+        est_vol: estimateFullVolU(b.min, volSum),
+        est_vwap: estVwap,
+        outer_ratio: outerRatio,
+        inner_ratio: innerRatio,
+        ask1: b.close,
+        bid1: b.close,
+        spread_pct: 0,
+        orb_high: round2(orbHigh || intradayHigh),
+        orb_low: round2(orbLow !== Infinity ? orbLow : intradayLow),
+        bar5m_is_red: b.close >= b.open,
+        bar5m_high: round2(b.high),
+        bar5m_close: round2(b.close),
+        bar5m_vol: b.volLots,
+        bar5m_avg_vol3: avgVol3,
+        consec_below_vwap: consecBelow,
+        consec_above_vwap: consecAbove,
+        touched_support: touchedSupport,
+        touched_vwap_from_below: touchedVwapFromBelow,
+        stale_count: 0,
+      };
+
+      // 若指定手動進場時間點，於該根 5分K 開啟模擬倉位
+      if (wantManual && !manualTriggered && pos === null && b.min >= manualMin) {
+        manualTriggered = true;
+        pos = {
+          symbol,
+          mode: modeKey,
+          side: manualSide,
+          entry_price: b.close,
+          entry_time: b.time,
+          entry_min: b.min,
+          held_minutes: 0,
+          trimmed: false,
+        };
+        events.push({
+          time: b.time,
+          type: 'ENTRY',
+          side: manualSide,
+          action: manualSide === 'SHORT' ? 'MANUAL_SHORT' : 'MANUAL_BUY',
+          decision: manualSide === 'SHORT' ? '賣出' : '買進',
+          price: b.close,
+          stop_price: null,
+          target_price: null,
+          vwap: estVwap,
+          outer_ratio: outerRatio,
+          inner_ratio: innerRatio,
+          priority: 'NORMAL',
+          reason: `指定模擬進場（${b.time} ${manualSide === 'SHORT' ? '放空' : '做多'} @ ${b.close}）`,
+        });
+        timeline.push({ time: b.time, close: b.close, vwap: estVwap, vol: b.volLots, outer_ratio: outerRatio, action: pos.side === 'SHORT' ? 'MANUAL_SHORT' : 'MANUAL_BUY', side: pos.side });
+        closedVols.push(b.volLots);
+        continue;
+      }
+
+      if (pos !== null) {
+        pos.held_minutes = Math.max(0, b.min - pos.entry_min);
+      }
+
+      const sig =
+        modeKey === 'DAYTRADE'
+          ? strat.evaluate(snap, premarket, pos, { directionOverride })
+          : strat.evaluate(snap, premarket, pos);
+      const dec3 = mapActionToDecision3(sig.action, sig.extra);
+      const sigSide = String(sig?.extra?.side || pos?.side || 'LONG').toUpperCase();
+
+      // 空手且非指定模擬模式時，自動偵測進場訊號
+      if (pos === null && !wantManual && ENTRY_ACTIONS.has(sig.action)) {
+        pos = {
+          symbol,
+          mode: modeKey,
+          side: sigSide,
+          entry_price: b.close,
+          entry_time: b.time,
+          entry_min: b.min,
+          held_minutes: 0,
+          trimmed: false,
+        };
+        events.push({
+          time: b.time,
+          type: 'ENTRY',
+          side: sigSide,
+          action: sig.action,
+          decision: dec3.label,
+          price: b.close,
+          stop_price: sig.stop_price,
+          target_price: sig.target_price,
+          vwap: estVwap,
+          outer_ratio: outerRatio,
+          inner_ratio: innerRatio,
+          priority: sig.priority || 'NORMAL',
+          reason: sig.reason,
+        });
+      } else if (pos !== null && EXIT_ACTIONS.has(sig.action)) {
+        if (sig.action === 'TRIM' && pos.trimmed) {
+          // 同一筆波段倉位只記錄第一次減碼訊號，避免重複刷屏
+        } else {
+          const pnlPts = pos.side === 'SHORT' ? round2(pos.entry_price - b.close) : round2(b.close - pos.entry_price);
+          const pnlPct = pos.entry_price > 0 ? round2((pnlPts / pos.entry_price) * 100) : 0;
+          const ev = {
+            time: b.time,
+            type: sig.action === 'TRIM' ? 'TRIM' : 'EXIT',
+            side: pos.side,
+            action: sig.action,
+            decision: dec3.label,
+            price: b.close,
+            entry_price: pos.entry_price,
+            entry_time: pos.entry_time,
+            held_minutes: pos.held_minutes,
+            pnl_pts: pnlPts,
+            pnl_pct: pnlPct,
+            stop_price: sig.stop_price,
+            target_price: sig.target_price,
+            vwap: estVwap,
+            outer_ratio: outerRatio,
+            inner_ratio: innerRatio,
+            priority: sig.priority || 'NORMAL',
+            reason: sig.reason,
+          };
+          events.push(ev);
+          if (sig.action === 'TRIM') {
+            pos.trimmed = true;
+          } else {
+            trades.push({
+              side: pos.side,
+              entry_time: pos.entry_time,
+              entry_price: pos.entry_price,
+              exit_time: b.time,
+              exit_price: b.close,
+              held_minutes: pos.held_minutes,
+              exit_action: sig.action,
+              pnl_pts: pnlPts,
+              pnl_pct: pnlPct,
+            });
+            pos = null;
+          }
+        }
+      }
+
+      timeline.push({
+        time: b.time,
+        close: b.close,
+        vwap: estVwap,
+        vol: b.volLots,
+        outer_ratio: outerRatio,
+        action: sig.action,
+        side: sigSide,
+      });
+      closedVols.push(b.volLots);
+    }
+
+    let openPosition = null;
+    if (pos !== null) {
+      const lastBar = list[list.length - 1];
+      const pnlPts = pos.side === 'SHORT' ? round2(pos.entry_price - lastBar.close) : round2(lastBar.close - pos.entry_price);
+      const pnlPct = pos.entry_price > 0 ? round2((pnlPts / pos.entry_price) * 100) : 0;
+      openPosition = {
+        side: pos.side,
+        entry_time: pos.entry_time,
+        entry_price: pos.entry_price,
+        last_time: lastBar.time,
+        last_price: lastBar.close,
+        held_minutes: Math.max(0, lastBar.min - pos.entry_min),
+        pnl_pts: pnlPts,
+        pnl_pct: pnlPct,
+      };
+    }
+
+    const totalPnlPct = round2(
+      trades.reduce((s, t) => s + (Number(t.pnl_pct) || 0), 0) + (openPosition ? Number(openPosition.pnl_pct) || 0 : 0)
+    );
+
+    return {
+      symbol,
+      mode: modeKey,
+      marketRegime: regime,
+      barCount: list.length,
+      firstTime: list[0].time,
+      lastTime: list[list.length - 1].time,
+      events,
+      trades,
+      timeline,
+      openPosition,
+      summary: {
+        entryCount: events.filter((e) => e.type === 'ENTRY').length,
+        exitCount: events.filter((e) => e.type === 'EXIT').length,
+        trimCount: events.filter((e) => e.type === 'TRIM').length,
+        tradeCount: trades.length,
+        winCount: trades.filter((t) => Number(t.pnl_pct) > 0).length,
+        totalPnlPct,
+        availableTimes: list.filter((b) => b.min >= 9 * 60 + 15 && b.min <= 13 * 60 + 10).map((b) => b.time),
+      },
+    };
+  }
+
   return Object.freeze({
     SCHEMA,
     VOL_CURVE,
@@ -1479,5 +1822,6 @@
     DualModeEngine,
     computePremarketCache,
     buildSnapshotFromMisAnd5m,
+    replayIntradaySignals,
   });
 });
