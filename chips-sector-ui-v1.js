@@ -15,6 +15,7 @@
     sidebarRange: '1d', // '1d' | '5d'
     moverTab: 'buy', // 'buy' | 'sell'
     selectedSector: null,
+    sectorDailyCache: null,
     stockChartSeries: 'total', // 'total' | 'foreign' | 'trust' | 'dealer'
     klineWindow: 60, // 30 | 60 | 120
     lastStockCode: '',
@@ -225,6 +226,237 @@
   // Symlog transform for smooth separation of mega & mid sectors
   function symlog(v, linthresh) {
     return Math.sign(v) * Math.log10(1 + Math.abs(v) / linthresh);
+  }
+
+  function lerpRgb(c1, c2, t) {
+    const k = Math.max(0, Math.min(1, Number(t) || 0));
+    const r = Math.round(c1[0] + (c2[0] - c1[0]) * k);
+    const g = Math.round(c1[1] + (c2[1] - c1[1]) * k);
+    const b = Math.round(c1[2] + (c2[2] - c1[2]) * k);
+    return `rgb(${r}, ${g}, ${b})`;
+  }
+
+  function sampleMultiStopRgb(stops, t) {
+    const k = Math.max(0, Math.min(1, Number(t) || 0));
+    if (k <= stops[0][0]) return `rgb(${stops[0][1].join(', ')})`;
+    for (let i = 1; i < stops.length; i++) {
+      const [p0, c0] = stops[i - 1];
+      const [p1, c1] = stops[i];
+      if (k <= p1) {
+        const local = p1 > p0 ? (k - p0) / (p1 - p0) : 0;
+        return lerpRgb(c0, c1, local);
+      }
+    }
+    const last = stops[stops.length - 1][1];
+    return `rgb(${last.join(', ')})`;
+  }
+
+  /**
+   * 籌碼熱力圖平滑色階（配合網站勝色×鎏金暗底風格）：
+   * - 以冪次曲線 (p=0.62) 讓微幅／中度／大幅流向都有清晰漸進層次，不刺眼、不擠壓
+   * - 流入 (>0)：深暮玫紅 → 胭脂紅 → 珊瑚朱紅 → 亮玫紅
+   * - 持平 (=0)：沉穩靛灰（與卡片底色自然融合）
+   * - 流出 (<0)：深松石青 → 墨玉綠 → 翡翠綠 → 亮青翠綠
+   */
+  function computeSectorHeatColor(val, maxPos, maxNeg) {
+    const n = Number(val) || 0;
+    const NEUTRAL_SLATE = [45, 52, 84];
+    const INFLOW_STOPS = [
+      [0.0, [86, 52, 74]],
+      [0.25, [138, 60, 76]],
+      [0.55, [196, 74, 90]],
+      [0.82, [232, 98, 114]],
+      [1.0, [252, 124, 136]],
+    ];
+    const OUTFLOW_STOPS = [
+      [0.0, [34, 68, 76]],
+      [0.25, [28, 102, 92]],
+      [0.55, [34, 144, 114]],
+      [0.82, [52, 186, 138]],
+      [1.0, [84, 222, 166]],
+    ];
+
+    if (n > 0) {
+      const denom = Math.max(Number(maxPos) || 1, 1e-6);
+      const t = Math.pow(Math.max(0, Math.min(1, n / denom)), 0.62);
+      return sampleMultiStopRgb(INFLOW_STOPS, t);
+    }
+    if (n < 0) {
+      const denom = Math.max(Number(maxNeg) || 1, 1e-6);
+      const t = Math.pow(Math.max(0, Math.min(1, Math.abs(n) / denom)), 0.62);
+      return sampleMultiStopRgb(OUTFLOW_STOPS, t);
+    }
+    return `rgb(${NEUTRAL_SLATE.join(', ')})`;
+  }
+
+  function buildSectorDailyIndex(stocksDoc, sectorMode = 'fine') {
+    const dates = Array.isArray(stocksDoc?.dates) ? stocksDoc.dates : [];
+    const mmdds = dates.map((d) => String(d).slice(5, 10));
+    const dateIdx = new Map(mmdds.map((m, i) => [m, i]));
+    const stocks = stocksDoc?.stocks || {};
+    const field = sectorMode === 'official' ? 'ind' : 'sec';
+    const bySector = new Map();
+
+    for (const st of Object.values(stocks)) {
+      const secName = String(st?.[field] || '').trim();
+      if (!secName || !Array.isArray(st?.s)) continue;
+      let buckets = bySector.get(secName);
+      if (!buckets) {
+        buckets = dates.map((fullDate, i) => ({
+          fullDate,
+          date: mmdds[i],
+          yi: 0,
+          foreignLots: 0,
+          trustLots: 0,
+          dealerLots: 0,
+          totalLots: 0,
+        }));
+        bySector.set(secName, buckets);
+      }
+      for (const row of st.s) {
+        const idx = dateIdx.get(String(row?.[0] || ''));
+        if (idx === undefined) continue;
+        const b = buckets[idx];
+        b.foreignLots += Number(row[1]) || 0;
+        b.trustLots += Number(row[2]) || 0;
+        b.dealerLots += Number(row[3]) || 0;
+        b.totalLots += Number(row[4]) || 0;
+        b.yi += Number(row[5]) || 0;
+      }
+    }
+    return { dates, bySector };
+  }
+
+  /**
+   * 建構「當前選取類股」近一個月（近 20 交易日）每日籌碼流入／流出熱力圖資料：
+   * - 左邊為最舊交易日、右邊為最新交易日
+   * - 紅色代表流入（> 0）、綠色代表流出（< 0）
+   */
+  function buildSectorDailyHeatmapModel(stocksDoc, sectorName, sectorMode = 'fine', cacheHost = null) {
+    if (!stocksDoc || !sectorName) return null;
+    const modeKey = sectorMode === 'official' ? 'official' : 'fine';
+    let index;
+    if (cacheHost && cacheHost.docRef === stocksDoc && cacheHost[modeKey]) {
+      index = cacheHost[modeKey];
+    } else {
+      index = buildSectorDailyIndex(stocksDoc, modeKey);
+      if (cacheHost) {
+        if (cacheHost.docRef !== stocksDoc) {
+          cacheHost.docRef = stocksDoc;
+          cacheHost.fine = null;
+          cacheHost.official = null;
+        }
+        cacheHost[modeKey] = index;
+      }
+    }
+
+    const rawDays = index.bySector.get(sectorName);
+    if (!rawDays || !rawDays.length) return null;
+
+    const cleaned = rawDays.map((d) => ({
+      ...d,
+      yi: Math.round(d.yi * 100) / 100,
+      foreignLots: Math.round(d.foreignLots),
+      trustLots: Math.round(d.trustLots),
+      dealerLots: Math.round(d.dealerLots),
+      totalLots: Math.round(d.totalLots),
+    }));
+
+    const maxPos = Math.max(1, ...cleaned.map((d) => (d.yi > 0 ? d.yi : 0)));
+    const maxNeg = Math.max(1, ...cleaned.map((d) => (d.yi < 0 ? Math.abs(d.yi) : 0)));
+    const scaleMax = Math.max(maxPos, maxNeg);
+
+    const days = cleaned.map((d, i) => ({
+      ...d,
+      isLatest: i === cleaned.length - 1,
+      color: computeSectorHeatColor(d.yi, scaleMax, scaleMax),
+    }));
+
+    let maxInflow = null;
+    let maxOutflow = null;
+    for (const d of days) {
+      if (d.yi > 0 && (!maxInflow || d.yi > maxInflow.yi)) maxInflow = d;
+      if (d.yi < 0 && (!maxOutflow || d.yi < maxOutflow.yi)) maxOutflow = d;
+    }
+
+    return {
+      sectorName,
+      totalDays: days.length,
+      firstDate: days[0]?.date || '',
+      lastDate: days[days.length - 1]?.date || '',
+      inflowDays: days.filter((d) => d.yi > 0).length,
+      outflowDays: days.filter((d) => d.yi < 0).length,
+      flatDays: days.filter((d) => d.yi === 0).length,
+      maxInflow,
+      maxOutflow,
+      days,
+    };
+  }
+
+  function formatDayReadoutHtml(d) {
+    if (!d) return '<span>移至任一色塊檢視當日籌碼明細</span>';
+    const dirWord = d.yi > 0 ? '流入' : d.yi < 0 ? '流出' : '持平';
+    const tag = d.isLatest ? '（最新）' : '';
+    return `<span><strong>${esc(d.date)}${tag}</strong> ${dirWord}</span> <strong class="${flowClass(d.yi)}">${fmtYi(d.yi)}</strong> <small>外資 ${fmtLots(d.foreignLots)}｜投信 ${fmtLots(d.trustLots)}｜自營 ${fmtLots(d.dealerLots)}</small>`;
+  }
+
+  function renderSectorHeatmapHtml(sec) {
+    if (!sec) return '';
+    if (!state.stocksDoc) {
+      return `
+        <div class="chips-hm-box" id="chipsSectorHeatmapV95" aria-label="近一月類股籌碼熱力圖">
+          <div class="chips-hm-head">
+            <div class="chips-hm-title"><strong>🔥 ${esc(sec.name)}｜近一月每日籌碼熱力圖</strong></div>
+          </div>
+          <div class="chips-empty-row">⏳ 正在載入近 20 交易日每日籌碼序列…</div>
+        </div>
+      `;
+    }
+    if (!state.sectorDailyCache) state.sectorDailyCache = {};
+    const model = buildSectorDailyHeatmapModel(state.stocksDoc, sec.name, state.sectorMode, state.sectorDailyCache);
+    if (!model || !model.totalDays) return '';
+
+    const latestDay = model.days[model.days.length - 1];
+    const cellsHtml = model.days
+      .map((d, idx) => {
+        const dirWord = d.yi > 0 ? '流入' : d.yi < 0 ? '流出' : '持平';
+        return `
+          <button type="button"
+            class="chips-hm-cell ${d.isLatest ? 'is-latest' : ''}"
+            style="--hm-color:${d.color}"
+            data-hm-day-idx="${idx}"
+            data-hm-date="${esc(d.date)}"
+            data-hm-yi="${d.yi}"
+            title="${esc(d.fullDate)}｜${esc(sec.name)} ${dirWord} ${fmtYi(d.yi)}（外資 ${fmtLots(d.foreignLots)}／投信 ${fmtLots(d.trustLots)}／自營 ${fmtLots(d.dealerLots)}）"
+            aria-label="${esc(d.fullDate)} ${dirWord} ${fmtYi(d.yi)}">
+          </button>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="chips-hm-box" id="chipsSectorHeatmapV95" aria-label="${esc(sec.name)} 近一月籌碼熱力圖">
+        <div class="chips-hm-head">
+          <div class="chips-hm-title">
+            <strong>🔥 ${esc(sec.name)}｜近一月籌碼熱力圖（${model.totalDays} 交易日）</strong>
+            <span class="chips-hm-counts"><em class="chips-buy">紅流入 ${model.inflowDays} 天</em>・<em class="chips-sell">綠流出 ${model.outflowDays} 天</em></span>
+          </div>
+          <div class="chips-hm-legend" aria-label="色階圖例：左紅強流入、中暗平盤、右綠強流出">
+            <span class="chips-hm-dot is-inflow">流入</span>
+            <span class="chips-hm-scale-bar" aria-hidden="true"></span>
+            <span class="chips-hm-dot is-outflow">流出</span>
+          </div>
+        </div>
+        <div class="chips-hm-frame">
+          <div class="chips-hm-track" role="list" aria-label="近一月每日籌碼流向，左舊右新">${cellsHtml}</div>
+        </div>
+        <div class="chips-hm-foot">
+          <span class="chips-hm-end is-oldest">← 最舊 ${esc(model.firstDate)}</span>
+          <span class="chips-hm-readout" id="chipsHeatmapReadoutV95">${formatDayReadoutHtml(latestDay)}</span>
+          <span class="chips-hm-end is-newest">最新 ${esc(model.lastDate)} →</span>
+        </div>
+      </div>
+    `;
   }
 
   function pickVisibleSectors(docData) {
@@ -466,6 +698,7 @@
         <span>5日自營商 <strong class="${flowClass(sec.breakdown5d.dealerYi)}">${fmtYi(sec.breakdown5d.dealerYi)}</strong></span>
         <span>近 20 日累計 <strong class="${flowClass(sec.net20dYi)}">${fmtYi(sec.net20dYi)}</strong></span>
       </div>
+      ${renderSectorHeatmapHtml(sec)}
       <div class="chips-detail-cols">
         <div class="chips-detail-col">
           <h4>🔴 ${rangeLabel}法人買超前 5 檔（點擊查個股）</h4>
@@ -477,6 +710,38 @@
         </div>
       </div>
     `;
+
+    const readoutEl = box.querySelector('#chipsHeatmapReadoutV95');
+    const dailyModel = state.stocksDoc
+      ? buildSectorDailyHeatmapModel(state.stocksDoc, sec.name, state.sectorMode, state.sectorDailyCache || (state.sectorDailyCache = {}))
+      : null;
+    if (dailyModel && readoutEl) {
+      let pinnedIdx = dailyModel.days.length - 1;
+      const syncCells = (activeIdx) => {
+        box.querySelectorAll('[data-hm-day-idx]').forEach((el) => {
+          el.classList.toggle('is-selected', Number(el.getAttribute('data-hm-day-idx')) === activeIdx);
+        });
+      };
+      syncCells(pinnedIdx);
+      box.querySelectorAll('[data-hm-day-idx]').forEach((cell) => {
+        const idx = Number(cell.getAttribute('data-hm-day-idx'));
+        const dayObj = dailyModel.days[idx];
+        if (!dayObj) return;
+        const preview = () => {
+          readoutEl.innerHTML = formatDayReadoutHtml(dayObj);
+        };
+        cell.addEventListener('mouseenter', preview);
+        cell.addEventListener('focus', preview);
+        cell.addEventListener('click', () => {
+          pinnedIdx = idx;
+          syncCells(pinnedIdx);
+          readoutEl.innerHTML = formatDayReadoutHtml(dayObj);
+        });
+      });
+      box.querySelector('.chips-hm-track')?.addEventListener('mouseleave', () => {
+        readoutEl.innerHTML = formatDayReadoutHtml(dailyModel.days[pinnedIdx]);
+      });
+    }
 
     box.querySelectorAll('[data-jump-code]').forEach((btn) => {
       btn.addEventListener('click', () => jumpToStock(btn.dataset.jumpCode));
@@ -727,11 +992,18 @@
     if (!host) return;
     if (state.sectorDoc) {
       renderSectorBoard(state.sectorDoc);
+      if (!state.stocksDoc) {
+        loadStocksDoc()
+          .then(() => {
+            if (state.sectorDoc) renderSectorDetail(state.sectorDoc);
+          })
+          .catch(() => {});
+      }
       return;
     }
     host.innerHTML = '<div class="chips-loading">⏳ 正在載入證交所／櫃買中心近 20 日盤後籌碼板塊資料…</div>';
     try {
-      const docData = await loadSectorDoc();
+      const [docData] = await Promise.all([loadSectorDoc(), loadStocksDoc().catch(() => null)]);
       renderSectorBoard(docData);
     } catch (err) {
       host.innerHTML = `<div class="chips-error">⚠️ 籌碼板塊資料載入失敗：${esc(err?.message || err)}</div>`;
@@ -1301,6 +1573,7 @@
     state.sectorLoading = null;
     state.stocksDoc = null;
     state.stocksLoading = null;
+    state.sectorDailyCache = null;
     state.lastStockCode = '';
     if (doc.body.dataset.workspaceV831 === 'filters' && doc.body.dataset.workspaceFilterV831 === 'chips') {
       await ensureSectorBoardLoaded();
@@ -1320,6 +1593,8 @@
     renderStockChipsCard,
     renderStockKlineCard,
     renderStockIdentityBadge,
+    computeSectorHeatColor,
+    buildSectorDailyHeatmapModel,
     getState: () => ({ ...state }),
   });
 })(globalThis);
