@@ -1562,7 +1562,8 @@
   function renderRadarPanel() {
     const host = ensureRadarHost();
     if (!host) return;
-    if (state.subtab !== 'realtime') {
+    const ws = doc.body?.getAttribute('data-workspace-v831');
+    if (state.subtab !== 'realtime' || (ws && ws !== 'stock')) {
       host.hidden = true;
       return;
     }
@@ -1920,9 +1921,17 @@
 
     new root.MutationObserver(() => {
       const ws = doc.body.getAttribute('data-workspace-v831');
+      const radarHost = $('stockRealtimeRadarV94');
       if (ws && ws !== 'stock') {
         if (state.autoPoll) stopAutoPoll();
         if (state.radar.autoPoll) stopRadarPoll();
+        if (radarHost) radarHost.hidden = true;
+      } else if (ws === 'stock' && state.subtab === 'realtime') {
+        ensureRadarInitialized().then(() => {
+          if (state.subtab === 'realtime' && doc.body.getAttribute('data-workspace-v831') === 'stock') {
+            renderRadarPanel();
+          }
+        });
       }
     }).observe(doc.body, { attributes: true, attributeFilter: ['data-workspace-v831'] });
 

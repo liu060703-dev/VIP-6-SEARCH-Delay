@@ -192,7 +192,12 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
   assert.ok(css.includes('.rt-dual-tabs'));
   assert.ok(css.includes('.rt-decision-bar'));
   assert.ok(css.includes('.rt-bt-box') && css.includes('.rt-bt-table'), 'backtest panel styles required');
-  assert.ok(css.includes('body[data-stock-subtab="postclose"] #stockRealtimeRadarV94') && css.includes('.rt-radar-table'), 'intraday radar styles required');
+  assert.ok(
+    css.includes('body.workspace-v831:not([data-workspace-v831="stock"]) #stockRealtimeRadarV94') &&
+      css.includes('body:not([data-stock-subtab="realtime"]) #stockRealtimeRadarV94') &&
+      css.includes('.rt-radar-table'),
+    'intraday radar must be strictly scoped to stock workspace + realtime subtab'
+  );
   assert.ok(css.includes('viewport-mobile .rt-desktop-notify-only') && css.includes('.rt-notify-toast'), 'desktop-only notification styles required');
 
   const uiJs = fs.readFileSync(path.join(root, 'realtime-signal-ui-v1.js'), 'utf8');

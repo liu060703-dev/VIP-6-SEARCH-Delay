@@ -5471,10 +5471,11 @@ html body.ui-polish-v1.viewport-mobile .rt-bt-table td {
 
 /* ============================================================================
  * V9.4.3 盤中多檔當沖雷達 (#stockRealtimeRadarV94)
+ * 嚴格僅於「個股分析 → ⚡ 證交所即時買賣」分頁顯示
  * ============================================================================ */
-body[data-stock-subtab="postclose"] #stockRealtimeRadarV94 {
-  display: none !important;
-}
+body.workspace-v831:not([data-workspace-v831="stock"]) #stockRealtimeRadarV94,
+body:not([data-stock-subtab="realtime"]) #stockRealtimeRadarV94,
+body[data-stock-subtab="postclose"] #stockRealtimeRadarV94,
 #stockRealtimeRadarV94[hidden] {
   display: none !important;
 }
