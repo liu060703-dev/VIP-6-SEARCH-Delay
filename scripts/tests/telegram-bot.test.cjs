@@ -63,7 +63,7 @@ test('parseUserInput parses commands, group @mentions, subscribe/daily, codes, a
   assert.deepEqual(bot.parseUserInput('/myid'), { type: 'myid' });
 });
 
-test('SITE_ASSETS service binding serves all V9.5 commands (market, sentiment, chips, etf, 6 strategies, daily) without external fetch', async () => {
+test('SITE_ASSETS service binding serves all V9.6 commands (market, sentiment, chips, etf, 6 strategies, daily) without external fetch', async () => {
   const bot = await import(workerUrl);
   const env = { SITE_ASSETS: createSiteAssetsBinding(), TELEGRAM_BOT_KV: createMockKv() };
   const forbiddenFetch = async () => { throw new Error('Should not hit external fetch when SITE_ASSETS works'); };
@@ -108,7 +108,7 @@ test('SITE_ASSETS service binding serves all V9.5 commands (market, sentiment, c
   assert.equal(daily.length, 2);
   assert.match(daily[0].text, /台股加權指數/);
   assert.match(daily[0].text, /大盤三大法人買賣超/);
-  assert.match(daily[1].text, /孫悟空STOCK V9\.5｜每日盤後六大策略總覽/);
+  assert.match(daily[1].text, /孫悟空STOCK V9\.6｜每日盤後六大策略總覽/);
   assert.match(daily[1].text, /主升段 v2\.1/);
   assert.match(daily[1].text, /當沖空 V5/);
   assert.match(daily[1].text, /AI篩選 v2/);
@@ -150,7 +150,7 @@ test('subscribe, unsubscribe, and runDailyBroadcast deduplicate by tradeDate', a
   assert.match(run1.tradeDate, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(sent.length, 2);
   assert.match(sent[0].text, /每日盤後自動推播/);
-  assert.match(sent[1].text, /孫悟空STOCK V9\.5｜每日盤後六大策略總覽/);
+  assert.match(sent[1].text, /孫悟空STOCK V9\.6｜每日盤後六大策略總覽/);
 
   // Second broadcast on same tradeDate skips cleanly
   const run2 = await bot.runDailyBroadcast(env, mockFetch);
@@ -284,7 +284,7 @@ test('formatStockMessage prefers Chinese company name over English API fallback 
   );
 });
 
-test('Telegram Bot V9.5 supports /rt realtime buy/sell signal and /fetch live TWSE post-close fetch via MARKET_API', async () => {
+test('Telegram Bot V9.6 supports /rt realtime buy/sell signal and /fetch live TWSE post-close fetch via MARKET_API', async () => {
   const bot = await import(workerUrl);
 
   assert.deepEqual(bot.parseUserInput('/rt 2330'), {

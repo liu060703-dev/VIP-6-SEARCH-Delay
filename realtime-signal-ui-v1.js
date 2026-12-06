@@ -15,9 +15,17 @@
   const MARKET_API_BASE = 'https://vip-6-market-api.liu060703.workers.dev';
   const STOCK_API_BASE = 'https://vip-6-stock-api.liu060703.workers.dev';
   const RADAR_STORAGE_KEY = 'shitou_rt_radar_watchlist_v94';
+  const RADAR_SWING_STORAGE_KEY = 'shitou_rt_radar_swing_watchlist_v95';
   const NOTIFY_STORAGE_KEY = 'shitou_rt_desktop_notify_v95';
   const RADAR_MAX_CODES = 12;
   const RADAR_POPULAR_PRESET = ['2330', '2317', '2454', '2382', '3231', '2603', '2303', '2881'];
+  const SWING_STRATEGY_SOURCES = [
+    { key: 'ALL', label: '全部篩選策略（共振優先）', short: '全策略' },
+    { key: 'momentum', label: '🚀 主升段', short: '🚀主升' },
+    { key: 'strong', label: '🔥 強勢飆股', short: '🔥飆股' },
+    { key: 'macdPlus', label: '📊 MACD+', short: '📊MACD+' },
+    { key: 'aiScreener', label: '🤖 AI篩選', short: '🤖AI篩選' },
+  ];
 
   const ACTION_META = {
     BUY_DAYTRADE: { label: '當沖買進・突破ORB', badge: 'BUY_DAYTRADE', tone: 'buy', icon: '⚡' },
@@ -78,6 +86,7 @@
     aggregator: null,
     lastAlertText: '',
     radar: {
+      mode: 'DAYTRADE', // 'DAYTRADE' | 'SWING'
       initialized: false,
       codes: [],
       direction: 'AUTO', // 'AUTO' | 'LONG' | 'SHORT'
@@ -91,6 +100,17 @@
       rows: [],
       premarketCache: {},
       sourceTags: {}, // code -> '當沖多' | '當沖空' | '強勢' | '主升' | 'MACD+'
+      swing: {
+        initialized: false,
+        strategySource: 'ALL', // 'ALL' | 'momentum' | 'strong' | 'macdPlus' | 'aiScreener'
+        codes: [],
+        sourceNote: '',
+        rows: [],
+        lastScanAt: null,
+        sourceTags: {}, // code -> '🚀主升＋🤖AI'
+        strategyPlans: {}, // code -> { strategies, grade, score, actionTag, triggerPrice, stopLoss, maxGapUpPrice, trackLabel }
+        allPlansIndex: {}, // full postclose-hub index across all 4 swing strategies for manual-added codes
+      },
     },
     notify: {
       enabled: false,
@@ -1257,10 +1277,18 @@
     host.id = 'stockRealtimeRadarV94';
     host.className = 'rt-radar-card';
     host.hidden = true;
-    host.setAttribute('aria-label', '盤中多檔當沖雷達');
+    host.setAttribute('aria-label', '盤中多檔雷達（當沖／波段篩選策略）');
     if (card && card.nextSibling) panel.insertBefore(host, card.nextSibling);
     else panel.appendChild(host);
     return host;
+  }
+
+  function isSwingRadarMode() {
+    return state.radar.mode === 'SWING';
+  }
+
+  function getActiveRadarBucket() {
+    return isSwingRadarMode() ? state.radar.swing : state.radar;
   }
 
   function stopRadarPoll() {
@@ -1271,25 +1299,215 @@
     }
   }
 
-  function saveRadarWatchlist() {
+  function saveRadarWatchlist(mode = state.radar.mode) {
     try {
-      root.localStorage?.setItem(RADAR_STORAGE_KEY, JSON.stringify(state.radar.codes));
+      if (mode === 'SWING') {
+        root.localStorage?.setItem(
+          RADAR_SWING_STORAGE_KEY,
+          JSON.stringify({
+            strategySource: state.radar.swing.strategySource,
+            codes: state.radar.swing.codes,
+          })
+        );
+      } else {
+        root.localStorage?.setItem(RADAR_STORAGE_KEY, JSON.stringify(state.radar.codes));
+      }
     } catch {
       /* ignore */
     }
   }
 
-  function loadRadarWatchlistFromStorage() {
+  function loadRadarWatchlistFromStorage(mode = 'DAYTRADE') {
     try {
+      const Engine = root.ShitouRealtimeSignalV1;
+      if (mode === 'SWING') {
+        const raw = root.localStorage?.getItem(RADAR_SWING_STORAGE_KEY);
+        if (!raw) return null;
+        const parsedObj = JSON.parse(raw);
+        const arr = Array.isArray(parsedObj) ? parsedObj : parsedObj?.codes;
+        const parsed = Engine?.parseRadarCodes ? Engine.parseRadarCodes(arr, RADAR_MAX_CODES) : [];
+        return parsed.length
+          ? {
+              codes: parsed,
+              strategySource: String(parsedObj?.strategySource || 'ALL'),
+            }
+          : null;
+      }
       const raw = root.localStorage?.getItem(RADAR_STORAGE_KEY);
       if (!raw) return null;
       const arr = JSON.parse(raw);
-      const Engine = root.ShitouRealtimeSignalV1;
       const parsed = Engine?.parseRadarCodes ? Engine.parseRadarCodes(arr, RADAR_MAX_CODES) : [];
       return parsed.length ? parsed : null;
     } catch {
       return null;
     }
+  }
+
+  function normalizeSwingPlanEntry(item, stratKey, stratShort) {
+    const code = String(item?.code || item?.symbol || '').trim().toUpperCase();
+    if (!/^\d{4,6}[A-Za-z]?$/.test(code)) return null;
+    const m = item?.metrics || {};
+    const triggerPrice = Number(m.triggerPrice ?? item?.trigger_price ?? item?.trigger);
+    const stopLoss = Number(m.stopLoss ?? item?.stop_loss ?? item?.support);
+    const maxGapUpPrice = Number(m.maxAllowedGapUpPrice ?? item?.maxAllowedGapUpPrice);
+    const score = Number(item?.score ?? item?.totalScore ?? 0);
+    const grade = String(item?.grade || 'B').toUpperCase();
+    const rawAction = String(item?.actionTag ?? item?.action_tag ?? '').toUpperCase();
+    const actionTag = rawAction === 'BUY' ? 'BUY' : 'WAIT_PULLBACK';
+    const trackLabel = String(
+      item?.trackLabel || item?.trackName || (item?.sub_track === 'TRACK_A_SQUEEZE' ? '蓄勢壓縮' : item?.sub_track === 'TRACK_B_BREAKOUT' ? '強勢初動' : item?.sub_track === 'MACD_SECOND_EXPAND' ? '零軸二次翻紅' : item?.sub_track ? '近3日金叉' : '')
+    );
+    return {
+      code,
+      name: String(item?.name || code),
+      strategyKey: stratKey,
+      strategyShort: stratShort,
+      grade,
+      score: Number.isFinite(score) ? score : 0,
+      actionTag,
+      triggerPrice: Number.isFinite(triggerPrice) && triggerPrice > 0 ? triggerPrice : null,
+      stopLoss: Number.isFinite(stopLoss) && stopLoss > 0 ? stopLoss : null,
+      maxGapUpPrice: Number.isFinite(maxGapUpPrice) && maxGapUpPrice > 0 ? maxGapUpPrice : null,
+      trackLabel,
+    };
+  }
+
+  async function collectSwingStrategyCandidates(strategySource = 'ALL', maxCount = RADAR_MAX_CODES) {
+    const src = ['ALL', 'momentum', 'strong', 'macdPlus', 'aiScreener'].includes(strategySource)
+      ? strategySource
+      : 'ALL';
+
+    let hubDate = '';
+    let reps = {};
+    try {
+      const hub = root.ShitouPostCloseHubV1?.loadHub
+        ? await root.ShitouPostCloseHubV1.loadHub()
+        : root.ShitouPostCloseHubV1?.getHubSync?.() || (await fetchJson('./data/market/postclose-hub.json', 8000)).data;
+      hubDate = String(hub?.tradeDateIso || hub?.tradeDate || '');
+      reps = hub?.reports || {};
+    } catch {
+      /* ignore */
+    }
+
+    // Also inspect local scan cache if fresher or populated
+    const cacheApi = root.ShitouScanResultCacheV1;
+    const getStrategyList = (key) => {
+      const cacheKeyMap = {
+        momentum: 'momentum_v21',
+        strong: 'strong_v21',
+        macdPlus: 'macdplus_v2',
+        aiScreener: 'aiscreener',
+      };
+      try {
+        const cached = cacheApi?.load?.(cacheKeyMap[key]);
+        const cachedTop = cached?.report?.top || cached?.top;
+        if (Array.isArray(cachedTop) && cachedTop.length) return cachedTop;
+      } catch {
+        /* ignore */
+      }
+      return Array.isArray(reps[key]?.top) ? reps[key].top : [];
+    };
+
+    const specs = [
+      { key: 'momentum', short: '🚀主升', label: '🚀 主升段' },
+      { key: 'strong', short: '🔥飆股', label: '🔥 強勢飆股' },
+      { key: 'macdPlus', short: '📊MACD+', label: '📊 MACD+' },
+      { key: 'aiScreener', short: '🤖AI', label: '🤖 AI篩選' },
+    ];
+
+    // Build full cross-strategy index (for manual-added stocks & resonance display)
+    const fullMap = new Map();
+    for (const sp of specs) {
+      const list = getStrategyList(sp.key);
+      for (const raw of list) {
+        const norm = normalizeSwingPlanEntry(raw, sp.key, sp.short);
+        if (!norm) continue;
+        const prev = fullMap.get(norm.code);
+        if (!prev) {
+          fullMap.set(norm.code, {
+            code: norm.code,
+            name: norm.name,
+            strategies: [sp.short],
+            strategyKeys: [sp.key],
+            grade: norm.grade,
+            score: norm.score,
+            actionTag: norm.actionTag,
+            triggerPrice: norm.triggerPrice,
+            stopLoss: norm.stopLoss,
+            maxGapUpPrice: norm.maxGapUpPrice,
+            trackLabel: norm.trackLabel,
+          });
+        } else {
+          if (!prev.strategies.includes(sp.short)) prev.strategies.push(sp.short);
+          if (!prev.strategyKeys.includes(sp.key)) prev.strategyKeys.push(sp.key);
+          if (norm.score > prev.score) {
+            prev.score = norm.score;
+            prev.grade = norm.grade;
+          }
+          if (norm.actionTag === 'BUY') prev.actionTag = 'BUY';
+          if (!prev.triggerPrice && norm.triggerPrice) prev.triggerPrice = norm.triggerPrice;
+          if (!prev.stopLoss && norm.stopLoss) prev.stopLoss = norm.stopLoss;
+          if (!prev.maxGapUpPrice && norm.maxGapUpPrice) prev.maxGapUpPrice = norm.maxGapUpPrice;
+        }
+      }
+    }
+
+    const allPlansIndex = {};
+    for (const [c, v] of fullMap.entries()) allPlansIndex[c] = v;
+
+    let selected = [];
+    if (src === 'ALL') {
+      selected = [...fullMap.values()].sort((a, b) => {
+        if (b.strategies.length !== a.strategies.length) return b.strategies.length - a.strategies.length;
+        if (a.actionTag !== b.actionTag) return a.actionTag === 'BUY' ? -1 : 1;
+        if (b.score !== a.score) return b.score - a.score;
+        return a.code.localeCompare(b.code);
+      });
+    } else {
+      const sp = specs.find((x) => x.key === src) || specs[0];
+      const list = getStrategyList(sp.key);
+      const seen = new Set();
+      for (const raw of list) {
+        const norm = normalizeSwingPlanEntry(raw, sp.key, sp.short);
+        if (!norm || seen.has(norm.code)) continue;
+        seen.add(norm.code);
+        const merged = fullMap.get(norm.code);
+        selected.push({
+          ...norm,
+          strategies: merged?.strategies || [sp.short],
+          strategyKeys: merged?.strategyKeys || [sp.key],
+        });
+      }
+    }
+
+    const picked = selected.slice(0, maxCount);
+    const codes = picked.map((x) => x.code);
+    const tags = {};
+    const plans = {};
+    for (const item of picked) {
+      tags[item.code] = item.strategies.slice(0, 2).join('＋') + (item.strategies.length > 2 ? `+${item.strategies.length - 2}` : '');
+      plans[item.code] = item;
+    }
+
+    const srcMeta = SWING_STRATEGY_SOURCES.find((x) => x.key === src) || SWING_STRATEGY_SOURCES[0];
+    if (!codes.length) {
+      return {
+        codes: RADAR_POPULAR_PRESET.slice(0, 6),
+        tags: {},
+        plans: {},
+        allPlansIndex,
+        note: `${srcMeta.label} 目前無入選標的，暫載預設權值股`,
+      };
+    }
+    return {
+      codes,
+      tags,
+      plans,
+      allPlansIndex,
+      note: hubDate
+        ? `已套用 ${hubDate} ${srcMeta.label}（${codes.length} 檔）`
+        : `已套用 ${srcMeta.label}（${codes.length} 檔）`,
+    };
   }
 
   async function collectDaytradeCandidates(maxCount = 8) {
@@ -1351,10 +1569,41 @@
     };
   }
 
-  async function ensureRadarInitialized() {
+  async function ensureRadarInitialized(mode = state.radar.mode) {
+    if (mode === 'SWING') {
+      const sw = state.radar.swing;
+      if (sw.initialized) return;
+      sw.initialized = true;
+      const saved = loadRadarWatchlistFromStorage('SWING');
+      const src = saved?.strategySource || sw.strategySource || 'ALL';
+      const imported = await collectSwingStrategyCandidates(src, RADAR_MAX_CODES);
+      sw.allPlansIndex = imported.allPlansIndex || {};
+      if (saved && saved.codes.length) {
+        sw.strategySource = src;
+        sw.codes = saved.codes;
+        sw.strategyPlans = {};
+        sw.sourceTags = {};
+        for (const c of saved.codes) {
+          const p = sw.allPlansIndex[c];
+          if (p) {
+            sw.strategyPlans[c] = p;
+            sw.sourceTags[c] = p.strategies.slice(0, 2).join('＋');
+          }
+        }
+        sw.sourceNote = `自訂波段清單（${saved.codes.length} 檔｜策略套用每日篩選）`;
+      } else {
+        sw.strategySource = src;
+        sw.codes = imported.codes;
+        sw.sourceTags = imported.tags;
+        sw.strategyPlans = imported.plans;
+        sw.sourceNote = imported.note;
+        saveRadarWatchlist('SWING');
+      }
+      return;
+    }
     if (state.radar.initialized) return;
     state.radar.initialized = true;
-    const saved = loadRadarWatchlistFromStorage();
+    const saved = loadRadarWatchlistFromStorage('DAYTRADE');
     if (saved && saved.length) {
       state.radar.codes = saved;
       state.radar.sourceNote = `自訂監控清單（${saved.length} 檔）`;
@@ -1363,7 +1612,7 @@
       state.radar.codes = imported.codes;
       state.radar.sourceTags = imported.tags;
       state.radar.sourceNote = imported.note;
-      saveRadarWatchlist();
+      saveRadarWatchlist('DAYTRADE');
     }
   }
 
@@ -1373,13 +1622,39 @@
     state.radar.sourceTags = { ...state.radar.sourceTags, ...imported.tags };
     state.radar.sourceNote = imported.note;
     state.radar.rows = [];
-    saveRadarWatchlist();
+    saveRadarWatchlist('DAYTRADE');
     renderRadarPanel();
     if (autoScan) await scanRadarWatchlist();
   }
 
-  async function evaluateSingleRadarStock(code, marketRegime, directionOverride) {
+  async function importSwingStrategyPicksToRadar(strategySource = state.radar.swing.strategySource || 'ALL', { autoScan = false } = {}) {
+    const sw = state.radar.swing;
+    sw.initialized = true;
+    sw.strategySource = strategySource;
+    const imported = await collectSwingStrategyCandidates(strategySource, RADAR_MAX_CODES);
+    sw.codes = imported.codes;
+    sw.sourceTags = imported.tags;
+    sw.strategyPlans = imported.plans;
+    sw.allPlansIndex = imported.allPlansIndex || {};
+    sw.sourceNote = imported.note;
+    sw.rows = [];
+    saveRadarWatchlist('SWING');
+    renderRadarPanel();
+    if (autoScan) await scanRadarWatchlist();
+  }
+
+  async function setRadarMode(nextMode) {
+    const target = nextMode === 'SWING' ? 'SWING' : 'DAYTRADE';
+    if (state.radar.mode === target) return;
+    stopRadarPoll();
+    state.radar.mode = target;
+    await ensureRadarInitialized(target);
+    renderRadarPanel();
+  }
+
+  async function evaluateSingleRadarStock(code, marketRegime, directionOverride, radarMode = 'DAYTRADE') {
     const Engine = root.ShitouRealtimeSignalV1;
+    const isSwing = radarMode === 'SWING';
     const rtData = await fetchTwseRealtime(code);
     const mis = rtData?.mis || {};
     const excludeDate = mis.date || '';
@@ -1414,6 +1689,81 @@
       nowTime: evalTimeStr,
     });
     const snap = built.snap;
+
+    const volRatio = basePre.vol_5d > 0 ? Number((snap.est_vol / basePre.vol_5d).toFixed(2)) : 0;
+    const outerRatio = Number.isFinite(Number(snap.outer_ratio)) ? Number(snap.outer_ratio) : 0.5;
+    const innerRatio = Number.isFinite(Number(snap.inner_ratio)) ? Number(snap.inner_ratio) : Math.max(0, 1 - outerRatio);
+    const price = Number(mis.price) || Number(snap.price) || 0;
+    const vwap = Number(snap.est_vwap) || 0;
+
+    if (isSwing) {
+      const sw = state.radar.swing;
+      const plan = sw.strategyPlans[code] || sw.allPlansIndex[code] || null;
+      const sig = Engine.evaluateSwingRadarSignal
+        ? Engine.evaluateSwingRadarSignal(snap, basePre, plan, marketRegime)
+        : new Engine.SwingStrategy(Engine.DEFAULT_DUAL_CONFIG.modes.SWING, marketRegime).evaluate(snap, basePre, null);
+      const replay =
+        typeof Engine.replayIntradaySignals === 'function'
+          ? Engine.replayIntradaySignals({
+              bars5m: rtData.bars5m || [],
+              mis,
+              premarket: basePre,
+              mode: 'SWING',
+              marketRegime,
+            })
+          : null;
+
+      const trigPx = Number(sig.trigger_price ?? plan?.triggerPrice ?? basePre.n_high) || 0;
+      const stopPx = Number(sig.stop_price ?? plan?.stopLoss ?? basePre.key_low) || 0;
+      const maxGapPx = Number(sig.max_gap_up_price ?? plan?.maxGapUpPrice) || 0;
+      const distToTriggerPct = trigPx > 0 && price > 0 ? Number((((price - trigPx) / trigPx) * 100).toFixed(2)) : null;
+
+      const posHints = [];
+      if (vwap > 0) posHints.push(price >= vwap ? '站VWAP' : '壓VWAP');
+      if (stopPx > 0 && price <= stopPx) posHints.push('破防守停損');
+      else if (maxGapPx > 0 && price > maxGapPx) posHints.push('逾+3.5%上限');
+      else if (trigPx > 0 && price >= trigPx) posHints.push('過策略觸發');
+      else if (trigPx > 0 && distToTriggerPct !== null && distToTriggerPct >= -2) posHints.push(`距觸發 ${distToTriggerPct}%`);
+      else if (basePre.ma5 > 0) posHints.push(price >= basePre.ma5 ? '守MA5' : '弱於MA5');
+
+      const stratList = Array.isArray(plan?.strategies) ? plan.strategies : [];
+      return {
+        radarMode: 'SWING',
+        code,
+        name: String(mis.name || plan?.name || code),
+        market: mis.market === 'TPEx' ? '上櫃' : '上市',
+        sourceTag: sw.sourceTags[code] || stratList.slice(0, 2).join('＋') || '自訂波段',
+        strategies: stratList,
+        strategyCount: stratList.length,
+        grade: plan?.grade || '',
+        score: plan?.score ?? null,
+        planActionTag: plan?.actionTag || '',
+        triggerPrice: trigPx || null,
+        stopLoss: stopPx || null,
+        maxGapUpPrice: maxGapPx || null,
+        distToTriggerPct,
+        price,
+        change: Number(mis.change),
+        pct: Number(mis.pct),
+        volRatio,
+        estVol: Number(snap.est_vol) || 0,
+        vol5d: Number(basePre.vol_5d) || 0,
+        outerRatio,
+        innerRatio,
+        spreadPct: Number(snap.spread_pct) || 0,
+        vwap,
+        posHint: posHints.join('・') || '—',
+        action: sig.action,
+        side: 'LONG',
+        priority: sig.priority || 'NORMAL',
+        reason: sig.reason,
+        backtestEntries: Number(replay?.summary?.entryCount) || 0,
+        backtestPnlPct: Number(replay?.summary?.totalPnlPct) || 0,
+        quoteTime: String(mis.time || ''),
+        error: null,
+      };
+    }
+
     const dtCfg = { ...Engine.DEFAULT_DUAL_CONFIG.modes.DAYTRADE, enable_time_stop: Boolean(state.enableTimeStop) };
     const dtStrat = new Engine.DaytradeStrategy(dtCfg, marketRegime);
     const sig = dtStrat.evaluate(snap, basePre, null, { directionOverride });
@@ -1431,11 +1781,6 @@
           })
         : null;
 
-    const volRatio = basePre.vol_5d > 0 ? Number((snap.est_vol / basePre.vol_5d).toFixed(2)) : 0;
-    const outerRatio = Number.isFinite(Number(snap.outer_ratio)) ? Number(snap.outer_ratio) : 0.5;
-    const innerRatio = Number.isFinite(Number(snap.inner_ratio)) ? Number(snap.inner_ratio) : Math.max(0, 1 - outerRatio);
-    const price = Number(mis.price) || Number(snap.price) || 0;
-    const vwap = Number(snap.est_vwap) || 0;
     const orbH = Number(snap.orb_high) || 0;
     const orbL = Number(snap.orb_low) || 0;
 
@@ -1446,6 +1791,7 @@
     else if (orbH > 0 && orbL > 0) posHints.push('ORB區間內');
 
     return {
+      radarMode: 'DAYTRADE',
       code,
       name: String(mis.name || code),
       market: mis.market === 'TPEx' ? '上櫃' : '上市',
@@ -1477,8 +1823,11 @@
 
   async function scanRadarWatchlist({ quiet = false } = {}) {
     if (state.radar.scanning) return;
-    await ensureRadarInitialized();
-    const codes = state.radar.codes.slice(0, RADAR_MAX_CODES);
+    const radarMode = state.radar.mode;
+    const isSwing = radarMode === 'SWING';
+    await ensureRadarInitialized(radarMode);
+    const bucket = isSwing ? state.radar.swing : state.radar;
+    const codes = bucket.codes.slice(0, RADAR_MAX_CODES);
     if (!codes.length) {
       renderRadarPanel();
       return;
@@ -1486,7 +1835,7 @@
 
     const Engine = root.ShitouRealtimeSignalV1;
     const marketRegime = getCurrentMarketRegime();
-    const dirOverride = state.radar.direction === 'AUTO' ? null : state.radar.direction;
+    const dirOverride = isSwing ? null : state.radar.direction === 'AUTO' ? null : state.radar.direction;
 
     state.radar.scanning = true;
     state.radar.progressDone = 0;
@@ -1502,42 +1851,70 @@
         const idx = cursor++;
         const code = codes[idx];
         try {
-          results[idx] = await evaluateSingleRadarStock(code, marketRegime, dirOverride);
+          results[idx] = await evaluateSingleRadarStock(code, marketRegime, dirOverride, radarMode);
         } catch (err) {
           results[idx] = {
+            radarMode,
             code,
             name: code,
             market: '',
-            sourceTag: state.radar.sourceTags[code] || '',
+            sourceTag: bucket.sourceTags[code] || '',
             error: String(err?.message || err || '抓取失敗'),
           };
         }
         state.radar.progressDone += 1;
-        state.radar.rows = Engine?.sortRadarRows ? Engine.sortRadarRows(results.filter(Boolean)) : results.filter(Boolean);
+        bucket.rows = Engine?.sortRadarRows ? Engine.sortRadarRows(results.filter(Boolean)) : results.filter(Boolean);
         renderRadarPanel();
       }
     };
 
     try {
       await Promise.all(Array.from({ length: concurrency }, () => worker()));
-      state.radar.lastScanAt = Date.now();
+      bucket.lastScanAt = Date.now();
       if (state.notify.enabled && isDesktopMode()) {
-        const triggered = state.radar.rows.filter(
-          (x) =>
-            !x.error &&
-            (x.action === 'BUY_DAYTRADE' ||
-              x.action === 'BUY_VWAP_PULLBACK' ||
-              x.action === 'SHORT_ORB_BREAK' ||
-              x.action === 'SHORT_VWAP_REJECT')
-        );
+        const triggered = bucket.rows.filter((x) => {
+          if (x.error) return false;
+          if (isSwing) {
+            return (
+              x.action === 'SWING_BUY_TRIGGER' ||
+              x.action === 'SWING_PULLBACK_ENTRY' ||
+              x.action === 'BUY_BREAKOUT' ||
+              x.action === 'BUY_PULLBACK' ||
+              x.action === 'SWING_STOP_BREAK'
+            );
+          }
+          return (
+            x.action === 'BUY_DAYTRADE' ||
+            x.action === 'BUY_VWAP_PULLBACK' ||
+            x.action === 'SHORT_ORB_BREAK' ||
+            x.action === 'SHORT_VWAP_REJECT'
+          );
+        });
         for (const row of triggered.slice(0, 3)) {
-          const isBuy = row.action === 'BUY_DAYTRADE' || row.action === 'BUY_VWAP_PULLBACK';
+          const isStop = row.action === 'SWING_STOP_BREAK';
+          const isBuy =
+            !isStop &&
+            (row.action === 'BUY_DAYTRADE' ||
+              row.action === 'BUY_VWAP_PULLBACK' ||
+              row.action === 'SWING_BUY_TRIGGER' ||
+              row.action === 'SWING_PULLBACK_ENTRY' ||
+              row.action === 'BUY_BREAKOUT' ||
+              row.action === 'BUY_PULLBACK');
+          const tagTitle = isSwing
+            ? isStop
+              ? '波段破停損警戒'
+              : row.action === 'SWING_PULLBACK_ENTRY' || row.action === 'BUY_PULLBACK'
+              ? '波段回測低接'
+              : '波段策略突破'
+            : isBuy
+            ? '當沖作多'
+            : '當沖放空';
           fireDesktopSignalAlert({
-            key: `${row.code}|RADAR|${row.action}|${String(row.quoteTime || '').slice(0, 5)}`,
-            title: `📡 雷達觸發：${row.code} ${row.name}（${isBuy ? '當沖作多' : '當沖放空'}）`,
+            key: `${row.code}|RADAR|${radarMode}|${row.action}|${String(row.quoteTime || '').slice(0, 5)}`,
+            title: `📡 ${isSwing ? '波段' : '當沖'}雷達觸發：${row.code} ${row.name}（${tagTitle}）`,
             body: `現價 ${fmtPrice(row.price)}｜U型量 ${row.volRatio.toFixed(2)}x｜${row.reason}`,
             tone: isBuy ? 'buy' : 'sell',
-            priority: 'NORMAL',
+            priority: isStop ? 'CRITICAL' : 'NORMAL',
             code: row.code,
           });
         }
@@ -1550,6 +1927,26 @@
 
   function renderRadarBadge(row) {
     if (row.error) return '<span class="rt-radar-badge is-err">❌ 失敗</span>';
+    if (row.radarMode === 'SWING') {
+      if (row.action === 'SWING_BUY_TRIGGER' || row.action === 'BUY_BREAKOUT') {
+        return '<span class="rt-radar-badge is-buy">🔴 波段突破買</span>';
+      }
+      if (row.action === 'SWING_PULLBACK_ENTRY' || row.action === 'BUY_PULLBACK') {
+        return '<span class="rt-radar-badge is-buy">🔴 回測低接買</span>';
+      }
+      if (row.action === 'SWING_STOP_BREAK') {
+        return '<span class="rt-radar-badge is-stop">🛑 破停損防守</span>';
+      }
+      if (row.action === 'SWING_NEAR_TRIGGER') {
+        return '<span class="rt-radar-badge is-near">👀 逼近觸發價</span>';
+      }
+      if (row.action === 'SWING_GAP_OVERHEAT') {
+        return '<span class="rt-radar-badge is-overheat">⚠️ 過熱不追高</span>';
+      }
+      if (row.volRatio >= 1.5) return '<span class="rt-radar-badge is-surge">🔥 爆量轉強</span>';
+      if (row.backtestEntries > 0) return '<span class="rt-radar-badge is-watch">🎯 今日曾觸發</span>';
+      return '<span class="rt-radar-badge is-wait">⏳ 等待位階</span>';
+    }
     if (row.action === 'BUY_DAYTRADE') return '<span class="rt-radar-badge is-buy">🔴 當沖買進</span>';
     if (row.action === 'BUY_VWAP_PULLBACK') return '<span class="rt-radar-badge is-buy">🔴 回測VWAP多</span>';
     if (row.action === 'SHORT_ORB_BREAK') return '<span class="rt-radar-badge is-sell">🟢 破ORB放空</span>';
@@ -1570,134 +1967,228 @@
     host.hidden = false;
 
     const r = state.radar;
+    const isSwing = isSwingRadarMode();
+    const bucket = isSwing ? r.swing : r;
     const regime = getCurrentMarketRegime();
-    const triggerCnt = r.rows.filter(
-      (x) =>
-        !x.error &&
-        (x.action === 'BUY_DAYTRADE' ||
-          x.action === 'BUY_VWAP_PULLBACK' ||
-          x.action === 'SHORT_ORB_BREAK' ||
-          x.action === 'SHORT_VWAP_REJECT')
-    ).length;
-    const surgeCnt = r.rows.filter((x) => !x.error && x.volRatio >= 1.8).length;
-    const btHitCnt = r.rows.filter((x) => !x.error && x.backtestEntries > 0).length;
-    const lastScanTxt = r.lastScanAt ? new Date(r.lastScanAt).toLocaleTimeString('zh-TW', { hour12: false }) : '尚未掃描';
 
-    const chipsHtml = r.codes.length
-      ? r.codes
+    const triggerCnt = bucket.rows.filter((x) => {
+      if (x.error) return false;
+      if (isSwing) {
+        return (
+          x.action === 'SWING_BUY_TRIGGER' ||
+          x.action === 'SWING_PULLBACK_ENTRY' ||
+          x.action === 'BUY_BREAKOUT' ||
+          x.action === 'BUY_PULLBACK'
+        );
+      }
+      return (
+        x.action === 'BUY_DAYTRADE' ||
+        x.action === 'BUY_VWAP_PULLBACK' ||
+        x.action === 'SHORT_ORB_BREAK' ||
+        x.action === 'SHORT_VWAP_REJECT'
+      );
+    }).length;
+    const surgeThreshold = isSwing ? 1.5 : 1.8;
+    const surgeCnt = bucket.rows.filter((x) => !x.error && x.volRatio >= surgeThreshold).length;
+    const nearOrStopCnt = isSwing
+      ? bucket.rows.filter((x) => !x.error && (x.action === 'SWING_NEAR_TRIGGER' || x.action === 'SWING_STOP_BREAK')).length
+      : 0;
+    const btHitCnt = bucket.rows.filter((x) => !x.error && x.backtestEntries > 0).length;
+    const lastScanTxt = bucket.lastScanAt ? new Date(bucket.lastScanAt).toLocaleTimeString('zh-TW', { hour12: false }) : '尚未掃描';
+
+    const chipsHtml = bucket.codes.length
+      ? bucket.codes
           .map((code) => {
-            const tag = r.sourceTags[code] ? `<em>${esc(r.sourceTags[code])}</em>` : '';
-            return `<span class="rt-radar-chip"><button type="button" class="rt-radar-chip-open" data-rt-radar-open="${esc(code)}" title="載入 ${esc(code)} 即時詳細卡片">${esc(code)}${tag}</button><button type="button" class="rt-radar-chip-del" data-rt-radar-del="${esc(code)}" aria-label="移除 ${esc(code)}">✕</button></span>`;
+            const plan = isSwing ? r.swing.strategyPlans[code] || r.swing.allPlansIndex[code] : null;
+            const tagTxt = bucket.sourceTags[code] || '';
+            const tag = tagTxt ? `<em>${esc(tagTxt)}</em>` : '';
+            const actPill =
+              isSwing && plan
+                ? `<span class="rt-radar-chip-act ${plan.actionTag === 'BUY' ? 'is-buy' : 'is-wait'}">${plan.actionTag === 'BUY' ? 'BUY' : '低接'}</span>`
+                : '';
+            return `<span class="rt-radar-chip"><button type="button" class="rt-radar-chip-open" data-rt-radar-open="${esc(code)}" title="載入 ${esc(code)} ${isSwing ? '波段' : '當沖'}即時詳細卡片">${esc(code)}${tag}${actPill}</button><button type="button" class="rt-radar-chip-del" data-rt-radar-del="${esc(code)}" aria-label="移除 ${esc(code)}">✕</button></span>`;
           })
           .join('')
-      : '<span class="rt-radar-empty-chips">尚未加入監控標的，可點擊「📥 匯入明日當沖」或輸入代號加入。</span>';
+      : `<span class="rt-radar-empty-chips">${isSwing ? '尚未加入波段監控標的，可點選下方篩選策略按鈕匯入或輸入代號加入。' : '尚未加入監控標的，可點擊「📥 匯入明日當沖」或輸入代號加入。'}</span>`;
 
-    const tableHtml = r.rows.length
-      ? `
-        <div class="rt-radar-table-wrap">
-          <table class="rt-radar-table">
-            <thead>
-              <tr>
-                <th>狀態／訊號</th>
-                <th>股票</th>
-                <th>現價／漲跌</th>
-                <th>U型預估量</th>
-                <th>外盤 / 內盤</th>
-                <th>VWAP / ORB 位階</th>
-                <th>當日訊號</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${r.rows
-                .map((row) => {
-                  if (row.error) {
+    const tableHtml = bucket.rows.length
+      ? isSwing
+        ? `
+          <div class="rt-radar-table-wrap">
+            <table class="rt-radar-table is-swing-radar">
+              <thead>
+                <tr>
+                  <th>波段訊號</th>
+                  <th>股票 / 篩選策略</th>
+                  <th>現價／漲跌</th>
+                  <th>策略觸發 / 停損</th>
+                  <th>U型量 / 外盤</th>
+                  <th>盤中位階</th>
+                  <th>當日波段</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${bucket.rows
+                  .map((row) => {
+                    if (row.error) {
+                      return `
+                        <tr class="is-err">
+                          <td>${renderRadarBadge(row)}</td>
+                          <td><strong>${esc(row.code)}</strong></td>
+                          <td colspan="5" class="rt-radar-reason">${esc(row.error)}</td>
+                          <td><button type="button" class="mini-btn rt-mini-btn" data-rt-radar-open="${esc(row.code)}">重試</button></td>
+                        </tr>
+                      `;
+                    }
+                    const pctCls = row.pct > 0 ? 'ux-up' : row.pct < 0 ? 'ux-down' : '';
+                    const pctTxt = Number.isFinite(row.pct) ? `${row.pct >= 0 ? '+' : ''}${row.pct.toFixed(2)}%` : '—';
+                    const isSurge = row.volRatio >= 1.5;
+                    const volTxt = row.volRatio > 0 ? `${row.volRatio.toFixed(2)}x` : '—';
+                    const outerTxt = `外 ${(row.outerRatio * 100).toFixed(0)}%`;
+                    const btCls = row.backtestPnlPct > 0 ? 'ux-up' : row.backtestPnlPct < 0 ? 'ux-down' : '';
+                    const btTxt =
+                      row.backtestEntries > 0
+                        ? `<strong>${row.backtestEntries}次</strong> <small class="${btCls}">(${row.backtestPnlPct > 0 ? '+' : ''}${row.backtestPnlPct.toFixed(2)}%)</small>`
+                        : '<span class="rt-radar-muted">0次</span>';
+                    const planPillHtml = row.planActionTag
+                      ? `<span class="strategy-action-pill rt-radar-plan-pill ${row.planActionTag === 'BUY' ? 'is-buy' : 'is-wait'}">${row.planActionTag === 'BUY' ? '直接進場 BUY' : '等回測低接'}</span>`
+                      : '';
+                    const gradeTxt = row.grade ? `${row.grade}級${row.score != null ? ` ${row.score}` : ''}` : '';
+                    const trigStr = row.triggerPrice ? fmtPrice(row.triggerPrice) : '—';
+                    const stopStr = row.stopLoss ? fmtPrice(row.stopLoss) : '—';
+                    const rowCls =
+                      row.action === 'SWING_BUY_TRIGGER' ||
+                      row.action === 'SWING_PULLBACK_ENTRY' ||
+                      row.action === 'BUY_BREAKOUT' ||
+                      row.action === 'BUY_PULLBACK'
+                        ? 'is-row-buy'
+                        : row.action === 'SWING_STOP_BREAK'
+                        ? 'is-row-sell'
+                        : isSurge || row.action === 'SWING_NEAR_TRIGGER'
+                        ? 'is-row-surge'
+                        : '';
                     return `
-                      <tr class="is-err">
+                      <tr class="${rowCls}" title="${esc(row.reason || '')}">
                         <td>${renderRadarBadge(row)}</td>
-                        <td><strong>${esc(row.code)}</strong></td>
-                        <td colspan="5" class="rt-radar-reason">${esc(row.error)}</td>
-                        <td><button type="button" class="mini-btn rt-mini-btn" data-rt-radar-open="${esc(row.code)}">重試</button></td>
+                        <td class="rt-radar-stock">
+                          <button type="button" class="rt-radar-stock-btn" data-rt-radar-open="${esc(row.code)}">
+                            <strong>${esc(row.code)} ${esc(row.name)} ${planPillHtml}</strong>
+                            <small>${esc(row.market)}${row.sourceTag ? ` · ${esc(row.sourceTag)}` : ''}${gradeTxt ? ` · ${esc(gradeTxt)}` : ''}</small>
+                          </button>
+                        </td>
+                        <td class="rt-radar-num"><strong>${fmtPrice(row.price)}</strong> <span class="${pctCls}">${esc(pctTxt)}</span></td>
+                        <td class="rt-radar-num">
+                          <div class="rt-radar-levels"><span>觸 ${esc(trigStr)}</span><small>損 ${esc(stopStr)}</small></div>
+                        </td>
+                        <td class="rt-radar-num ${isSurge ? 'is-vol-hot' : ''}">${isSurge ? '🔥 ' : ''}${esc(volTxt)} <small>${esc(outerTxt)}</small></td>
+                        <td class="rt-radar-pos">${esc(row.posHint)}</td>
+                        <td class="rt-radar-num">${btTxt}</td>
+                        <td><button type="button" class="mini-btn rt-mini-btn rt-radar-open-btn" data-rt-radar-open="${esc(row.code)}">📈 詳細</button></td>
                       </tr>
                     `;
-                  }
-                  const pctCls = row.pct > 0 ? 'ux-up' : row.pct < 0 ? 'ux-down' : '';
-                  const pctTxt = Number.isFinite(row.pct) ? `${row.pct >= 0 ? '+' : ''}${row.pct.toFixed(2)}%` : '—';
-                  const isSurge = row.volRatio >= 1.8;
-                  const volTxt = row.volRatio > 0 ? `${row.volRatio.toFixed(2)}x` : '—';
-                  const flowTxt = `${(row.outerRatio * 100).toFixed(0)}% / ${(row.innerRatio * 100).toFixed(0)}%`;
-                  const btCls = row.backtestPnlPct > 0 ? 'ux-up' : row.backtestPnlPct < 0 ? 'ux-down' : '';
-                  const btTxt =
-                    row.backtestEntries > 0
-                      ? `<strong>${row.backtestEntries}次</strong> <small class="${btCls}">(${row.backtestPnlPct > 0 ? '+' : ''}${row.backtestPnlPct.toFixed(2)}%)</small>`
-                      : '<span class="rt-radar-muted">0次</span>';
-                  const rowCls =
-                    row.action === 'BUY_DAYTRADE' || row.action === 'BUY_VWAP_PULLBACK'
-                      ? 'is-row-buy'
-                      : row.action === 'SHORT_ORB_BREAK' || row.action === 'SHORT_VWAP_REJECT'
-                      ? 'is-row-sell'
-                      : isSurge
-                      ? 'is-row-surge'
-                      : '';
-                  return `
-                    <tr class="${rowCls}">
-                      <td>${renderRadarBadge(row)}</td>
-                      <td class="rt-radar-stock">
-                        <button type="button" class="rt-radar-stock-btn" data-rt-radar-open="${esc(row.code)}">
-                          <strong>${esc(row.code)} ${esc(row.name)}</strong>
-                          <small>${esc(row.market)}${row.sourceTag ? ` · ${esc(row.sourceTag)}` : ''}</small>
-                        </button>
-                      </td>
-                      <td class="rt-radar-num"><strong>${fmtPrice(row.price)}</strong> <span class="${pctCls}">${esc(pctTxt)}</span></td>
-                      <td class="rt-radar-num ${isSurge ? 'is-vol-hot' : ''}">${isSurge ? '🔥 ' : ''}${esc(volTxt)}</td>
-                      <td class="rt-radar-num">${esc(flowTxt)}</td>
-                      <td class="rt-radar-pos">${esc(row.posHint)}</td>
-                      <td class="rt-radar-num">${btTxt}</td>
-                      <td><button type="button" class="mini-btn rt-mini-btn rt-radar-open-btn" data-rt-radar-open="${esc(row.code)}">⚡ 詳細</button></td>
-                    </tr>
-                  `;
-                })
-                .join('')}
-            </tbody>
-          </table>
-        </div>
-      `
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        `
+        : `
+          <div class="rt-radar-table-wrap">
+            <table class="rt-radar-table">
+              <thead>
+                <tr>
+                  <th>狀態／訊號</th>
+                  <th>股票</th>
+                  <th>現價／漲跌</th>
+                  <th>U型預估量</th>
+                  <th>外盤 / 內盤</th>
+                  <th>VWAP / ORB 位階</th>
+                  <th>當日訊號</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${bucket.rows
+                  .map((row) => {
+                    if (row.error) {
+                      return `
+                        <tr class="is-err">
+                          <td>${renderRadarBadge(row)}</td>
+                          <td><strong>${esc(row.code)}</strong></td>
+                          <td colspan="5" class="rt-radar-reason">${esc(row.error)}</td>
+                          <td><button type="button" class="mini-btn rt-mini-btn" data-rt-radar-open="${esc(row.code)}">重試</button></td>
+                        </tr>
+                      `;
+                    }
+                    const pctCls = row.pct > 0 ? 'ux-up' : row.pct < 0 ? 'ux-down' : '';
+                    const pctTxt = Number.isFinite(row.pct) ? `${row.pct >= 0 ? '+' : ''}${row.pct.toFixed(2)}%` : '—';
+                    const isSurge = row.volRatio >= 1.8;
+                    const volTxt = row.volRatio > 0 ? `${row.volRatio.toFixed(2)}x` : '—';
+                    const flowTxt = `${(row.outerRatio * 100).toFixed(0)}% / ${(row.innerRatio * 100).toFixed(0)}%`;
+                    const btCls = row.backtestPnlPct > 0 ? 'ux-up' : row.backtestPnlPct < 0 ? 'ux-down' : '';
+                    const btTxt =
+                      row.backtestEntries > 0
+                        ? `<strong>${row.backtestEntries}次</strong> <small class="${btCls}">(${row.backtestPnlPct > 0 ? '+' : ''}${row.backtestPnlPct.toFixed(2)}%)</small>`
+                        : '<span class="rt-radar-muted">0次</span>';
+                    const rowCls =
+                      row.action === 'BUY_DAYTRADE' || row.action === 'BUY_VWAP_PULLBACK'
+                        ? 'is-row-buy'
+                        : row.action === 'SHORT_ORB_BREAK' || row.action === 'SHORT_VWAP_REJECT'
+                        ? 'is-row-sell'
+                        : isSurge
+                        ? 'is-row-surge'
+                        : '';
+                    return `
+                      <tr class="${rowCls}">
+                        <td>${renderRadarBadge(row)}</td>
+                        <td class="rt-radar-stock">
+                          <button type="button" class="rt-radar-stock-btn" data-rt-radar-open="${esc(row.code)}">
+                            <strong>${esc(row.code)} ${esc(row.name)}</strong>
+                            <small>${esc(row.market)}${row.sourceTag ? ` · ${esc(row.sourceTag)}` : ''}</small>
+                          </button>
+                        </td>
+                        <td class="rt-radar-num"><strong>${fmtPrice(row.price)}</strong> <span class="${pctCls}">${esc(pctTxt)}</span></td>
+                        <td class="rt-radar-num ${isSurge ? 'is-vol-hot' : ''}">${isSurge ? '🔥 ' : ''}${esc(volTxt)}</td>
+                        <td class="rt-radar-num">${esc(flowTxt)}</td>
+                        <td class="rt-radar-pos">${esc(row.posHint)}</td>
+                        <td class="rt-radar-num">${btTxt}</td>
+                        <td><button type="button" class="mini-btn rt-mini-btn rt-radar-open-btn" data-rt-radar-open="${esc(row.code)}">⚡ 詳細</button></td>
+                      </tr>
+                    `;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        `
       : `
         <div class="rt-radar-placeholder">
-          <span>點選右上角 <strong>「📡 立即掃描全部」</strong>，即可同時掃描清單內 ${esc(r.codes.length)} 檔股票的即時五檔與 5 分 K，將觸發買進／放空或 U 型預估量 ≥ 1.8x 的標的自動排到最上方。</span>
+          <span>${
+            isSwing
+              ? `點選右上角 <strong>「📡 立即掃描全部」</strong>，將以每日篩選策略（🚀 主升段／🔥 強勢飆股／📊 MACD+／🤖 AI篩選）之觸發價、呼吸帶停損與 +3.5% 不追高紀律，即時監控清單內 ${esc(bucket.codes.length)} 檔標的，將達標突破、回測低接或跌破停損的標的自動排到最上方。`
+              : `點選右上角 <strong>「📡 立即掃描全部」</strong>，即可同時掃描清單內 ${esc(bucket.codes.length)} 檔股票的即時五檔與 5 分 K，將觸發買進／放空或 U 型預估量 ≥ 1.8x 的標的自動排到最上方。`
+          }</span>
         </div>
       `;
 
-    host.innerHTML = `
-      <div class="rt-radar-head">
-        <div class="rt-radar-title-wrap">
-          <div class="rt-radar-title-row">
-            <strong class="rt-radar-title">📡 盤中多檔當沖雷達</strong>
-            <span class="rt-tag">${esc(REGIME_LABELS[regime] || regime)}</span>
-            <span class="rt-radar-meta">監控 ${esc(r.codes.length)}/${RADAR_MAX_CODES} 檔｜更新 ${esc(lastScanTxt)}${r.scanning ? `｜掃描中 ${r.progressDone}/${r.progressTotal}…` : ''}</span>
-          </div>
-          <div class="rt-radar-stats">
-            <span>即時觸發 <strong class="${triggerCnt > 0 ? 'ux-up' : ''}">${esc(triggerCnt)}</strong></span>
-            <span>爆量 ≥1.8x <strong class="${surgeCnt > 0 ? 'rt-radar-hot-num' : ''}">${esc(surgeCnt)}</strong></span>
-            <span>今日曾觸發訊號 <strong>${esc(btHitCnt)}</strong></span>
-            ${r.sourceNote ? `<span class="rt-radar-note">${esc(r.sourceNote)}</span>` : ''}
+    const swingStratBarHtml = isSwing
+      ? `
+        <div class="rt-radar-strat-bar" role="group" aria-label="篩選策略來源">
+          <span class="rt-ctrl-label">篩選策略來源</span>
+          <div class="rt-radar-strat-pills">
+            ${SWING_STRATEGY_SOURCES.map(
+              (s) =>
+                `<button type="button" class="mini-btn rt-mini-btn ${r.swing.strategySource === s.key ? 'is-active' : ''}" data-rt-swing-src="${esc(s.key)}" ${r.scanning ? 'disabled' : ''}>${esc(s.label)}</button>`
+            ).join('')}
           </div>
         </div>
-        <div class="rt-radar-actions">
-          <button type="button" class="mini-btn rt-mini-btn is-active" id="rtRadarScanBtnV94" ${r.scanning ? 'disabled' : ''}>${r.scanning ? `⏳ 掃描中 (${r.progressDone}/${r.progressTotal})` : '📡 立即掃描全部'}</button>
-          <button type="button" class="mini-btn rt-mini-btn ${r.autoPoll ? 'is-active' : ''}" id="rtRadarAutoBtnV94">${r.autoPoll ? '⏸ 停止30秒雷達' : '⏱️ 每30秒自動雷達'}</button>
-          <button type="button" class="mini-btn rt-mini-btn rt-desktop-notify-only ${state.notify.enabled ? 'is-active' : ''}" id="rtRadarNotifyBtnV95" title="桌面板專屬：雷達偵測到買進／放空訊號時自動彈出桌面通知">${esc(getDesktopNotifyBtnLabel())}</button>
-          <button type="button" class="mini-btn rt-mini-btn" id="rtRadarImportBtnV94" ${r.scanning ? 'disabled' : ''}>📥 匯入明日當沖</button>
-          <button type="button" class="mini-btn rt-mini-btn" id="rtRadarPresetBtnV94" ${r.scanning ? 'disabled' : ''}>🔥 熱門權值</button>
-        </div>
-      </div>
+      `
+      : '';
 
-      <div class="rt-radar-toolbar">
-        <div class="rt-radar-add-group">
-          <input type="text" id="rtRadarAddInputV94" class="rt-radar-input" placeholder="輸入代號或中文名（可空白/逗號多檔，如 2330 2317 4919）" autocomplete="off">
-          <button type="button" class="mini-btn rt-mini-btn" id="rtRadarAddBtnV94">＋ 加入清單</button>
-          <button type="button" class="mini-btn rt-mini-btn" id="rtRadarClearBtnV94">清空</button>
-        </div>
+    const rightControlsHtml = isSwing
+      ? ''
+      : `
         <div class="rt-ctrl-group">
           <span class="rt-ctrl-label">雷達方向</span>
           <div class="rt-seg" role="group" aria-label="雷達方向篩選">
@@ -1706,11 +2197,72 @@
             <button type="button" class="${r.direction === 'SHORT' ? 'is-active' : ''}" data-rt-radar-dir="SHORT">僅看空</button>
           </div>
         </div>
+      `;
+
+    host.innerHTML = `
+      <div class="rt-radar-mode-row">
+        <div class="rt-radar-mode-tabs" role="tablist" aria-label="盤中多檔雷達模式切換">
+          <button type="button" role="tab" aria-selected="${!isSwing ? 'true' : 'false'}" class="rt-radar-mode-btn ${!isSwing ? 'is-active' : ''}" data-rt-radar-mode="DAYTRADE">⚡ 盤中多檔當沖雷達</button>
+          <button type="button" role="tab" aria-selected="${isSwing ? 'true' : 'false'}" class="rt-radar-mode-btn ${isSwing ? 'is-active' : ''}" data-rt-radar-mode="SWING">📈 盤中多檔波段雷達（篩選策略）</button>
+        </div>
+      </div>
+
+      <div class="rt-radar-head">
+        <div class="rt-radar-title-wrap">
+          <div class="rt-radar-title-row">
+            <strong class="rt-radar-title">${isSwing ? '📈 盤中多檔波段雷達' : '📡 盤中多檔當沖雷達'}</strong>
+            <span class="rt-tag">${esc(REGIME_LABELS[regime] || regime)}</span>
+            <span class="rt-radar-meta">監控 ${esc(bucket.codes.length)}/${RADAR_MAX_CODES} 檔｜更新 ${esc(lastScanTxt)}${r.scanning ? `｜掃描中 ${r.progressDone}/${r.progressTotal}…` : ''}</span>
+          </div>
+          <div class="rt-radar-stats">
+            <span>即時觸發 <strong class="${triggerCnt > 0 ? 'ux-up' : ''}">${esc(triggerCnt)}</strong></span>
+            <span>${isSwing ? '爆量 ≥1.5x' : '爆量 ≥1.8x'} <strong class="${surgeCnt > 0 ? 'rt-radar-hot-num' : ''}">${esc(surgeCnt)}</strong></span>
+            ${isSwing ? `<span>逼近／破防 <strong>${esc(nearOrStopCnt)}</strong></span>` : ''}
+            <span>今日曾觸發訊號 <strong>${esc(btHitCnt)}</strong></span>
+            ${bucket.sourceNote ? `<span class="rt-radar-note">${esc(bucket.sourceNote)}</span>` : ''}
+          </div>
+        </div>
+        <div class="rt-radar-actions">
+          <button type="button" class="mini-btn rt-mini-btn is-active" id="rtRadarScanBtnV94" ${r.scanning ? 'disabled' : ''}>${r.scanning ? `⏳ 掃描中 (${r.progressDone}/${r.progressTotal})` : '📡 立即掃描全部'}</button>
+          <button type="button" class="mini-btn rt-mini-btn ${r.autoPoll ? 'is-active' : ''}" id="rtRadarAutoBtnV94">${r.autoPoll ? '⏸ 停止30秒雷達' : '⏱️ 每30秒自動雷達'}</button>
+          <button type="button" class="mini-btn rt-mini-btn rt-desktop-notify-only ${state.notify.enabled ? 'is-active' : ''}" id="rtRadarNotifyBtnV95" title="桌面板專屬：雷達偵測到進場或停損訊號時自動彈出桌面通知">${esc(getDesktopNotifyBtnLabel())}</button>
+          ${
+            isSwing
+              ? `<button type="button" class="mini-btn rt-mini-btn" id="rtRadarImportSwingBtnV95" ${r.scanning ? 'disabled' : ''}>📥 匯入篩選策略</button>`
+              : `<button type="button" class="mini-btn rt-mini-btn" id="rtRadarImportBtnV94" ${r.scanning ? 'disabled' : ''}>📥 匯入明日當沖</button>`
+          }
+          <button type="button" class="mini-btn rt-mini-btn" id="rtRadarPresetBtnV94" ${r.scanning ? 'disabled' : ''}>🔥 熱門權值</button>
+        </div>
+      </div>
+
+      ${swingStratBarHtml}
+
+      <div class="rt-radar-toolbar">
+        <div class="rt-radar-add-group">
+          <input type="text" id="rtRadarAddInputV94" class="rt-radar-input" placeholder="輸入代號或中文名（可空白/逗號多檔，如 2548 2474 4919）" autocomplete="off">
+          <button type="button" class="mini-btn rt-mini-btn" id="rtRadarAddBtnV94">＋ 加入清單</button>
+          <button type="button" class="mini-btn rt-mini-btn" id="rtRadarClearBtnV94">清空</button>
+        </div>
+        ${rightControlsHtml}
       </div>
 
       <div class="rt-radar-chips">${chipsHtml}</div>
       ${tableHtml}
     `;
+
+    host.querySelectorAll('[data-rt-radar-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.getAttribute('data-rt-radar-mode');
+        setRadarMode(nextMode);
+      });
+    });
+
+    host.querySelectorAll('[data-rt-swing-src]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const src = btn.getAttribute('data-rt-swing-src') || 'ALL';
+        importSwingStrategyPicksToRadar(src, { autoScan: false });
+      });
+    });
 
     host.querySelector('#rtRadarScanBtnV94')?.addEventListener('click', () => scanRadarWatchlist());
     host.querySelector('#rtRadarNotifyBtnV95')?.addEventListener('click', toggleDesktopNotify);
@@ -1723,8 +2275,8 @@
         renderRadarPanel();
         scanRadarWatchlist();
         state.radar.pollTimer = setInterval(() => {
-          const ws = doc.body?.getAttribute('data-workspace-v831');
-          if (state.subtab !== 'realtime' || (ws && ws !== 'stock')) {
+          const curWs = doc.body?.getAttribute('data-workspace-v831');
+          if (state.subtab !== 'realtime' || (curWs && curWs !== 'stock')) {
             stopRadarPoll();
             return;
           }
@@ -1733,19 +2285,35 @@
       }
     });
     host.querySelector('#rtRadarImportBtnV94')?.addEventListener('click', () => importDaytradePicksToRadar({ autoScan: false }));
+    host.querySelector('#rtRadarImportSwingBtnV95')?.addEventListener('click', () =>
+      importSwingStrategyPicksToRadar(state.radar.swing.strategySource || 'ALL', { autoScan: false })
+    );
     host.querySelector('#rtRadarPresetBtnV94')?.addEventListener('click', () => {
-      state.radar.codes = RADAR_POPULAR_PRESET.slice(0, 8);
-      state.radar.sourceNote = '已套用熱門權值預設（8 檔）';
-      state.radar.rows = [];
-      saveRadarWatchlist();
+      const targetBucket = getActiveRadarBucket();
+      targetBucket.codes = RADAR_POPULAR_PRESET.slice(0, 8);
+      targetBucket.sourceNote = '已套用熱門權值預設（8 檔）';
+      targetBucket.rows = [];
+      if (isSwing) {
+        targetBucket.sourceTags = {};
+        targetBucket.strategyPlans = {};
+        for (const c of targetBucket.codes) {
+          const p = targetBucket.allPlansIndex[c];
+          if (p) {
+            targetBucket.strategyPlans[c] = p;
+            targetBucket.sourceTags[c] = p.strategies.slice(0, 2).join('＋');
+          }
+        }
+      }
+      saveRadarWatchlist(state.radar.mode);
       renderRadarPanel();
     });
     host.querySelector('#rtRadarClearBtnV94')?.addEventListener('click', () => {
       stopRadarPoll();
-      state.radar.codes = [];
-      state.radar.rows = [];
-      state.radar.sourceNote = '清單已清空';
-      saveRadarWatchlist();
+      const targetBucket = getActiveRadarBucket();
+      targetBucket.codes = [];
+      targetBucket.rows = [];
+      targetBucket.sourceNote = '清單已清空';
+      saveRadarWatchlist(state.radar.mode);
       renderRadarPanel();
     });
 
@@ -1754,20 +2322,30 @@
       const raw = String(inp?.value || '').trim();
       if (!raw) return;
       const tokens = raw.split(/[\s,，、;；/|]+/).filter(Boolean);
-      const next = [...state.radar.codes];
+      const targetBucket = getActiveRadarBucket();
+      const next = [...targetBucket.codes];
       let added = 0;
       for (const tok of tokens) {
         if (next.length >= RADAR_MAX_CODES) break;
         const resolved = await resolveStockCode(tok);
         if (resolved && !next.includes(resolved)) {
           next.push(resolved);
+          if (isSwing) {
+            const p = targetBucket.allPlansIndex[resolved];
+            if (p) {
+              targetBucket.strategyPlans[resolved] = p;
+              targetBucket.sourceTags[resolved] = p.strategies.slice(0, 2).join('＋');
+            }
+          }
           added += 1;
         }
       }
       if (added > 0) {
-        state.radar.codes = next;
-        state.radar.sourceNote = `自訂監控清單（${next.length} 檔）`;
-        saveRadarWatchlist();
+        targetBucket.codes = next;
+        targetBucket.sourceNote = isSwing
+          ? `自訂波段清單（${next.length} 檔｜策略套用每日篩選）`
+          : `自訂監控清單（${next.length} 檔）`;
+        saveRadarWatchlist(state.radar.mode);
       }
       if (inp) inp.value = '';
       renderRadarPanel();
@@ -1794,9 +2372,10 @@
     host.querySelectorAll('[data-rt-radar-del]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const delCode = btn.getAttribute('data-rt-radar-del');
-        state.radar.codes = state.radar.codes.filter((c) => c !== delCode);
-        state.radar.rows = state.radar.rows.filter((x) => x.code !== delCode);
-        saveRadarWatchlist();
+        const targetBucket = getActiveRadarBucket();
+        targetBucket.codes = targetBucket.codes.filter((c) => c !== delCode);
+        targetBucket.rows = targetBucket.rows.filter((x) => x.code !== delCode);
+        saveRadarWatchlist(state.radar.mode);
         renderRadarPanel();
       });
     });
@@ -1805,6 +2384,7 @@
       btn.addEventListener('click', () => {
         const openCode = btn.getAttribute('data-rt-radar-open');
         if (!openCode) return;
+        state.activeStrategy = isSwing ? 'SWING' : 'DAYTRADE';
         const inp = $('stockInput');
         if (inp) inp.value = openCode;
         runStockRealtimeSignalV1({ silentCode: openCode }).then(() => {
@@ -2016,8 +2596,11 @@
     closeHelp: closeRealtimeHelpModal,
     toggleDesktopNotify,
     fireDesktopSignalAlert,
+    setRadarMode,
     scanRadar: scanRadarWatchlist,
     importDaytradePicks: importDaytradePicksToRadar,
+    importSwingStrategyPicks: importSwingStrategyPicksToRadar,
+    collectSwingStrategyCandidates,
     stopRadarPoll,
     stopAutoPoll,
     getState: () => state,

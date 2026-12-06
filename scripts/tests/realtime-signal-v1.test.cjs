@@ -226,7 +226,7 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
   assert.ok(uiJs.includes('id="rtTimeStopToggleV94"'), 'optional 45m breakeven time-stop toggle required');
   assert.ok(uiJs.includes("host.id = 'stockRealtimeRadarV94'") && uiJs.includes('id="rtRadarScanBtnV94"'), 'multi-stock intraday radar UI required');
   assert.ok(uiJs.includes('id="rtNotifyBtnV95"') && uiJs.includes('rt-desktop-notify-only'), 'desktop-only notification controls required');
-  assert.ok(html.includes('孫悟空STOCK V9.5'), 'index.html must carry V9.5 release label');
+  assert.ok(html.includes('孫悟空STOCK V9.6'), 'index.html must carry V9.6 release label');
 
   const mod = await import(pathToFileURL(path.join(root, 'market-worker.mjs')).href);
   const badCode = await mod.default.fetch(
@@ -520,4 +520,150 @@ test('ORB boundary excludes 09:15 bar, rolling CLV flow reacts to reversals, and
   );
   assert.equal(l2.action, 'BUY_VWAP_PULLBACK');
   assert.equal(Engine.mapActionToDecision3(l2.action, l2.extra).key, 'BUY');
+});
+
+test('evaluateSwingRadarSignal evaluates screening strategy trigger, pullback, overheat cap, near-trigger, and stop break', () => {
+  const planBuy = {
+    code: '2474',
+    actionTag: 'BUY',
+    triggerPrice: 199.4,
+    stopLoss: 189.82,
+    maxGapUpPrice: 205.97,
+    strategies: ['🚀主升'],
+  };
+  const planWait = {
+    code: '2548',
+    actionTag: 'WAIT_PULLBACK',
+    triggerPrice: 97.35,
+    stopLoss: 94.74,
+    maxGapUpPrice: 101.53,
+    strategies: ['🚀主升'],
+  };
+  const preBuy = { ...BASE_PRE, symbol: '2474', n_high: 204.0, key_low: 188.0, vol_5d: 2000, ma5: 196.0 };
+  const preWait = { ...BASE_PRE, symbol: '2548', n_high: 100.0, key_low: 93.0, vol_5d: 2000, ma5: 96.5 };
+
+  // 1. Direct BUY screening strategy trigger hit with VWAP + vol + outer ratio confirmation
+  const trig = Engine.evaluateSwingRadarSignal(
+    makeSnap({
+      symbol: '2474',
+      ts: '10:05',
+      price: 201.0,
+      prev_close: 199.0,
+      est_vwap: 199.8,
+      est_vol: 2800, // 1.4x
+      outer_ratio: 0.62,
+      bar5m_is_red: true,
+    }),
+    preBuy,
+    planBuy,
+    'YELLOW'
+  );
+  assert.equal(trig.action, 'SWING_BUY_TRIGGER');
+  assert.equal(trig.trigger_price, 199.4);
+  assert.equal(trig.stop_price, 189.82);
+
+  // 2. WAIT_PULLBACK screening strategy pulls back to trigger zone & bounces above VWAP
+  const pb = Engine.evaluateSwingRadarSignal(
+    makeSnap({
+      symbol: '2548',
+      ts: '10:30',
+      price: 97.8,
+      prev_close: 98.1,
+      est_vwap: 97.5,
+      est_vol: 2200,
+      outer_ratio: 0.60,
+      bar5m_is_red: true,
+    }),
+    preWait,
+    planWait,
+    'YELLOW'
+  );
+  assert.equal(pb.action, 'SWING_PULLBACK_ENTRY');
+
+  // 3. Gap up above +3.5% cap -> SWING_GAP_OVERHEAT (no chasing)
+  const overheat = Engine.evaluateSwingRadarSignal(
+    makeSnap({
+      symbol: '2548',
+      ts: '09:30',
+      price: 103.5,
+      prev_close: 98.1,
+      est_vwap: 102.0,
+      est_vol: 4000,
+      outer_ratio: 0.70,
+      bar5m_is_red: true,
+    }),
+    preWait,
+    planWait,
+    'YELLOW'
+  );
+  assert.equal(overheat.action, 'SWING_GAP_OVERHEAT');
+
+  // 4. Within 2% below trigger -> SWING_NEAR_TRIGGER
+  const near = Engine.evaluateSwingRadarSignal(
+    makeSnap({
+      symbol: '2474',
+      ts: '10:15',
+      price: 197.0,
+      prev_close: 199.0,
+      est_vwap: 198.2,
+      est_vol: 1800,
+      outer_ratio: 0.50,
+      bar5m_is_red: false,
+    }),
+    preBuy,
+    planBuy,
+    'YELLOW'
+  );
+  assert.equal(near.action, 'SWING_NEAR_TRIGGER');
+
+  // 5. Breaks screening strategy stop loss -> SWING_STOP_BREAK (CRITICAL)
+  const stopHit = Engine.evaluateSwingRadarSignal(
+    makeSnap({
+      symbol: '2548',
+      ts: '11:00',
+      price: 94.5,
+      prev_close: 98.1,
+      est_vwap: 96.0,
+      est_vol: 2500,
+      outer_ratio: 0.35,
+      bar5m_is_red: false,
+    }),
+    preWait,
+    planWait,
+    'YELLOW'
+  );
+  assert.equal(stopHit.action, 'SWING_STOP_BREAK');
+  assert.equal(stopHit.priority, 'CRITICAL');
+
+  // 6. RED regime blocks new swing entries (WAIT) while keeping stop alerts active
+  const redWait = Engine.evaluateSwingRadarSignal(
+    makeSnap({ symbol: '2474', ts: '10:05', price: 201.0, prev_close: 199.0, est_vwap: 199.8, est_vol: 2800, outer_ratio: 0.62 }),
+    preBuy,
+    planBuy,
+    'RED'
+  );
+  assert.equal(redWait.action, 'WAIT');
+
+  // 7. sortRadarRows ranks SWING triggers > SWING_STOP_BREAK > SWING_NEAR_TRIGGER > WAIT > error
+  const sorted = Engine.sortRadarRows([
+    { radarMode: 'SWING', code: '1101', action: 'WAIT', volRatio: 0.8, outerRatio: 0.5, strategyCount: 1 },
+    { radarMode: 'SWING', code: '2474', action: 'SWING_NEAR_TRIGGER', volRatio: 1.1, outerRatio: 0.55, strategyCount: 1 },
+    { radarMode: 'SWING', code: '2548', action: 'SWING_STOP_BREAK', volRatio: 1.3, outerRatio: 0.35, strategyCount: 1 },
+    { radarMode: 'SWING', code: '4919', action: 'SWING_BUY_TRIGGER', volRatio: 1.6, outerRatio: 0.64, strategyCount: 2 },
+    { radarMode: 'SWING', code: '9999', error: 'timeout' },
+  ]);
+  assert.deepEqual(
+    sorted.map((r) => r.code),
+    ['4919', '2548', '2474', '1101', '9999']
+  );
+
+  // 8. UI wiring & plain-language walker exemption check
+  const rootDir = path.resolve(__dirname, '../..');
+  const uiSrc = fs.readFileSync(path.join(rootDir, 'realtime-signal-ui-v1.js'), 'utf8');
+  assert.match(uiSrc, /data-rt-radar-mode="SWING"/);
+  assert.match(uiSrc, /data-rt-swing-src=/);
+  assert.match(uiSrc, /盤中多檔波段雷達/);
+  const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const radarSkipMatches = html.match(/#stockPanelHeadingV93,\.strategy-action-pill,\.strategy-action-text,#stockRealtimeRadarV94/g) || [];
+  assert.equal(radarSkipMatches.length, 3);
 });

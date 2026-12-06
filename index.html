@@ -8,7 +8,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
-<title>孫悟空STOCK V9.5</title>
+<title>孫悟空STOCK V9.6</title>
 <script src="./scan-exclusions-rsi-v5328.js?v=V8.7.2"></script>
 <script src="./stock-query-runtime-v826.js?v=V8.7.2"></script>
 <script src="./report-watermark-v84.js?v=V8.7.2"></script>
@@ -1198,7 +1198,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
         <span class="ui-brand-name">孫悟空</span>
         <span class="ui-brand-accent">STOCK</span>
         <span class="header-right-tools">
-          <span class="ui-release-short">V9.5</span>
+          <span class="ui-release-short">V9.6</span>
         </span>
       </h1>
       <p class="header-origin-subtitle">從🪨石頭少爺Agent蹦出來的</p>
@@ -2220,7 +2220,7 @@ body.dark-mode .market-shortcut #marketAnalyzeButton.market-quick-analyze:hover{
   </div>
 </div>
 
-<footer class="footer"><strong>孫悟空STOCK V9.5</strong><br>1. 本頁使用最近完成交易日的盤後資料，不是即時更新。<br>2. 技術分析僅供研究與決策參考，不構成投資建議。<br>3. 所有分數都是條件評估，不是勝率或上漲機率。</footer>
+<footer class="footer"><strong>孫悟空STOCK V9.6</strong><br>1. 本頁使用最近完成交易日的盤後資料，不是即時更新。<br>2. 技術分析僅供研究與決策參考，不構成投資建議。<br>3. 所有分數都是條件評估，不是勝率或上漲機率。</footer>
 
 <script>
 // V40｜三週期盤後適配度＋Decision Layer整合版。Worker分數為主，前端舊公式保留fallback；不使用盤中假資料。
@@ -29890,7 +29890,7 @@ const buildDayTradeTextReportV1_V40_BASE=buildDayTradeTextReportV1;
 buildDayTradeTextReportV1=function(scan){return finalizeReportTextV40(buildDayTradeTextReportV1_V40_BASE(scan));};
 
 function upgradeTextNodeV40(node){
-  if(node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93,#postCloseFetchBtnV93,#postCloseToastV93,#stockRealtimeBtnV93,#stockRealtimeCardV93,#stockModeTabsV93,#stockPanelHeadingV93,.strategy-action-pill,.strategy-action-text"))return;
+  if(node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93,#postCloseFetchBtnV93,#postCloseToastV93,#stockRealtimeBtnV93,#stockRealtimeCardV93,#stockModeTabsV93,#stockPanelHeadingV93,.strategy-action-pill,.strategy-action-text,#stockRealtimeRadarV94"))return;
   if(!node||node.nodeType!==Node.TEXT_NODE||!node.parentElement)return;
   if(node.parentElement.closest("script,style,.current-price-v40,.version-pill,footer strong"))return;
   const source=plainLanguageV40(node.nodeValue||"");
@@ -33673,7 +33673,7 @@ function v53248HumanizeNode(root){
   while(walker.nextNode())nodes.push(walker.currentNode);
   for(const node of nodes){
     const p=node.parentElement;
-    if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest(".version-pill,footer strong,#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93,#postCloseFetchBtnV93,#postCloseToastV93,#stockRealtimeBtnV93,#stockRealtimeCardV93,#stockModeTabsV93,#stockPanelHeadingV93,.strategy-action-pill,.strategy-action-text"))continue;
+    if(!p||["SCRIPT","STYLE","TEXTAREA"].includes(p.tagName)||p.closest(".version-pill,footer strong,#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93,#postCloseFetchBtnV93,#postCloseToastV93,#stockRealtimeBtnV93,#stockRealtimeCardV93,#stockModeTabsV93,#stockPanelHeadingV93,.strategy-action-pill,.strategy-action-text,#stockRealtimeRadarV94"))continue;
     const next=v53248PlainText(node.nodeValue);
     if(next!==node.nodeValue)node.nodeValue=next;
   }
@@ -34372,7 +34372,7 @@ function v532410PolishNode(root){
   if(!root||typeof document==="undefined")return;
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let n;
   while((n=walker.nextNode()))nodes.push(n);
-  for(const node of nodes){const p=node.parentElement?.tagName;if(p==="SCRIPT"||p==="STYLE"||node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93,#postCloseFetchBtnV93,#postCloseToastV93,#stockRealtimeBtnV93,#stockRealtimeCardV93,#stockModeTabsV93,#stockPanelHeadingV93,.strategy-action-pill,.strategy-action-text"))continue;const x=v532410PlainText(node.nodeValue);if(x!==node.nodeValue)node.nodeValue=x;}
+  for(const node of nodes){const p=node.parentElement?.tagName;if(p==="SCRIPT"||p==="STYLE"||node.parentElement?.closest("#releaseDetails,.research-inline,.up-nav,.header,#macdPlusShortcut,#macdPlusResult,#chipsSectorShortcut,#etfHoldingsShortcut,#stockKlineCardV92,#stockChipsCardV90,#stockMarketIndustryBadgeV91,#mobileBottomDockV90,#mobileChipsSheetV90,#mobileStrategySheetV90,#newbieGuideModalV91,#viewportModeToggleV90,#dayTradePlaybookV92,.scan-cache-notice,#sentimentRiskShortcut,#aiScreenerShortcut,#aiScreenerResult,#mobileMarketSheetV90,.pchub-cross-strip,#stockSharedResonanceV93,#postCloseFetchBtnV93,#postCloseToastV93,#stockRealtimeBtnV93,#stockRealtimeCardV93,#stockModeTabsV93,#stockPanelHeadingV93,.strategy-action-pill,.strategy-action-text,#stockRealtimeRadarV94"))continue;const x=v532410PlainText(node.nodeValue);if(x!==node.nodeValue)node.nodeValue=x;}
 }
 function v532410PolishDayTradeUi(){
   ["dayTradeResult","shitoAssistantV47","industryEtfContextV47"].forEach(id=>v532410PolishNode(document.getElementById(id)));
@@ -35350,17 +35350,17 @@ document.querySelectorAll(".version-pill,footer strong").forEach(el=>{if(/石頭
 <script src="./research-integration-v1.js?v=V8.8-CLEAN2"></script>
 <script src="./research-v83/stock-simple-report.js?v=V8.8-CLEAN6"></script>
 <script src="./stock-audit-alert-v82.js?v=V8.7.2"></script>
-<script src="./release-compact-v1.js?v=9.5.0"></script>
+<script src="./release-compact-v1.js?v=9.6.0"></script>
 <link rel="stylesheet" href="./research-v83/market-simple-report.css?v=V8.8-NATIVE1">
 <link rel="stylesheet" href="./ui-polish-v85.css?v=V8.7.2">
-<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.5.4">
+<link rel="stylesheet" href="./ux-enhance-v1.css?v=9.6.0">
 <script src="./viewport-mode-v90.js?v=9.3"></script>
 <script src="./ui-polish-v85.js?v=9.2LX12" defer></script>
 <script src="./strategy-enhance-v1.js?v=V8.8-UX1" defer></script>
 <script src="./ux-enhance-v1.js?v=9.4.2" defer></script>
 <script src="./postclose-shared-hub-v1.js?v=9.4.2"></script>
-<script src="./realtime-signal-engine-v1.js?v=9.5.3"></script>
-<script src="./realtime-signal-ui-v1.js?v=9.5.3"></script>
+<script src="./realtime-signal-engine-v1.js?v=9.6.0"></script>
+<script src="./realtime-signal-ui-v1.js?v=9.6.0"></script>
 <script src="./main-uptrend-v21-engine.js?v=9.5.4"></script>
 <script src="./main-uptrend-v21-ui.js?v=9.5.4"></script>
 <script src="./strong-momentum-v21-engine.js?v=9.5.4"></script>

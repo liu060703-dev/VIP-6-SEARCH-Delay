@@ -1939,34 +1939,290 @@
   }
 
   /**
-   * 盤中多檔當沖雷達優先排序分數：
-   * - Tier 3 (3000+): 即時觸發買進或放空（BUY_DAYTRADE / SHORT_ORB_BREAK / SHORT_VWAP_REJECT）
-   * - Tier 2 (2000+): U型預估量 >= 1.8x（爆量）或當日 5分K 回測已出現進場訊號
-   * - Tier 1 (1000+): U型預估量 >= 1.2x 或外／內盤力道 >= 60%
-   * - Tier 0 (0+):    其餘等待標的，依量能倍數由高至低排列；錯誤列排最底 (-1)
+   * 盤中多檔波段雷達：結合「每日篩選策略（主升段／強勢飆股／MACD+／AI篩選）」之觸發價、呼吸帶停損、跳空上限與操作標籤，
+   * 以及盤中即時 SwingStrategy（N字頸線、VWAP、U型預估量、外盤比）產出波段雷達訊號。
+   */
+  function evaluateSwingRadarSignal(snap, pre, strategyPlan = null, marketRegime = 'YELLOW') {
+    const regime = String(marketRegime || 'YELLOW').toUpperCase();
+    const p = snap?.price;
+    if (p === null || p === undefined || !Number.isFinite(Number(p)) || Number(p) <= 0) {
+      return {
+        mode: 'SWING',
+        symbol: snap?.symbol || '',
+        action: 'DATA_STALE',
+        reason: '連續無效報價',
+        price: 0,
+        trigger_price: null,
+        stop_price: null,
+        max_gap_up_price: null,
+        priority: 'NORMAL',
+        extra: { side: 'LONG' },
+      };
+    }
+
+    const price = Number(p);
+    const prevClose = Math.max(Number(snap.prev_close) || price, 1e-6);
+    const openPx = Number(snap.open) > 0 ? Number(snap.open) : price;
+    const vwap = Number(snap.est_vwap) > 0 ? Number(snap.est_vwap) : 0;
+    const vol5d = Number(pre?.vol_5d ?? pre?.VOL_5D ?? 0) || 0;
+    const volRatio = vol5d > 0 ? round2((Number(snap.est_vol) || 0) / vol5d) : 0;
+    const outerRatio = Number.isFinite(Number(snap.outer_ratio)) ? Number(snap.outer_ratio) : 0.5;
+    const chgPct = (price - prevClose) / prevClose;
+
+    const planTrigger = Number(strategyPlan?.triggerPrice);
+    const planStop = Number(strategyPlan?.stopLoss);
+    const planMaxGap = Number(strategyPlan?.maxGapUpPrice);
+    const planActionTag = String(strategyPlan?.actionTag || '').toUpperCase();
+
+    const nHigh = Number(pre?.n_high ?? pre?.N_HIGH ?? 0) || 0;
+    const keyLow = Number(pre?.key_low ?? pre?.KEY_LOW ?? 0) || 0;
+    const ma5 = Number(pre?.ma5 ?? pre?.MA5 ?? 0) || 0;
+    const atr = Number(pre?.atr14 ?? pre?.ATR14 ?? 0) || 0;
+
+    const triggerPrice = Number.isFinite(planTrigger) && planTrigger > 0 ? round2(planTrigger) : nHigh > 0 ? round2(nHigh) : null;
+    const degeneratePlanStop =
+      Number.isFinite(planStop) && triggerPrice && planStop >= triggerPrice * 0.995;
+    const fallbackStop =
+      keyLow > 0 && (!triggerPrice || keyLow < triggerPrice * 0.995)
+        ? round2(keyLow)
+        : triggerPrice
+        ? round2(triggerPrice - Math.max(atr * 1.2, triggerPrice * 0.03))
+        : keyLow > 0
+        ? round2(keyLow)
+        : null;
+    const stopLoss =
+      Number.isFinite(planStop) && planStop > 0 && !degeneratePlanStop ? round2(planStop) : fallbackStop;
+    const maxGapUpPrice =
+      Number.isFinite(planMaxGap) && planMaxGap > 0 ? round2(planMaxGap) : round2(prevClose * 1.035);
+
+    const swStrat = new SwingStrategy(DEFAULT_DUAL_CONFIG.modes.SWING, regime);
+    const baseSig = swStrat.evaluate(snap, pre, null);
+
+    const baseExtra = {
+      side: 'LONG',
+      planActionTag: planActionTag || 'WAIT_PULLBACK',
+      volRatio,
+      outerRatio,
+      baseSwingAction: baseSig.action,
+    };
+
+    // 1. 跌破篩選策略停損／結構低點：優先警示（CRITICAL）
+    if (stopLoss && price < stopLoss) {
+      return {
+        mode: 'SWING',
+        symbol: snap.symbol,
+        action: 'SWING_STOP_BREAK',
+        reason: `跌破篩選策略防守停損 ${stopLoss}，放棄進場／既有波段單留意停損`,
+        price,
+        trigger_price: triggerPrice,
+        stop_price: stopLoss,
+        max_gap_up_price: maxGapUpPrice,
+        priority: 'CRITICAL',
+        extra: baseExtra,
+      };
+    }
+
+    // 2. 大盤紅燈防禦：不開啟波段新倉
+    if (regime === 'RED') {
+      return {
+        mode: 'SWING',
+        symbol: snap.symbol,
+        action: 'WAIT',
+        reason: '大盤紅燈防禦，暫停波段新倉（僅保留停損監控）',
+        price,
+        trigger_price: triggerPrice,
+        stop_price: stopLoss,
+        max_gap_up_price: maxGapUpPrice,
+        priority: 'NORMAL',
+        extra: baseExtra,
+      };
+    }
+
+    // 3. 價差過寬觀望
+    if (Number(snap.spread_pct) > swStrat.cfg.max_spread_pct) {
+      return {
+        mode: 'SWING',
+        symbol: snap.symbol,
+        action: 'WATCH',
+        reason: `五檔價差過寬(${(snap.spread_pct * 100).toFixed(2)}%)，防追價滑價`,
+        price,
+        trigger_price: triggerPrice,
+        stop_price: stopLoss,
+        max_gap_up_price: maxGapUpPrice,
+        priority: 'NORMAL',
+        extra: baseExtra,
+      };
+    }
+
+    // 4. 開盤跳空或盤中急噴逾 +3.5% 上限（篩選策略不追高紀律）
+    const overGapLimit = maxGapUpPrice > 0 && price > maxGapUpPrice;
+    if (overGapLimit && (chgPct >= 0.035 || planActionTag === 'WAIT_PULLBACK')) {
+      return {
+        mode: 'SWING',
+        symbol: snap.symbol,
+        action: 'SWING_GAP_OVERHEAT',
+        reason: `現價逾策略追價上限 ${maxGapUpPrice}（+${(chgPct * 100).toFixed(1)}%），嚴守不追高、等回測 VWAP/支撐`,
+        price,
+        trigger_price: triggerPrice,
+        stop_price: stopLoss,
+        max_gap_up_price: maxGapUpPrice,
+        priority: 'NORMAL',
+        extra: baseExtra,
+      };
+    }
+
+    // 5. 原生 SwingStrategy 盤中突破／回測訊號直接採納
+    if (baseSig.action === 'BUY_BREAKOUT') {
+      return {
+        ...baseSig,
+        trigger_price: triggerPrice,
+        stop_price: stopLoss ?? baseSig.stop_price,
+        max_gap_up_price: maxGapUpPrice,
+        extra: baseExtra,
+      };
+    }
+    if (baseSig.action === 'BUY_PULLBACK') {
+      return {
+        ...baseSig,
+        trigger_price: triggerPrice,
+        stop_price: stopLoss ?? baseSig.stop_price,
+        max_gap_up_price: maxGapUpPrice,
+        extra: baseExtra,
+      };
+    }
+
+    const aboveVwap = vwap > 0 ? price >= vwap : true;
+    const redMomentum = Boolean(snap.bar5m_is_red) || price >= openPx;
+
+    // 6. 篩選策略「直接進場 BUY」達標突破確認
+    if (
+      planActionTag !== 'WAIT_PULLBACK' &&
+      triggerPrice &&
+      price >= triggerPrice &&
+      price <= maxGapUpPrice &&
+      aboveVwap &&
+      volRatio >= 1.2 &&
+      outerRatio >= 0.56 &&
+      redMomentum
+    ) {
+      return {
+        mode: 'SWING',
+        symbol: snap.symbol,
+        action: 'SWING_BUY_TRIGGER',
+        reason: `站上篩選策略觸發價 ${triggerPrice}＋站穩VWAP＋量比 ${volRatio.toFixed(2)}x／外盤 ${(outerRatio * 100).toFixed(0)}%`,
+        price,
+        trigger_price: triggerPrice,
+        stop_price: stopLoss,
+        max_gap_up_price: maxGapUpPrice,
+        priority: 'NORMAL',
+        extra: baseExtra,
+      };
+    }
+
+    // 7. 篩選策略「等回測低接」回測支撐／觸發區守穩轉強
+    const refAnchor = triggerPrice || ma5 || vwap;
+    const nearAnchor =
+      refAnchor > 0 && price >= refAnchor * 0.985 && price <= refAnchor * 1.015;
+    const nearVwapSupport = vwap > 0 && price >= vwap * 0.995 && price <= vwap * 1.012 && Boolean(snap.touched_vwap_from_above || snap.touched_support);
+    if (
+      (nearAnchor || nearVwapSupport) &&
+      aboveVwap &&
+      outerRatio >= 0.56 &&
+      redMomentum &&
+      (!stopLoss || price > stopLoss * 1.005)
+    ) {
+      return {
+        mode: 'SWING',
+        symbol: snap.symbol,
+        action: 'SWING_PULLBACK_ENTRY',
+        reason: `回測策略低接區（觸發 ${triggerPrice ?? '—'}／VWAP ${vwap || '—'}）守穩收紅＋外盤 ${(outerRatio * 100).toFixed(0)}%`,
+        price,
+        trigger_price: triggerPrice,
+        stop_price: stopLoss,
+        max_gap_up_price: maxGapUpPrice,
+        priority: 'NORMAL',
+        extra: baseExtra,
+      };
+    }
+
+    // 8. 逼近策略觸發價（距觸發價 <= 2.0% 且守在防守之上）
+    if (triggerPrice && price < triggerPrice && (triggerPrice - price) / triggerPrice <= 0.02) {
+      const distPct = (((triggerPrice - price) / triggerPrice) * 100).toFixed(2);
+      return {
+        mode: 'SWING',
+        symbol: snap.symbol,
+        action: 'SWING_NEAR_TRIGGER',
+        reason: `距篩選策略觸發價 ${triggerPrice} 僅差 ${distPct}%，留意盤中出量轉強`,
+        price,
+        trigger_price: triggerPrice,
+        stop_price: stopLoss,
+        max_gap_up_price: maxGapUpPrice,
+        priority: 'NORMAL',
+        extra: baseExtra,
+      };
+    }
+
+    return {
+      mode: 'SWING',
+      symbol: snap.symbol,
+      action: 'WAIT',
+      reason: triggerPrice
+        ? `等待切入位階（策略觸發 ${triggerPrice}／防守 ${stopLoss ?? '—'}）`
+        : baseSig.reason || '等待波段策略觸發條件',
+      price,
+      trigger_price: triggerPrice,
+      stop_price: stopLoss,
+      max_gap_up_price: maxGapUpPrice,
+      priority: 'NORMAL',
+      extra: baseExtra,
+    };
+  }
+
+  /**
+   * 盤中多檔雷達（當沖 / 波段共用）優先排序分數：
+   * - Tier 3 (3000+): 即時觸發買進或放空（含當沖與波段篩選策略觸發）
+   * - Tier 2.4 (2400+): 波段跌破策略防守停損（SWING_STOP_BREAK，優先警示）
+   * - Tier 2 (2000+): 爆量（當沖 ≥1.8x／波段 ≥1.5x）或當日 5分K 回測已出現進場訊號
+   * - Tier 1 (1000+): 逼近策略觸發價（SWING_NEAR_TRIGGER）、量比 ≥1.2x 或外／內盤力道 ≥60%
+   * - Tier 0 (0+):    其餘等待或過熱不追高標的，依共振策略數與量能倍數排列；錯誤列排最底 (-1)
    */
   function scoreRadarRow(row) {
     if (!row || row.error) return -1;
     const act = String(row.action || 'WAIT').toUpperCase();
+    const isSwing = String(row.radarMode || '').toUpperCase() === 'SWING';
     const volRatio = Number.isFinite(Number(row.volRatio)) ? Number(row.volRatio) : 0;
     const outer = Number.isFinite(Number(row.outerRatio)) ? Number(row.outerRatio) : 0.5;
     const inner = Number.isFinite(Number(row.innerRatio)) ? Number(row.innerRatio) : 1 - outer;
     const domFlow = Math.max(outer, inner);
     const btEntries = Number(row.backtestEntries) || 0;
     const absPct = Math.abs(Number(row.pct) || 0);
+    const resCount = Number(row.strategyCount) || 0;
 
     const isTrigger =
-      act === 'BUY_DAYTRADE' || act === 'BUY_VWAP_PULLBACK' || act === 'SHORT_ORB_BREAK' || act === 'SHORT_VWAP_REJECT';
-    const isVolSurge = volRatio >= 1.8;
+      act === 'BUY_DAYTRADE' ||
+      act === 'BUY_VWAP_PULLBACK' ||
+      act === 'SHORT_ORB_BREAK' ||
+      act === 'SHORT_VWAP_REJECT' ||
+      act === 'BUY_BREAKOUT' ||
+      act === 'BUY_PULLBACK' ||
+      act === 'SWING_BUY_TRIGGER' ||
+      act === 'SWING_PULLBACK_ENTRY';
+    const isStopBreak = act === 'SWING_STOP_BREAK';
+    const isNearTrigger = act === 'SWING_NEAR_TRIGGER';
+    const surgeThreshold = isSwing ? 1.5 : 1.8;
+    const isVolSurge = volRatio >= surgeThreshold;
 
     let tier = 0;
     if (isTrigger) tier = 3;
+    else if (isStopBreak) tier = 2.4;
     else if (isVolSurge || btEntries > 0) tier = 2;
-    else if (volRatio >= 1.2 || domFlow >= 0.6) tier = 1;
+    else if (isNearTrigger || volRatio >= 1.2 || domFlow >= 0.6) tier = 1;
 
     return Math.round(
       tier * 1000 +
         (isVolSurge ? 180 : 0) +
+        (isNearTrigger ? 120 : 0) +
+        resCount * 45 +
         Math.min(volRatio, 10) * 40 +
         btEntries * 35 +
         domFlow * 50 +
@@ -1998,6 +2254,7 @@
     computePremarketCache,
     buildSnapshotFromMisAnd5m,
     replayIntradaySignals,
+    evaluateSwingRadarSignal,
     parseRadarCodes,
     scoreRadarRow,
     sortRadarRows,
