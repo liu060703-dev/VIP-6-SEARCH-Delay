@@ -309,8 +309,8 @@
     const opts = {
       body,
       tag,
-      icon: './apple-touch-icon.png?v=9.6.1',
-      badge: './favicon-32x32.png?v=9.6.1',
+      icon: './icon-192.png?v=9.6.3',
+      badge: './favicon-32x32.png?v=9.6.3',
       vibrate: [120, 60, 120],
       data: { code },
     };
@@ -324,7 +324,7 @@
       /* fallback to window Notification */
     }
     try {
-      const n = new root.Notification(title, { body, tag, icon: './apple-touch-icon.png?v=9.6.1' });
+      const n = new root.Notification(title, { body, tag, icon: './icon-192.png?v=9.6.3' });
       n.onclick = () => {
         try {
           root.focus?.();
