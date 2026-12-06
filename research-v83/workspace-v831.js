@@ -11,10 +11,21 @@ const filters=[
  {key:'daytrade',label:'② 明日當沖'},
  {key:'strong',label:'③ 強勢飆股'},
  {key:'macdplus',label:'④ 強化 MACD+'},
- {key:'aiscreener',label:'⑤ AI篩選'}
+ {key:'aiscreener',label:'⑤ AI篩選'},
+ {key:'swingperf',label:'⑥ 5日績效'}
 ];
-let currentTab='market',currentFilter='momentum',lastFocus=null,openMode=null,observedCode='';
+const SWING_FILTERS=['momentum','strong','macdplus','aiscreener'];
+let currentTab='market',currentFilter='momentum',lastSwingFilter='momentum',lastFocus=null,openMode=null,observedCode='';
 let tabs=[],filterButtons=[];
+function syncSwingSubtabs(){
+ const bar=$('swingStrategySubtabsV97');if(!bar)return;
+ const active=SWING_FILTERS.includes(currentFilter)?currentFilter:lastSwingFilter;
+ for(const b of bar.querySelectorAll('[data-swing-subtab]')){
+  const yes=b.dataset.swingSubtab===active;
+  b.classList.toggle('is-active',yes);
+  b.setAttribute('aria-selected',String(yes));
+ }
+}
 function setHidden(elm,flag){if(elm&&elm.hidden!==!!flag)elm.hidden=!!flag;}
 function completeStock(){
  const report=root.shitouGetLastReportV82?.();
@@ -161,7 +172,9 @@ function select(tab,filter){
  closeReport();
  currentTab=tab;
  if(filter&&filters.some(f=>f.key===filter))currentFilter=filter;
+ if(SWING_FILTERS.includes(currentFilter))lastSwingFilter=currentFilter;
  doc.body.dataset.workspaceV831=tab;doc.body.dataset.workspaceFilterV831=currentFilter;
+ syncSwingSubtabs();
  for(const b of tabs){const yes=b.dataset.target===tab;b.setAttribute('aria-selected',String(yes));b.tabIndex=yes?0:-1;}
  for(const b of filterButtons)b.setAttribute('aria-pressed',String(b.dataset.filter===currentFilter));
  setHidden($('workspaceFilterPicker'),tab!=='filters');
@@ -208,10 +221,20 @@ function build(){
  search?.addEventListener('click',onSearchStart,true);
  if(search)new MutationObserver(()=>renderSummary()).observe(search,{attributes:true,attributeFilter:['disabled']});
  input?.addEventListener('keydown',e=>{if(e.key==='Enter')onSearchStart();},true);
+ const swingBar=$('swingStrategySubtabsV97');
+ if(swingBar&&swingBar.dataset.boundV97!=='1'){
+  swingBar.dataset.boundV97='1';
+  swingBar.addEventListener('click',e=>{
+   const btn=e.target.closest('[data-swing-subtab]');
+   if(!btn)return;
+   const target=btn.dataset.swingSubtab;
+   if(target&&SWING_FILTERS.includes(target))select('filters',target);
+  });
+ }
  doc.body.classList.add('workspace-v831');
  select('market');
  renderSummary();
 }
 if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',build,{once:true});else build();
-root.ShitouWorkspaceV831=Object.freeze({select,openReport,closeReport,renderSummary,getState:()=>({tab:currentTab,filter:currentFilter,modal:openMode,stock:observedCode})});
+root.ShitouWorkspaceV831=Object.freeze({select,openReport,closeReport,renderSummary,getLastSwingFilter:()=>lastSwingFilter,getState:()=>({tab:currentTab,filter:currentFilter,lastSwingFilter,modal:openMode,stock:observedCode})});
 })(globalThis);

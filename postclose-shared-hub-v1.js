@@ -611,6 +611,16 @@
       );
     }
 
+    // 4b. 同步刷新「🏆 5日績效」分頁（自動匯入最新盤後行情推進 5 日追蹤並對齊當日波段選股）
+    if (typeof root.ShitouSwing5dPerfUI?.syncWithLiveData === 'function') {
+      tasks.push(
+        Promise.resolve()
+          .then(() => root.ShitouSwing5dPerfUI.syncWithLiveData({ force }))
+          .then(() => refreshed.push('swing5d_perf'))
+          .catch(() => {})
+      );
+    }
+
     // 5. 刷新「大盤分析」模組（若已顯示或正在大盤分頁，強制以最新 TAIEX 重繪）
     const st = root.ShitouWorkspaceV831?.getState?.();
     const marketResult = doc?.getElementById('marketResult');

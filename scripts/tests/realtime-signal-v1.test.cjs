@@ -232,7 +232,7 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
   const hub = JSON.parse(fs.readFileSync(path.join(root, 'data/market/postclose-hub.json'), 'utf8'));
   assert.ok(Array.isArray(hub.reports?.daytradeLong?.watchCandidates), 'daytradeLong.watchCandidates required');
   assert.ok(Array.isArray(hub.reports?.daytradeShort?.watchCandidates), 'daytradeShort.watchCandidates required');
-  assert.ok(html.includes('齊天大聖 QUANT Terminal V9.6'), 'index.html must carry 齊天大聖 QUANT Terminal V9.6 release label');
+  assert.ok(html.includes('齊天大聖 QUANT Terminal V9.7'), 'index.html must carry 齊天大聖 QUANT Terminal V9.7 release label');
   assert.ok(html.includes('manifest.webmanifest'), 'index.html must link PWA manifest for mobile notifications');
 
   const mod = await import(pathToFileURL(path.join(root, 'market-worker.mjs')).href);

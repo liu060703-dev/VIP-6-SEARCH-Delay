@@ -164,6 +164,11 @@
       if (!json || json.length > MAX_JSON_CHARS) return null;
       const info = { dataDate, savedAt: new Date().toISOString(), quality: options.quality ?? null, summary: options.summary || '' };
       await idbRequest('readwrite', (s) => s.put({ ...info, json }, strategy));
+      if (typeof root.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
+        try {
+          root.dispatchEvent(new root.CustomEvent('shitou:strategy-scan-updated', { detail: { strategy, dataDate, scan } }));
+        } catch (_) { /* ignore event dispatch errors */ }
+      }
       return info;
     } catch (_) {
       return null;

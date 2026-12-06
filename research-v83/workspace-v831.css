@@ -30,6 +30,7 @@ body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.aiscreen
 body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.chips-shortcut,
 body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.etf-shortcut,
 body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.sentiment-shortcut,
+body.workspace-v831[data-workspace-v831="stock"] #workspaceSearchPanel>.swingperf-shortcut,
 body.workspace-v831[data-workspace-v831="stock"] #marketResult,
 body.workspace-v831[data-workspace-v831="stock"] #momentumResult,
 body.workspace-v831[data-workspace-v831="stock"] #dayTradeResult,
@@ -59,9 +60,15 @@ body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.macdplu
 body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.aiscreener-shortcut,
 body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.chips-shortcut,
 body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.etf-shortcut,
-body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.sentiment-shortcut{display:none!important}
+body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.sentiment-shortcut,
+body.workspace-v831[data-workspace-v831="market"] #workspaceSearchPanel>.swingperf-shortcut{display:none!important}
 body.workspace-v831[data-workspace-v831="filters"] #workspaceSearchPanel>.market-shortcut{display:none!important}
 /* Show only the chosen strategy's scanner and result. */
+body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="swingperf"]) #workspaceSearchPanel>.swingperf-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="swingperf"] #workspaceSearchPanel>.momentum-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="swingperf"] #workspaceSearchPanel>.daytrade-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="swingperf"] #workspaceSearchPanel>.strong-stock-shortcut,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="swingperf"] #workspaceSearchPanel>.macdplus-shortcut,
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="aiscreener"]) #workspaceSearchPanel>.aiscreener-shortcut,
 body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="aiscreener"] #workspaceSearchPanel>.momentum-shortcut,
 body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="aiscreener"] #workspaceSearchPanel>.daytrade-shortcut,
@@ -99,6 +106,11 @@ body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v8
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="strong"]) #strongStockResult,
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="macdplus"]) #macdPlusResult,
 body.workspace-v831[data-workspace-v831="filters"]:not([data-workspace-filter-v831="aiscreener"]) #aiScreenerResult{display:none!important}
+#swingStrategySubtabsV97{display:none!important}
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="momentum"] #swingStrategySubtabsV97,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="strong"] #swingStrategySubtabsV97,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="macdplus"] #swingStrategySubtabsV97,
+body.workspace-v831[data-workspace-v831="filters"][data-workspace-filter-v831="aiscreener"] #swingStrategySubtabsV97{display:flex!important}
 /* Compact query summary: critical insufficiency/risk remains visible. */
 #workspaceStockSummary{margin:12px 0;padding:17px;border-radius:16px;border:1px solid #bcd6e5;background:var(--card,#fff);box-shadow:0 5px 16px rgba(17,64,105,.07)}
 #workspaceStockSummary[hidden]{display:none!important}

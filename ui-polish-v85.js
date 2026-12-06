@@ -10,11 +10,9 @@ try{
   {label:'🔎 個股分析',selector:'.search-row',tab:'stock',fallback:'upSearch'},
   {label:'💰 籌碼板塊',selector:'#chipsSectorShortcut',tab:'filters',filter:'chips'},
   {label:'🏦 ETF持股',selector:'#etfHoldingsShortcut',tab:'filters',filter:'etf'},
-  {label:'🚀 主升段',selector:'.momentum-shortcut',tab:'filters',filter:'momentum',fallback:'upMomentum'},
+  {label:'🎯 波段策略',selector:'#swingStrategySubtabsV97',tab:'filters',filter:'momentum',filters:['momentum','strong','macdplus','aiscreener'],fallback:'upSwingStrategies'},
   {label:'⚡ 當沖標的',selector:'.daytrade-shortcut',tab:'filters',filter:'daytrade',fallback:'upDaytrade'},
-  {label:'🔥 強勢飆股',selector:'#strongStockShortcut',tab:'filters',filter:'strong'},
-  {label:'📊 MACD+',selector:'#macdPlusShortcut',tab:'filters',filter:'macdplus'},
-  {label:'🤖 AI篩選',selector:'#aiScreenerShortcut',tab:'filters',filter:'aiscreener'}
+  {label:'🏆 5日績效',selector:'#swingPerfShortcut',tab:'filters',filter:'swingperf'}
  ];
  const noteStates=new WeakMap(),exportStates=new WeakMap(),versionNodes=new WeakSet(),observedRoots=new WeakSet();
  const exportSelector='.momentum-image-actions,.daytrade-image-actions,.strong-stock-image-actions';
@@ -37,7 +35,7 @@ try{
  function highlight(){
   // The existing workspace deliberately hides other sections. Respect its UI state.
   const state=globalThis.ShitouWorkspaceV831?.getState?.();
-  if(state){setActive(entries.find(e=>e.tab===state.tab&&(e.tab!=='filters'||e.filter===state.filter))||entries[0]);return;}
+  if(state){setActive(entries.find(e=>e.tab===state.tab&&(e.tab!=='filters'||(Array.isArray(e.filters)?e.filters.includes(state.filter):e.filter===state.filter)))||entries[0]);return;}
   if(scrollY<80){setActive(entries[0]);return;}
   let active=entries[0];for(const entry of entries){const node=targetFor(entry);if(node?.getClientRects().length&&node.getBoundingClientRect().top<=140)active=entry;}setActive(active);
  }
@@ -52,7 +50,8 @@ try{
    if(!entry.link){const a=doc.createElement('a');a.textContent=entry.label;a.href='#'+target.id;
     a.addEventListener('click',safe(event=>{event.preventDefault();
      // Reuse the existing presentation API; scanning/querying is never started here.
-     globalThis.ShitouWorkspaceV831?.select?.(entry.tab,entry.filter);
+     const nextFilter=Array.isArray(entry.filters)?(globalThis.ShitouWorkspaceV831?.getLastSwingFilter?.()||entry.filter):entry.filter;
+     globalThis.ShitouWorkspaceV831?.select?.(entry.tab,nextFilter);
      requestAnimationFrame(safe(()=>{const node=targetFor(entry);node?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});setActive(entry);}));
     }));entry.link=a;
    }else entry.link.href='#'+target.id;

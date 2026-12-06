@@ -143,7 +143,7 @@
     const filter = doc.body?.dataset?.workspaceFilterV831 || '';
     const isMarketGroup = tab === 'market' || (tab === 'filters' && filter === 'sentiment');
     const isChipsGroup = tab === 'filters' && ['chips', 'etf'].includes(filter);
-    const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'macdplus', 'aiscreener'].includes(filter);
+    const isStrategyGroup = tab === 'filters' && ['momentum', 'daytrade', 'strong', 'macdplus', 'aiscreener', 'swingperf'].includes(filter);
 
     dock.querySelectorAll('[data-mdock]').forEach((btn) => {
       const k = btn.dataset.mdock;
@@ -268,6 +268,7 @@
         <button type="button" data-msheet-filter="strong"><strong>🔥 強勢飆股</strong><small>強勢飆股 v2.1 三軌分流</small></button>
         <button type="button" data-msheet-filter="macdplus"><strong>📊 MACD+</strong><small>強化 MACD+黃金交叉</small></button>
         <button type="button" data-msheet-filter="aiscreener"><strong>🤖 AI篩選</strong><small>雙軌蓄勢＋強勢初動 v2</small></button>
+        <button type="button" data-msheet-filter="swingperf"><strong>🏆 5日績效</strong><small>波段四策略5日漲跌與命中率</small></button>
       </div>
     `;
     sheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeAllSheets);

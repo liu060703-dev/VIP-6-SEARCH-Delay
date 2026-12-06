@@ -27,7 +27,7 @@ let commandsSynced = false;
 const stockReportCache = new Map();
 
 const BOT_COMMANDS_V93 = [
-  { command: "start", description: "📋 開啟齊天大聖 QUANT Terminal V9.6 主選單" },
+  { command: "start", description: "📋 開啟齊天大聖 QUANT Terminal V9.7 主選單" },
   { command: "market", description: "📈 大盤分析（位階・法人・明日與20日推演）" },
   { command: "sentiment", description: "🌡️ 情緒波動（紅黃綠燈・HV20・建議倉位）" },
   { command: "chips", description: "💰 法人籌碼（現貨流向・四象限・板塊前5）" },
@@ -285,8 +285,8 @@ export function pickScreenCandidates(snapshot, mode = "momentum", limit = 5) {
 
 export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
   const text = [
-    "🐒 <b>齊天大聖 QUANT Terminal V9.6｜台股全功能查股與盤後推播機器人</b>",
-    "<i>與網頁版 V9.6 功能完全同步（從🪨石頭少爺Agent蹦出來的）</i>",
+    "🐒 <b>齊天大聖 QUANT Terminal V9.7｜台股全功能查股與盤後推播機器人</b>",
+    "<i>與網頁版 V9.7 功能完全同步（從🪨石頭少爺Agent蹦出來的）</i>",
     "",
     "直接傳送指令、點擊下方按鈕或輸入 4 碼代號／中文股名：",
     "• <code>/market</code>（<code>大盤</code>）— 大盤分析、三大法人與明日／20日 Kronos 推演",
@@ -299,7 +299,7 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
     "• <code>/strong</code>（<code>/飆股</code>）— 強勢飆股 v2.1（S_BUY／S_FLAG／S_WAIT）",
     "• <code>/macd</code>（<code>MACD+</code>）— MACD+ v2（近3日金叉／零軸二次翻紅）",
     "• <code>/ai</code>（<code>AI篩選</code>）— AI篩選 v2（雙軌蓄勢＋強勢初動 Top 8）",
-    "• <code>/daily</code>（<code>盤後日報</code>）— 完整 V9.6 盤後推播日報",
+    "• <code>/daily</code>（<code>盤後日報</code>）— 完整 V9.7 盤後推播日報",
     "• <code>/rt 2330</code>（<code>即時 2330</code>）— 證交所 MIS 即時五檔＋5分K 買進／賣出建議（持倉加輸入進場價，如 <code>/rt 2330 2300</code> 或 <code>/rt 2330 2300 dt</code>）",
     "• <code>/fetch</code>（<code>擷取盤後</code>）— 立即連線證交所／櫃買中心擷取最新盤後行情與三大法人",
     "• <code>2330</code> 或 <code>台積電</code> — 查詢個股盤後技術結構、三大法人與隔日計畫",
@@ -336,7 +336,7 @@ export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
       ],
       [
         { text: "🔔 訂閱每日推播", callback_data: "cmd:subscribe" },
-        { text: "🌐 開啟網頁版 V9.6", url: siteBase },
+        { text: "🌐 開啟網頁版 V9.7", url: siteBase },
       ],
     ],
   };
@@ -754,7 +754,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
   const date = strategies?.tradeDateIso || "最新交易日";
   if (strategies?.schema !== "shitou-telegram-strategies-v1") {
     return {
-      text: `⚠️ <b>每日盤後六大策略焦點（V9.6）</b>\n目前尚未取得已核對的正式策略掃描結果，請稍後再試或於網頁版執行掃描。`,
+      text: `⚠️ <b>每日盤後六大策略焦點（V9.7）</b>\n目前尚未取得已核對的正式策略掃描結果，請稍後再試或於網頁版執行掃描。`,
       reply_markup: { inline_keyboard: [[{ text: "🌐 開啟網頁版掃描", url: siteBase }]] },
     };
   }
@@ -770,8 +770,8 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
 
   const regimeStr = strategies.regime?.label ? `｜大盤 ${strategies.regime.label}` : "";
   const lines = [
-    `🎯 <b>齊天大聖 QUANT Terminal V9.6｜每日盤後六大策略總覽（${escapeHtml(date)}）</b>`,
-    `與網站 V9.6 引擎完全同步${escapeHtml(regimeStr)}`,
+    `🎯 <b>齊天大聖 QUANT Terminal V9.7｜每日盤後六大策略總覽（${escapeHtml(date)}）</b>`,
+    `與網站 V9.7 引擎完全同步${escapeHtml(regimeStr)}`,
   ];
   const seen = new Map();
 
@@ -813,7 +813,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
     });
   }
 
-  lines.push("", "<i>以上與齊天大聖 QUANT Terminal V9.6 網頁版正式掃描一致，僅供盤後研究參考，不構成買賣建議。</i>");
+  lines.push("", "<i>以上與齊天大聖 QUANT Terminal V9.7 網頁版正式掃描一致，僅供盤後研究參考，不構成買賣建議。</i>");
 
   const quickButtons = [...seen.values()].map((r) => ({
     text: `🔎 ${r.code} ${r.name}`,
@@ -829,7 +829,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
     { text: "🧺 ETF 持股", callback_data: "cmd:etf" },
   ]);
   keyboard.push([
-    { text: "🌐 開啟網頁版 V9.6", url: siteBase },
+    { text: "🌐 開啟網頁版 V9.7", url: siteBase },
     { text: "🔕 取消每日推播", callback_data: "cmd:unsubscribe" },
   ]);
 
@@ -1162,7 +1162,7 @@ export function formatScreenMessage(strategies, mode, siteBase = DEFAULT_SITE_BA
     { text: "🌡️ 情緒", callback_data: "cmd:sentiment" },
     { text: "📋 主選單", callback_data: "cmd:help" },
   ]);
-  rows.push([{ text: "🌐 開啟齊天大聖 QUANT Terminal V9.6 網頁版", url: siteBase }]);
+  rows.push([{ text: "🌐 開啟齊天大聖 QUANT Terminal V9.7 網頁版", url: siteBase }]);
 
   return { text: lines.join("\n"), reply_markup: { inline_keyboard: rows } };
 }
@@ -1230,7 +1230,7 @@ export function formatPostCloseFetchMessage(liveData, siteBase = DEFAULT_SITE_BA
         ],
         [
           { text: "🔄 再次擷取", callback_data: "cmd:fetch" },
-          { text: "🌐 開啟網頁版 V9.6", url: siteBase },
+          { text: "🌐 開啟網頁版 V9.7", url: siteBase },
         ],
       ],
     },
@@ -1652,8 +1652,8 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
     const res = await addSubscriber(chatId, env);
     return {
       text: res.already
-        ? "✅ 這個對話已經在<b>每日盤後自動推播</b>名單中！\n每個交易日盤後（大盤日K、明日與 20 日 Kronos 模型更新完成後）將自動發送大盤預測與六大策略總覽（V9.6）。"
-        : "🔔 <b>訂閱成功！</b>\n之後每個交易日盤後（約 15:15～18:00，待資料與模型同日核對完成），會自動推播：\n1. 大盤位階、三大法人籌碼＋明日與未來 20 交易日 Kronos 推演\n2. 齊天大聖 QUANT Terminal V9.6 六大策略（主升段 v2.1／當沖多空 V5／強勢飆股 v2.1／MACD+ v2／AI篩選 v2）",
+        ? "✅ 這個對話已經在<b>每日盤後自動推播</b>名單中！\n每個交易日盤後（大盤日K、明日與 20 日 Kronos 模型更新完成後）將自動發送大盤預測與六大策略總覽（V9.7）。"
+        : "🔔 <b>訂閱成功！</b>\n之後每個交易日盤後（約 15:15～18:00，待資料與模型同日核對完成），會自動推播：\n1. 大盤位階、三大法人籌碼＋明日與未來 20 交易日 Kronos 推演\n2. 齊天大聖 QUANT Terminal V9.7 六大策略（主升段 v2.1／當沖多空 V5／強勢飆股 v2.1／MACD+ v2／AI篩選 v2）",
       reply_markup: {
         inline_keyboard: [
           [
@@ -1960,7 +1960,7 @@ export default {
         JSON.stringify({
           ok: true,
           service: "vip-6-telegram-bot",
-          version: "V9.6",
+          version: "V9.7",
           webhookConfigured: Boolean(env.TELEGRAM_BOT_TOKEN),
           hasSiteAssetsBinding: Boolean(env.SITE_ASSETS),
           hasKvBinding: Boolean(env.TELEGRAM_BOT_KV),
@@ -1996,7 +1996,7 @@ export default {
         return new Response(
           JSON.stringify({
             ok: true,
-            version: "V9.6",
+            version: "V9.7",
             marketLen: m.text.length,
             sentimentLen: sent.text.length,
             chipsLen: ch.text.length,

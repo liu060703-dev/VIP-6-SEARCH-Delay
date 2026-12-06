@@ -24,6 +24,7 @@ const MainUptrendV21 = require('../main-uptrend-v21-engine.js');
 const StrongMomentumV21 = require('../strong-momentum-v21-engine.js');
 const DayTradeV2 = require('../daytrade-v2-engine.js');
 const AiScreenerV2 = require('../ai-screener-v2-engine.js');
+const { buildSwing5dPerformance } = require('./build-swing-5d-perf.cjs');
 
 const num = (v, fb = 0) => (Number.isFinite(Number(v)) ? Number(v) : fb);
 const round2 = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v) * 100) / 100 : null);
@@ -814,6 +815,20 @@ function buildPostCloseHub() {
 
   fs.writeFileSync(path.join(ROOT, 'data/market/telegram-strategies.json'), JSON.stringify(tgOutput, null, 2) + '\n');
 
+  // Write 3: data/market/swing-5d-perf.json (4 swing strategies 5-day return & hit rate tracker, excluding daytrade)
+  let swing5dSummary = null;
+  try {
+    const swingPerf = buildSwing5dPerformance({ hubData: hubOutput, writeFile: true });
+    swing5dSummary = {
+      asOfDate: swingPerf.asOfDate,
+      settledCount: swingPerf.overall?.settledCount || 0,
+      closeWinRate: swingPerf.overall?.closeWinRate ?? null,
+      peak5HitRate: swingPerf.overall?.peak5HitRate ?? null,
+    };
+  } catch (err) {
+    console.warn('[postclose-hub] swing-5d-perf build skipped:', err?.message || err);
+  }
+
   console.log(
     JSON.stringify(
       {
@@ -822,6 +837,7 @@ function buildPostCloseHub() {
         regime: hubOutput.regime.label,
         counts: hubOutput.counts,
         byStockCount: Object.keys(byStock).length,
+        swing5dPerf: swing5dSummary,
       },
       null,
       2
