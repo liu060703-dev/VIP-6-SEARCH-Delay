@@ -952,14 +952,30 @@
         ctx.fillStyle = accent;
         ctx.fill();
 
+        const isBuyAction = item.actionTag === 'BUY';
+        const actionLabel = isBuyAction ? '直接進場 BUY' : '等回測低接';
+        const headTxt = `#${idx + 1}  ${item.code} ${item.name}`;
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '800 38px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-        ctx.fillText(`#${idx + 1}  ${item.code} ${item.name}`, M + 36, y + 58);
+        ctx.fillText(headTxt, M + 36, y + 58);
+
+        // Color-coded action pill right next to stock name
+        const pillX = Math.min(W - M - 430, M + 36 + ctx.measureText(headTxt).width + 20);
+        ctx.font = '800 22px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+        const pillW = ctx.measureText(actionLabel).width + 32;
+        roundRect(pillX, y + 24, pillW, 42, 10);
+        ctx.fillStyle = isBuyAction ? 'rgba(235, 87, 107, 0.24)' : 'rgba(245, 158, 11, 0.22)';
+        ctx.fill();
+        ctx.strokeStyle = isBuyAction ? 'rgba(255, 117, 136, 0.72)' : 'rgba(251, 191, 36, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = isBuyAction ? '#FFD5DC' : '#FDE68A';
+        ctx.fillText(actionLabel, pillX + 16, y + 53);
 
         ctx.fillStyle = '#DCE0EA';
         ctx.font = '600 23px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
         ctx.fillText(
-          `${item.market === 'TPEx' ? '上櫃' : '上市'}${item.industry ? `・${item.industry}` : ''}｜${item.trackLabel}｜${item.actionTag === 'WAIT_PULLBACK' ? '等回測切入' : 'BUY 依觸發價'}`,
+          `${item.market === 'TPEx' ? '上櫃' : '上市'}${item.industry ? `・${item.industry}` : ''}｜${item.trackLabel}｜${actionLabel}`,
           M + 36,
           y + 98
         );

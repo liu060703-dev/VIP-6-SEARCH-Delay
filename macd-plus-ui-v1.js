@@ -118,8 +118,9 @@
         const pctCls = item.pct > 0 ? 'ux-up' : item.pct < 0 ? 'ux-down' : '';
         const pctText = `${item.pct >= 0 ? '+' : ''}${Number(item.pct).toFixed(2)}%`;
         const trackLabel = item.sub_track === 'MACD_SECOND_EXPAND' ? '零軸上二次翻紅' : '近3日金叉翻正';
-        const actionCls = item.action_tag === 'BUY' ? 'risk-low' : 'risk-mid';
-        const actionLabel = item.action_tag === 'BUY' ? 'BUY' : 'WAIT_PULLBACK';
+        const isBuyAction = item.action_tag === 'BUY';
+        const actionPillCls = isBuyAction ? 'is-buy' : 'is-wait';
+        const actionLabel = isBuyAction ? '直接進場 BUY' : '等回測低接';
         const capTag = item.paidInCapitalYi !== null && item.paidInCapitalYi !== undefined ? `股本 ${item.paidInCapitalYi} 億` : '股本缺值(人工確認)';
         const resText = item.resistance !== null && item.resistance !== undefined ? `${item.resistance}` : 'Blue-Sky 無壓';
         const bd = item.score_breakdown || {};
@@ -132,6 +133,7 @@
                 <span class="macdplus-rank">#${idx + 1}</span>
                 <span class="momentum-badge ${gradeCls}">${esc(item.grade)}級｜${item.totalScore} 分</span>
                 <strong class="momentum-name">${esc(item.code)} ${esc(item.name)}</strong>
+                <span class="strategy-action-pill ${actionPillCls}">${esc(actionLabel)}</span>
                 <span class="macdplus-tag">${item.market === 'TPEx' ? '上櫃' : '上市'}${item.industry ? `・${esc(item.industry)}` : ''}</span>
                 <span class="macdplus-tag macdplus-cap-tag">${esc(capTag)}</span>
                 <span class="macdplus-tag">${esc(trackLabel)}</span>
@@ -157,7 +159,7 @@
               <div class="momentum-metric">
                 <div class="k">建議部位（百萬基準）</div>
                 <div class="v">${item.suggested_lots} 張</div>
-                <div class="macdplus-sub">操作：<span class="${actionCls}">${esc(actionLabel)}</span>｜DIF ${item.macd.dif}</div>
+                <div class="macdplus-sub">操作：<span class="strategy-action-text ${actionPillCls}">${esc(actionLabel)}</span>｜DIF ${item.macd.dif}</div>
               </div>
             </div>
             <div class="macdplus-score-pills">
@@ -428,7 +430,7 @@
       r.top.forEach((x, idx) => {
         const trackStr = x.sub_track === 'MACD_SECOND_EXPAND' ? '零軸二次翻紅' : '近3日金叉';
         const capStr = x.paidInCapitalYi != null ? `${x.paidInCapitalYi}億` : '未取得';
-        const actionStr = x.action_tag === 'WAIT_PULLBACK' ? '等回測' : 'BUY';
+        const actionStr = x.action_tag === 'BUY' ? '直接進場 BUY' : '等回測低接';
         lines.push(
           `${idx + 1}. ${x.code} ${x.name}｜${x.grade}級 ${x.totalScore}分｜${trackStr}・${actionStr}｜收 ${x.close}（${x.pct >= 0 ? '+' : ''}${x.pct}%）｜觸發 ${x.trigger_price} / 停損 ${x.stop_loss}（RR ${x.rr_ratio}x）｜量 ${x.lots}張(${x.vol_med5_ratio ?? x.volRatio5}x)｜股本 ${capStr}`
         );

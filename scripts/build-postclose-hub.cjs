@@ -701,6 +701,12 @@ function buildPostCloseHub() {
         grade: item.evalResult.gradeChar,
         score: round2(item.evalResult.final_score),
         setup: item.evalResult.modelLabel || '',
+        actionTag:
+          item.evalResult.model === 'L2' ||
+          Number(item.pct) >= 5.5 ||
+          Number(item.evalResult.metricsV5?.bias20Atr ?? 0) >= 2.2
+            ? 'WAIT_PULLBACK'
+            : 'BUY',
         gateLabel: item.evalResult.tags.join('｜'),
         earlyWatchOnly: false,
         displayRank: idx + 1,
@@ -724,6 +730,10 @@ function buildPostCloseHub() {
         grade: item.evalResult.gradeChar,
         score: round2(item.evalResult.final_score),
         setup: item.evalResult.modelLabel || '',
+        actionTag:
+          item.evalResult.model === 'S1' || Number(item.pct) >= 4.0
+            ? 'WAIT_BOUNCE'
+            : 'SHORT',
         gateLabel: item.evalResult.tags.join('｜'),
         displayRank: idx + 1,
         close: item.close,

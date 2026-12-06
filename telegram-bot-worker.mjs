@@ -729,6 +729,27 @@ export function formatEtfMessage(etfDoc, siteBase = DEFAULT_SITE_BASE) {
   return { text: lines.join("\n"), reply_markup: { inline_keyboard: kb } };
 }
 
+function resolveStrategyActionLabel(item, mode) {
+  const raw = String(item?.actionTag || item?.action_tag || "").toUpperCase();
+  if (mode === "daytradeShort") {
+    if (raw === "WAIT_BOUNCE") return "等反彈放空";
+    if (raw === "SHORT") return "破低放空 SHORT";
+    const setup = String(item?.setup || "");
+    const pct = Number(item?.pct);
+    if (/S1/i.test(setup) || (Number.isFinite(pct) && pct >= 4.0)) return "等反彈放空";
+    return "破低放空 SHORT";
+  }
+  if (mode === "daytrade") {
+    if (raw === "WAIT_PULLBACK") return "等回測低接";
+    if (raw === "BUY") return "直接進場 BUY";
+    const setup = String(item?.setup || "");
+    const pct = Number(item?.pct);
+    if (/L2/i.test(setup) || (Number.isFinite(pct) && pct >= 5.5)) return "等回測低接";
+    return "直接進場 BUY";
+  }
+  return raw === "BUY" ? "直接進場 BUY" : "等回測低接";
+}
+
 export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE_BASE) {
   const date = strategies?.tradeDateIso || "最新交易日";
   if (strategies?.schema !== "shitou-telegram-strategies-v1") {
@@ -764,27 +785,28 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
       continue;
     }
     list.forEach((r, idx) => {
+      const actionBadge = `[${resolveStrategyActionLabel(r, sec.key)}]`;
       if (sec.key === "macdPlus") {
         const capStr = r.paidInCapitalYi != null ? `股本${r.paidInCapitalYi}億` : "股本缺值";
         const scoreVal = r.totalScore ?? r.score;
         const trackStr = r.sub_track === "MACD_SECOND_EXPAND" ? "二次翻紅" : "3日金叉";
         lines.push(
-          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${scoreVal}分｜${trackStr}｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜${capStr}`
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b> ${escapeHtml(actionBadge)}｜${escapeHtml(r.grade)}級 ${scoreVal}分｜${trackStr}｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜${capStr}`
         );
       } else if (sec.key === "aiScreener") {
         const trackStr = r.sub_track === "TRACK_A_SQUEEZE" ? "蓄勢A" : "初動B";
         lines.push(
-          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.score}分｜${trackStr}｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct_chg_pct ?? r.pct)}）｜觸 ${fmtNum(r.trigger_price)}／損 ${fmtNum(r.stop_loss)}`
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b> ${escapeHtml(actionBadge)}｜${escapeHtml(r.grade)}級 ${r.score}分｜${trackStr}｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct_chg_pct ?? r.pct)}）｜觸 ${fmtNum(r.trigger_price)}／損 ${fmtNum(r.stop_loss)}`
         );
       } else if (sec.key === "momentum") {
         const refText = Number.isFinite(r.trigger) ? `觸 ${fmtNum(r.trigger)}／損 ${fmtNum(r.stopLoss)}` : `B ${fmtNum(r.B)}／A ${fmtNum(r.A)}`;
         lines.push(
-          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.score}分｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜${refText}`
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b> ${escapeHtml(actionBadge)}｜${escapeHtml(r.grade)}級 ${r.score}分｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜${refText}`
         );
       } else {
         const tag = r.setup || r.phase || "";
         lines.push(
-          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.score}分｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜觸 ${fmtNum(r.trigger)}／防 ${fmtNum(r.support)}${tag ? `｜${escapeHtml(tag.split("｜")[0])}` : ""}`
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b> ${escapeHtml(actionBadge)}｜${escapeHtml(r.grade)}級 ${r.score}分｜收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜觸 ${fmtNum(r.trigger)}／防 ${fmtNum(r.support)}${tag ? `｜${escapeHtml(tag.split("｜")[0])}` : ""}`
         );
       }
       if (!seen.has(r.code) && seen.size < 6) seen.set(r.code, r);
@@ -1087,17 +1109,18 @@ export function formatScreenMessage(strategies, mode, siteBase = DEFAULT_SITE_BA
     lines.push("今日無符合嚴格量化條件之候選標的（不放寬條件或硬湊名額）。");
   } else {
     list.forEach((r, idx) => {
+      const actionLbl = resolveStrategyActionLabel(r, mode);
       if (mode === "momentum") {
         const refText = Number.isFinite(r.trigger)
           ? `觸發 ${fmtNum(r.trigger)}／停損 ${fmtNum(r.stopLoss)}（RR ${r.rrRatio ?? "—"}x）`
           : `B ${fmtNum(r.B)}／C ${fmtNum(r.C)}／A ${fmtNum(r.A)}`;
         lines.push(
-          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.score}分｜${escapeHtml(r.actionTag || "BUY")}`,
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b> [${escapeHtml(actionLbl)}]｜${escapeHtml(r.grade)}級 ${r.score}分`,
           `   收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜${refText}｜${escapeHtml(r.stage || "")}`
         );
       } else if (mode === "daytrade" || mode === "daytradeShort") {
         lines.push(
-          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.score}分｜${escapeHtml(r.setup || "核心盯盤")}`,
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b> [${escapeHtml(actionLbl)}]｜${escapeHtml(r.grade)}級 ${r.score}分｜${escapeHtml(r.setup || "核心盯盤")}`,
           `   收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜關鍵價 ${fmtNum(r.trigger)}／停損 ${fmtNum(r.support)}｜${escapeHtml(r.gateLabel || "")}`
         );
       } else if (mode === "macdPlus") {
@@ -1105,19 +1128,19 @@ export function formatScreenMessage(strategies, mode, siteBase = DEFAULT_SITE_BA
         const trackStr = r.sub_track === "MACD_SECOND_EXPAND" ? "零軸二次翻紅" : "近3日金叉";
         const volRatio = r.vol_med5_ratio ?? r.volRatio5 ?? "—";
         lines.push(
-          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.totalScore ?? r.score}分｜${trackStr}・${escapeHtml(r.action_tag || "BUY")}`,
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b> [${escapeHtml(actionLbl)}]｜${escapeHtml(r.grade)}級 ${r.totalScore ?? r.score}分｜${trackStr}`,
           `   收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜觸發 ${fmtNum(r.trigger_price)}／停損 ${fmtNum(r.stop_loss)}（RR ${r.rr_ratio ?? "—"}x）｜量 ${r.lots}張(${volRatio}x)｜${capStr}`
         );
       } else if (mode === "aiScreener") {
         const trackStr = r.sub_track === "TRACK_A_SQUEEZE" ? "清單A・蓄勢壓縮" : "清單B・強勢初動";
         lines.push(
-          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.score}分｜${trackStr}・${escapeHtml(r.action_tag || "BUY")}`,
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b> [${escapeHtml(actionLbl)}]｜${escapeHtml(r.grade)}級 ${r.score}分｜${trackStr}`,
           `   收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct_chg_pct ?? r.pct)}）｜觸發 ${fmtNum(r.trigger_price)}／停損 ${fmtNum(r.stop_loss)}（RR ${r.rr_ratio ?? "—"}x）｜量比 ${r.vol_med5_ratio ?? "—"}x`
         );
       } else {
         const tpStr = Number.isFinite(r.partialTakeProfit) ? `｜1.5R ${fmtNum(r.partialTakeProfit)}` : "";
         lines.push(
-          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b>｜${escapeHtml(r.grade)}級 ${r.score}分｜${escapeHtml(r.actionTag || "BUY")}（RR ${r.executionQuality ?? "—"}x）`,
+          `${idx + 1}. <b>${escapeHtml(r.code)} ${escapeHtml(r.name)}</b> [${escapeHtml(actionLbl)}]｜${escapeHtml(r.grade)}級 ${r.score}分（RR ${r.executionQuality ?? "—"}x）`,
           `   收 ${fmtNum(r.close)}（${fmtSignedPct(r.pct)}）｜觸發 ${fmtNum(r.trigger)}／停損 ${fmtNum(r.support)}${tpStr}｜${escapeHtml(r.phase || "")}`
         );
       }

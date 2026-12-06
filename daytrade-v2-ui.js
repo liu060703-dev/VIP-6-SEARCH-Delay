@@ -136,9 +136,37 @@
     return { ...regime, taiexClose, taiexMa20, taiexBelow20ma, advCount, decCount };
   }
 
+  function resolveDayTradeAction(item, dir) {
+    const isShort = dir === 'short';
+    const ev = item?.evalResult || {};
+    const pct = Number(item?.pct);
+    const bias20Atr = Number(ev.metricsV5?.bias20Atr);
+    const model = String(ev.model || '').toUpperCase();
+    if (isShort) {
+      const waitBounce =
+        ev.actionTag === 'WAIT_BOUNCE' ||
+        model === 'S1' ||
+        (Number.isFinite(pct) && pct >= 4.0);
+      if (waitBounce) {
+        return { tag: 'WAIT_BOUNCE', label: '等反彈放空', pillCls: 'is-wait', textCls: 'is-wait' };
+      }
+      return { tag: 'SHORT', label: '破低放空 SHORT', pillCls: 'is-short', textCls: 'is-short' };
+    }
+    const waitPullback =
+      ev.actionTag === 'WAIT_PULLBACK' ||
+      model === 'L2' ||
+      (Number.isFinite(pct) && pct >= 5.5) ||
+      (Number.isFinite(bias20Atr) && bias20Atr >= 2.2);
+    if (waitPullback) {
+      return { tag: 'WAIT_PULLBACK', label: '等回測低接', pillCls: 'is-wait', textCls: 'is-wait' };
+    }
+    return { tag: 'BUY', label: '直接進場 BUY', pillCls: 'is-buy', textCls: 'is-buy' };
+  }
+
   function buildCardHtml(item, idx, dir) {
     const isShort = dir === 'short';
     const ev = item.evalResult;
+    const action = resolveDayTradeAction(item, dir);
     const gradeChar = ev.gradeChar || 'B';
     const gradeCls = gradeChar === 'S' ? 's' : gradeChar === 'A' ? 'a' : 'b';
     const pct = Number(item.pct);
@@ -201,7 +229,7 @@
     const bonusHtml = bonus > 0 ? `<span>加分：<strong>+${bonus}</strong></span>` : '';
     const penaltyHtml = penalty < 0 ? `<span>扣分：<strong>${penalty}</strong></span>` : '';
     const summaryText = [
-      `${dirIcon(dir)} ${dirLabel(dir)} ${verTag}｜${ev.grade || ''}`,
+      `${dirIcon(dir)} ${dirLabel(dir)} ${verTag}｜${action.label}｜${ev.grade || ''}`,
       `${prevKeyLabel} ${fmtPrice(prevKeyVal)} / ${hvnLabel} ${hvnText}（空間 ${spaceText}）`,
       `${v4StopSub}`,
       ...tags,
@@ -214,6 +242,7 @@
             <span class="macdplus-rank">#${idx + 1}</span>
             <span class="momentum-badge ${gradeCls}">${esc(gradeChar)}級｜${Number(ev.final_score).toFixed(1)} 分</span>
             <strong class="momentum-name">${esc(item.code)} ${esc(item.name)}</strong>
+            <span class="strategy-action-pill ${action.pillCls}">${esc(action.label)}</span>
             <span class="macdplus-tag">${esc(item.market === 'TPEX' || item.market === 'TPEx' ? '上櫃' : '上市')}${item.industry ? `・${esc(item.industry)}` : ''}</span>
             <span class="macdplus-tag macdplus-cap-tag">${dirIcon(dir)} ${dirLabel(dir)} ${verTag}</span>
             ${tagPills}
@@ -224,7 +253,7 @@
           <div class="momentum-metric">
             <div class="k">最新收盤</div>
             <div class="v">${fmtPrice(item.close)} <small class="${pctCls}">${pctText}</small></div>
-            <div class="macdplus-sub">ATR(5) ${Number(item.atr5Pct || 0).toFixed(2)}%｜${esc(ev.grade)}</div>
+            <div class="macdplus-sub">ATR(5) ${Number(item.atr5Pct || 0).toFixed(2)}%｜操作：<span class="strategy-action-text ${action.textCls}">${esc(action.label)}</span></div>
           </div>
           <div class="momentum-metric">
             <div class="k">${prevKeyLabel} / ${hvnLabel}</div>
@@ -794,10 +823,36 @@
       ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
       ctx.fillText(`${ev.gradeChar}級`, 122, y + 48);
 
-      // 代號名稱
+      // 代號名稱 + 操作標籤膠囊
+      const action = resolveDayTradeAction(item, dir);
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 26px "Noto Sans TC", sans-serif';
-      ctx.fillText(`${item.code} ${item.name}`, 190, y + 48);
+      const titleTxt = `${item.code} ${item.name}`;
+      ctx.fillText(titleTxt, 190, y + 48);
+
+      const pillX = Math.min(810, 190 + ctx.measureText(titleTxt).width + 18);
+      ctx.font = 'bold 17px "Noto Sans TC", sans-serif';
+      const pillW = ctx.measureText(action.label).width + 24;
+      const isBuyPill = action.pillCls === 'is-buy';
+      const isShortPill = action.pillCls === 'is-short';
+      ctx.fillStyle = isBuyPill
+        ? 'rgba(235, 87, 107, 0.24)'
+        : isShortPill
+        ? 'rgba(16, 185, 129, 0.22)'
+        : 'rgba(245, 158, 11, 0.22)';
+      ctx.strokeStyle = isBuyPill
+        ? 'rgba(255, 117, 136, 0.72)'
+        : isShortPill
+        ? 'rgba(52, 211, 153, 0.72)'
+        : 'rgba(251, 191, 36, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(pillX, y + 25, pillW, 30, 8);
+      else ctx.rect(pillX, y + 25, pillW, 30);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isBuyPill ? '#ffd5dc' : isShortPill ? '#a7f3d0' : '#fde68a';
+      ctx.fillText(action.label, pillX + 12, y + 46);
 
       // 分數
       ctx.fillStyle = isShort ? '#34d399' : '#facc15';

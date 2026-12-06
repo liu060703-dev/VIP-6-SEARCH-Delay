@@ -107,12 +107,18 @@
     return '主升段';
   }
 
+  function resolveActionMeta(actionTag) {
+    if (actionTag === 'BUY') {
+      return { label: '直接進場 BUY', pillCls: 'is-buy', textCls: 'is-buy' };
+    }
+    return { label: '等回測低接', pillCls: 'is-wait', textCls: 'is-wait' };
+  }
+
   function renderCard(item, rankIdx) {
     const gradeCls = item.grade === 'S' ? 's' : item.grade === 'A' ? 'a' : 'b';
     const pctCls = item.pct > 0 ? 'ux-up' : item.pct < 0 ? 'ux-down' : '';
     const pctText = `${item.pct >= 0 ? '+' : ''}${Number(item.pct).toFixed(2)}%`;
-    const actionCls = item.actionTag === 'BUY' ? 'risk-low' : 'risk-mid';
-    const actionLabel = item.actionTag === 'BUY' ? 'BUY' : 'WAIT_PULLBACK';
+    const action = resolveActionMeta(item.actionTag);
     const b = item.breakdown || {};
     const m = item.metrics || {};
     const sz = item.sizing || {};
@@ -126,9 +132,9 @@
             <span class="macdplus-rank">#${rankIdx + 1}</span>
             <span class="momentum-badge ${gradeCls}">${esc(item.grade)}級｜${Number(item.score).toFixed(1)} 分</span>
             <strong class="momentum-name">${esc(item.code)} ${esc(item.name)}</strong>
+            <span class="strategy-action-pill ${action.pillCls}">${esc(action.label)}</span>
             <span class="macdplus-tag">${item.market === 'TPEx' ? '上櫃' : '上市'}${item.industry ? `・${esc(item.industry)}` : ''}</span>
             <span class="macdplus-tag macdplus-cap-tag">${esc(trackShortLabel(item.track))}</span>
-            <span class="macdplus-tag">${esc(actionLabel)}</span>
           </div>
           <button type="button" class="mini-btn macdplus-jump-btn" data-jump-code="${esc(item.code)}">🔎 查個股詳情</button>
         </div>
@@ -151,7 +157,7 @@
           <div class="momentum-metric">
             <div class="k">建議部位（百萬基準）</div>
             <div class="v">${esc(sz.lots)} 張</div>
-            <div class="macdplus-sub">操作：<span class="${actionCls}">${esc(actionLabel)}</span>｜${esc(instText)}</div>
+            <div class="macdplus-sub">操作：<span class="strategy-action-text ${action.textCls}">${esc(action.label)}</span>｜${esc(instText)}</div>
           </div>
         </div>
         <div class="macdplus-score-pills">
@@ -481,7 +487,7 @@
     } else {
       r.top.forEach((x, idx) => {
         const m = x.metrics;
-        const actionStr = x.actionTag === 'WAIT_PULLBACK' ? '等回測' : 'BUY';
+        const actionStr = resolveActionMeta(x.actionTag).label;
         lines.push(
           `${idx + 1}. ${x.code} ${x.name}｜${x.grade}級 ${x.score}分｜${trackShortLabel(x.track)}・${actionStr}｜收 ${x.close}（${x.pct >= 0 ? '+' : ''}${x.pct}%）｜觸發 ${m.triggerPrice} / 停損 ${m.stopLoss}（-${m.stopDistPct}%）｜RR ${m.rrRatio}x｜建議 ${x.sizing.lots} 張`
         );

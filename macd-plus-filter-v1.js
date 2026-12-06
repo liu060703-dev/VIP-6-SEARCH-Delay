@@ -661,10 +661,27 @@
         ctx.fillStyle = accent;
         ctx.fill();
 
-        // Rank & Stock Name (pure crisp white)
+        // Rank & Stock Name (pure crisp white) + Color-coded action pill
+        const isBuyAction = (item.action_tag || item.actionTag) === 'BUY';
+        const actionLabel = isBuyAction ? '直接進場 BUY' : '等回測低接';
+        const headTxt = `#${idx + 1}  ${item.code} ${item.name}`;
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '800 38px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-        ctx.fillText(`#${idx + 1}  ${item.code} ${item.name}`, M + 36, y + 58);
+        ctx.fillText(headTxt, M + 36, y + 58);
+
+        if (item.action_tag || item.actionTag || item.score_breakdown) {
+          const pillX = Math.min(W - M - 430, M + 36 + ctx.measureText(headTxt).width + 20);
+          ctx.font = '800 22px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+          const pillW = ctx.measureText(actionLabel).width + 32;
+          roundRect(pillX, y + 24, pillW, 42, 10);
+          ctx.fillStyle = isBuyAction ? 'rgba(235, 87, 107, 0.24)' : 'rgba(245, 158, 11, 0.22)';
+          ctx.fill();
+          ctx.strokeStyle = isBuyAction ? 'rgba(255, 117, 136, 0.72)' : 'rgba(251, 191, 36, 0.72)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = isBuyAction ? '#FFD5DC' : '#FDE68A';
+          ctx.fillText(actionLabel, pillX + 16, y + 53);
+        }
 
         // Industry + Market tag
         const capLabel = item.paidInCapitalYi != null ? `${item.paidInCapitalYi} 億` : '未取得';
@@ -706,7 +723,7 @@
         ctx.fillStyle = '#E8ECF5';
         ctx.font = '600 21px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
         const row2Text = item.score_breakdown
-          ? `${item.sub_track === 'MACD_SECOND_EXPAND' ? '零軸二次翻紅' : '近3日金叉'}｜觸發 ${item.trigger_price} / 停損 ${item.stop_loss}（RR ${item.rr_ratio}x）｜MACD ${item.score_breakdown['MACD與均線(30)']}・量能 ${item.score_breakdown['量能與OBV(25)']}・籌碼 ${item.score_breakdown['籌碼純度(25)']}・RR ${item.score_breakdown['位階與RR(20)']}（${item.action_tag}）`
+          ? `${item.sub_track === 'MACD_SECOND_EXPAND' ? '零軸二次翻紅' : '近3日金叉'}｜觸發 ${item.trigger_price} / 停損 ${item.stop_loss}（RR ${item.rr_ratio}x）｜MACD ${item.score_breakdown['MACD與均線(30)']}・量能 ${item.score_breakdown['量能與OBV(25)']}・籌碼 ${item.score_breakdown['籌碼純度(25)']}・RR ${item.score_breakdown['位階與RR(20)']}（${actionLabel}）`
           : `MACD 金叉：DIF ${item.macd.dif} / DEA ${item.macd.dea} / OSC +${item.macd.osc}  ｜  動能 ${item.scores.macd}・月線 ${item.scores.ma20}・量能 ${item.scores.volume}・風險 ${item.scores.breakoutRisk}（追高：${item.riskLabel}）`;
         ctx.fillText(row2Text, M + 36, y + 194, W - M * 2 - 64);
 

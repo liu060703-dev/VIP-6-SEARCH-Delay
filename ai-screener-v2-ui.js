@@ -119,8 +119,9 @@
         const pctText = `${item.pct_chg_pct >= 0 ? '+' : ''}${Number(item.pct_chg_pct).toFixed(2)}%`;
         const isTrackA = item.sub_track === 'TRACK_A_SQUEEZE';
         const trackLabel = isTrackA ? '清單A・蓄勢壓縮' : '清單B・強勢初動';
-        const actionCls = item.action_tag === 'BUY' ? 'risk-low' : 'risk-mid';
-        const actionLabel = item.action_tag === 'BUY' ? 'BUY' : 'WAIT_PULLBACK';
+        const isBuyAction = item.action_tag === 'BUY';
+        const actionPillCls = isBuyAction ? 'is-buy' : 'is-wait';
+        const actionLabel = isBuyAction ? '直接進場 BUY' : '等回測低接';
         const mktUpper = String(item.market || '').toUpperCase();
         const resText = item.resistance !== null && item.resistance !== undefined ? `${item.resistance}` : 'Blue-Sky 無壓';
         const bd = item.score_breakdown || {};
@@ -143,9 +144,9 @@
                 <span class="macdplus-rank">#${idx + 1}</span>
                 <span class="momentum-badge ${gradeCls}">${esc(item.grade)}級｜${Number(item.score).toFixed(1)} 分</span>
                 <strong class="momentum-name">${esc(item.code)} ${esc(item.name)}</strong>
+                <span class="strategy-action-pill ${actionPillCls}">${esc(actionLabel)}</span>
                 <span class="macdplus-tag">${mktUpper === 'TPEX' ? '上櫃' : '上市'}${item.sector ? `・${esc(item.sector)}` : ''}</span>
                 <span class="macdplus-tag macdplus-cap-tag">${esc(trackLabel)}</span>
-                <span class="macdplus-tag">${esc(actionLabel)}</span>
               </div>
               <button type="button" class="mini-btn macdplus-jump-btn" data-ai-stock="${esc(item.code)}">🔎 查個股詳情</button>
             </div>
@@ -168,7 +169,7 @@
               <div class="momentum-metric">
                 <div class="k">建議部位（百萬基準）</div>
                 <div class="v">${item.suggested_lots} 張</div>
-                <div class="macdplus-sub">操作：<span class="${actionCls}">${esc(actionLabel)}</span></div>
+                <div class="macdplus-sub">操作：<span class="strategy-action-text ${actionPillCls}">${esc(actionLabel)}</span></div>
               </div>
             </div>
             <div class="macdplus-score-pills">
@@ -489,10 +490,29 @@
       ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
       ctx.fillText(`${item.grade}級`, 122, y + 46);
 
+      const isBuyAction = item.action_tag === 'BUY';
+      const actionLabel = isBuyAction ? '直接進場 BUY' : '等回測低接';
+
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 26px "Noto Sans TC", sans-serif';
       const trackTxt = item.sub_track === 'TRACK_A_SQUEEZE' ? '[清單A 蓄勢]' : '[清單B 初動]';
-      ctx.fillText(`${item.code} ${item.name}  ${trackTxt}`, 190, y + 46);
+      const headTxt = `${item.code} ${item.name}  ${trackTxt}`;
+      ctx.fillText(headTxt, 190, y + 46);
+
+      // Action pill badge
+      const pillX = Math.min(820, 190 + ctx.measureText(headTxt).width + 18);
+      ctx.font = 'bold 17px "Noto Sans TC", sans-serif';
+      const pillW = ctx.measureText(actionLabel).width + 24;
+      ctx.fillStyle = isBuyAction ? 'rgba(235, 87, 107, 0.24)' : 'rgba(245, 158, 11, 0.22)';
+      ctx.strokeStyle = isBuyAction ? 'rgba(255, 117, 136, 0.72)' : 'rgba(251, 191, 36, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(pillX, y + 23, pillW, 30, 8);
+      else ctx.rect(pillX, y + 23, pillW, 30);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isBuyAction ? '#ffd5dc' : '#fde68a';
+      ctx.fillText(actionLabel, pillX + 12, y + 44);
 
       ctx.fillStyle = '#facc15';
       ctx.font = 'bold 28px "Noto Sans TC", sans-serif';
@@ -502,7 +522,7 @@
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '18px "Noto Sans TC", sans-serif';
       const line2 =
-        `收盤 ${item.close} (${pctText}) ｜ 觸發 ${item.trigger_price} / 停損 ${item.stop_loss} ｜ RR ${item.rr_ratio}x ｜ 中位量比 ${item.vol_med5_ratio}x ｜ 建議 ${item.suggested_lots}張 (${item.action_tag})`;
+        `收盤 ${item.close} (${pctText}) ｜ 觸發 ${item.trigger_price} / 停損 ${item.stop_loss} ｜ RR ${item.rr_ratio}x ｜ 中位量比 ${item.vol_med5_ratio}x ｜ 建議 ${item.suggested_lots}張（${actionLabel}）`;
       ctx.fillText(line2, 62, y + 82);
     });
 
@@ -541,9 +561,10 @@
     ];
     report.top.forEach((item, idx) => {
       const trackTxt = item.sub_track === 'TRACK_A_SQUEEZE' ? '清單A・蓄勢壓縮' : '清單B・強勢初動';
+      const actionLabel = item.action_tag === 'BUY' ? '直接進場 BUY' : '等回測低接';
       const pctText = `${item.pct_chg_pct >= 0 ? '+' : ''}${Number(item.pct_chg_pct).toFixed(2)}%`;
       lines.push(
-        `#${idx + 1} [${item.grade}級 ${Number(item.score).toFixed(1)}分] ${item.code} ${item.name}（${trackTxt}｜${item.action_tag}）`,
+        `#${idx + 1} [${item.grade}級 ${Number(item.score).toFixed(1)}分] ${item.code} ${item.name}（${trackTxt}｜${actionLabel}）`,
         `   收盤 ${item.close} (${pctText})｜觸發 ${item.trigger_price} / 停損 ${item.stop_loss}｜RR ${item.rr_ratio}x｜5日均額 ${item.turnover_ma5_yi}億｜量比 ${item.vol_med5_ratio}x｜建議 ${item.suggested_lots}張`
       );
     });
