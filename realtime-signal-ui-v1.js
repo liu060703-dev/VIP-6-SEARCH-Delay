@@ -75,6 +75,7 @@
       below_flat_restricted: false,
     },
     entryPrice: { DAYTRADE: '', SWING: '' },
+    posExtreme: { DAYTRADE: { high: null, low: null }, SWING: { high: null, low: null } },
     heldMinutes: 15,
     enableTimeStop: false, // 預設關閉，採純軟硬停損；勾選開啟 45 分鐘保本時間停損
     backtestOpen: true,
@@ -824,11 +825,19 @@
     const buildPos = (modeKey) => {
       if (!state.hasPosition[modeKey]) return null;
       const ep = Number(state.entryPrice[modeKey]);
+      const entryPrice = Number.isFinite(ep) && ep > 0 ? ep : Number(mis.prevClose || mis.price || 0);
+      const curPx = Number(snap?.price || mis.price || entryPrice) || entryPrice;
+      const ext = state.posExtreme[modeKey] || { high: null, low: null };
+      const hi = Math.max(Number(ext.high) || entryPrice, entryPrice, curPx);
+      const lo = Math.min(Number(ext.low) || entryPrice, entryPrice, curPx);
+      state.posExtreme[modeKey] = { high: hi, low: lo };
       return {
         symbol: mis.code,
         mode: modeKey,
         side: modeKey === 'DAYTRADE' ? state.positionSide.DAYTRADE || 'LONG' : 'LONG',
-        entry_price: Number.isFinite(ep) && ep > 0 ? ep : Number(mis.prevClose || mis.price || 0),
+        entry_price: entryPrice,
+        highest_since_entry: hi,
+        lowest_since_entry: lo,
         held_minutes: modeKey === 'DAYTRADE' ? Number(state.heldMinutes) || 0 : 0,
       };
     };
@@ -1232,14 +1241,17 @@
         const val = btn.getAttribute('data-rt-pos');
         if (val === 'FLAT') {
           state.hasPosition[modeKey] = false;
+          state.posExtreme[modeKey] = { high: null, low: null };
           state.decisionIntent[modeKey] = 'AUTO';
         } else if (val === 'LONG' || val === 'SHORT') {
           state.hasPosition[modeKey] = true;
           state.positionSide[modeKey] = val;
           state.decisionIntent[modeKey] = 'HOLD';
           if (!state.entryPrice[modeKey]) {
-            state.entryPrice[modeKey] = String(mis.prevClose || mis.price || '');
+            state.entryPrice[modeKey] = String(mis.price || mis.prevClose || '');
           }
+          const epNum = Number(state.entryPrice[modeKey]) || Number(mis.price || mis.prevClose || 0) || null;
+          state.posExtreme[modeKey] = { high: epNum, low: epNum };
         }
         renderEvaluatedCard();
       });
@@ -2707,6 +2719,7 @@
 
     if (state.code !== code) {
       state.entryPrice = { DAYTRADE: '', SWING: '' };
+      state.posExtreme = { DAYTRADE: { high: null, low: null }, SWING: { high: null, low: null } };
       state.hasPosition = { DAYTRADE: false, SWING: false };
       state.positionSide = { DAYTRADE: 'LONG', SWING: 'LONG' };
       state.daytradeDirection = 'AUTO';

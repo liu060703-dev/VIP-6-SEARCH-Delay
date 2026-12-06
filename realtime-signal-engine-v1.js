@@ -59,6 +59,9 @@
         vwap_break_bars: 2,
         max_spread_pct: 0.0035,
         max_intraday_chg: 0.065,
+        min_dist_to_limit_up_pct: 0.035,
+        max_vwap_chase_pct: 0.022,
+        max_same_side_stops_per_day: 1,
         min_vol_ratio: 1.8,
         min_outer_ratio: 0.62,
         min_outer_ratio_vwap: 0.58,
@@ -273,6 +276,8 @@
       const recentFlows = [];
       const vols = [];
       const vwapSeries = [];
+      let consecBelowRun = 0;
+      let consecAboveRun = 0;
       let lastTouchBelowIdx = -99;
       let lastTouchAboveIdx = -99;
 
@@ -310,19 +315,34 @@
           this.touched_support = true;
         }
 
-        // 空方追蹤：曾跌破 VWAP 0.4% 以上，後續反彈觸及 VWAP±0.4% 但收在 VWAP 之下
+        // 若已連續 2 根深度破線／站線 (>0.8%)，重置原方向結構旗標，避免把深破後的反抽誤認成「回測有守」
+        if (consecBelowRun >= 2) this.was_above_vwap = false;
+        if (consecAboveRun >= 2) this.was_below_vwap = false;
+
+        // 空方追蹤：曾跌破 VWAP 0.4% 以上，後續反彈觸及 VWAP 壓力帶 (-0.4%..+1.2%) 且收於 VWAP 之下
         if (l < curVwap * 0.996 || c < curVwap * 0.996) {
           this.was_below_vwap = true;
         }
-        if (this.was_below_vwap && h >= curVwap * (1 - 0.004) && c < curVwap) {
+        if (this.was_below_vwap && h >= curVwap * 0.996 && h <= curVwap * 1.012 && c < curVwap) {
           lastTouchBelowIdx = idx;
         }
-        // 多方追蹤：曾站上 VWAP 0.4% 以上，後續拉回觸及 VWAP±0.4% 有守並收在 VWAP 之上
+        // 多方追蹤：曾站上 VWAP 0.4% 以上，後續拉回觸及 VWAP 支撐帶 (-1.2%..+0.4%) 未深破且收於 VWAP 之上
         if (h > curVwap * 1.004 || c > curVwap * 1.004) {
           this.was_above_vwap = true;
         }
-        if (this.was_above_vwap && l <= curVwap * (1 + 0.004) && c > curVwap) {
+        if (this.was_above_vwap && l >= curVwap * 0.988 && l <= curVwap * 1.004 && c > curVwap) {
           lastTouchAboveIdx = idx;
+        }
+
+        if (c < curVwap * 0.992) {
+          consecBelowRun += 1;
+          consecAboveRun = 0;
+        } else if (c > curVwap * 1.008) {
+          consecAboveRun += 1;
+          consecBelowRun = 0;
+        } else {
+          consecBelowRun = 0;
+          consecAboveRun = 0;
         }
         vols.push(Math.round(v));
       }
@@ -446,18 +466,40 @@
       this.bar_close = price || this.bar_close;
       this.bar_vol += deltaV;
 
-      // 空方追蹤：跌破 VWAP 後反彈觸及 VWAP 遇壓旗標
+      // 若已連破／連站 VWAP >= 2 根且深度超過 0.8%，重置原方向追蹤避免假回測
+      if (this.consec_below_vwap >= 2 && price && est_vwap > 0 && price < est_vwap * 0.992) {
+        this.was_above_vwap = false;
+        this.touched_vwap_from_above = false;
+      }
+      if (this.consec_above_vwap >= 2 && price && est_vwap > 0 && price > est_vwap * 1.008) {
+        this.was_below_vwap = false;
+        this.touched_vwap_from_below = false;
+      }
+
+      // 空方追蹤：跌破 VWAP 後反彈觸及 VWAP 壓力帶 (-0.4%..+1.2%) 遇壓旗標
       if (price && est_vwap > 0 && price < est_vwap * 0.996) {
         this.was_below_vwap = true;
       }
-      if (this.was_below_vwap && est_vwap > 0 && this.bar_high >= est_vwap * (1 - 0.004) && price < est_vwap) {
+      if (
+        this.was_below_vwap &&
+        est_vwap > 0 &&
+        this.bar_high >= est_vwap * 0.996 &&
+        this.bar_high <= est_vwap * 1.012 &&
+        price < est_vwap
+      ) {
         this.touched_vwap_from_below = true;
       }
-      // 多方追蹤：站上 VWAP 後拉回觸及 VWAP 守穩旗標
+      // 多方追蹤：站上 VWAP 後拉回觸及 VWAP 支撐帶 (-1.2%..+0.4%) 守穩旗標
       if (price && est_vwap > 0 && price > est_vwap * 1.004) {
         this.was_above_vwap = true;
       }
-      if (this.was_above_vwap && est_vwap > 0 && this.bar_low <= est_vwap * (1 + 0.004) && price > est_vwap) {
+      if (
+        this.was_above_vwap &&
+        est_vwap > 0 &&
+        this.bar_low >= est_vwap * 0.988 &&
+        this.bar_low <= est_vwap * 1.004 &&
+        price > est_vwap
+      ) {
         this.touched_vwap_from_above = true;
       }
 
@@ -583,30 +625,42 @@
         };
       }
 
-      // 大盤 RED 優先／專屬走放空；YELLOW 則先檢查強訊號方向
+      // 大盤 RED 優先／專屬走放空；YELLOW 則先檢查強訊號方向（並尊重單日同向停損上限）
+      const sideStops = opts?.sideStopCounts || null;
+      const maxSideStops = Number(this.cfg.max_same_side_stops_per_day) || 0;
+      let blockedReason = '';
+
       if (allowed.includes('SHORT')) {
-        const shortSig = this._evaluateShortEntry(snap, pre);
-        shortSig.extra = { ...(shortSig.extra || {}), allowed_sides: allowed };
-        if (String(shortSig.action || '').startsWith('SHORT_')) return shortSig;
-        if (allowed.length === 1 && allowed[0] === 'SHORT') return shortSig;
+        if (sideStops && maxSideStops > 0 && (Number(sideStops.SHORT) || 0) >= maxSideStops) {
+          blockedReason = `今日放空已停損 ${sideStops.SHORT} 次，暫停同向追空防雙巴`;
+        } else {
+          const shortSig = this._evaluateShortEntry(snap, pre);
+          shortSig.extra = { ...(shortSig.extra || {}), allowed_sides: allowed };
+          if (String(shortSig.action || '').startsWith('SHORT_')) return shortSig;
+          if (allowed.length === 1 && allowed[0] === 'SHORT') return shortSig;
+        }
       }
 
       if (allowed.includes('LONG')) {
-        const longSig = this._evaluateLongEntry(snap, pre);
-        longSig.extra = { ...(longSig.extra || {}), allowed_sides: allowed };
-        return longSig;
+        if (sideStops && maxSideStops > 0 && (Number(sideStops.LONG) || 0) >= maxSideStops) {
+          blockedReason = `今日做多已停損 ${sideStops.LONG} 次，暫停同向追高防雙巴`;
+        } else {
+          const longSig = this._evaluateLongEntry(snap, pre);
+          longSig.extra = { ...(longSig.extra || {}), allowed_sides: allowed };
+          return longSig;
+        }
       }
 
       return {
         mode: 'DAYTRADE',
         symbol: snap.symbol,
         action: 'WAIT',
-        reason: `大盤 ${this.market_regime} 暫無符合方向之訊號`,
+        reason: blockedReason || `大盤 ${this.market_regime} 暫無符合方向之訊號`,
         price,
         stop_price: null,
         target_price: null,
         priority: 'NORMAL',
-        extra: { side: 'LONG', allowed_sides: allowed },
+        extra: { side: allowed[0] || 'LONG', allowed_sides: allowed },
       };
     }
 
@@ -627,11 +681,18 @@
         ? Number(snap.inner_ratio)
         : round3(Math.max(0, Math.min(1, 1 - (Number(snap.outer_ratio) || 0.5))));
 
-      const intradayLow = Number(snap.intraday_low) > 0 ? Number(snap.intraday_low) : price;
-      const atrStop = round2(intradayLow + scfg.atr_stop_k * atr);
-      const orbHigh = Number(snap.orb_high) || 0;
-      const hardStop = round2(orbHigh > 0 ? Math.min(orbHigh, atrStop) : atrStop);
       const entryPrice = Number(pos.entry_price) || price;
+      // 修正：優先以「進場後的持倉低點」計算移動停損，避免被進場前的開盤低點一檔洗出
+      const refLow =
+        Number(pos.lowest_since_entry) > 0
+          ? Math.min(Number(pos.lowest_since_entry), entryPrice, price)
+          : Number(snap.intraday_low) > 0
+          ? Number(snap.intraday_low)
+          : price;
+      const atrStop = round2(refLow + scfg.atr_stop_k * atr);
+      const orbHigh = Number(snap.orb_high) || 0;
+      const validOrbHigh = orbHigh > entryPrice ? orbHigh : 0;
+      const hardStop = round2(validOrbHigh > 0 ? Math.min(validOrbHigh, atrStop) : atrStop);
       const target = round2(Math.max(hvnSupport, entryPrice - scfg.atr_target_k * atr));
 
       // [熔斷 1] 近漲停鎖死防標借：最高優先權立即強制回補
@@ -905,9 +966,18 @@
       const nowMin = parseHhmmMinutes(snap.now_minutes ?? snap.ts);
       const forceCloseMin = parseHhmmMinutes(this.cfg.force_close_time);
       const atr = Number(pre?.atr14 ?? pre?.ATR14 ?? 0) || 0;
-      const atrStop = round2(snap.intraday_high - this.cfg.atr_stop_k * atr);
-      const hardStop = round2(Math.max(Number(snap.orb_low) || 0, atrStop));
       const entryPrice = Number(pos.entry_price) || price;
+      // 修正：優先以「進場後的持倉高點」計算移動停損，避免被進場前的早盤尖峰高點誤洗出
+      const refHigh =
+        Number(pos.highest_since_entry) > 0
+          ? Math.max(Number(pos.highest_since_entry), entryPrice, price)
+          : Number(snap.intraday_high) > 0
+          ? Number(snap.intraday_high)
+          : price;
+      const atrStop = round2(refHigh - this.cfg.atr_stop_k * atr);
+      const orbLow = Number(snap.orb_low) || 0;
+      const validOrbLow = orbLow > 0 && orbLow < entryPrice ? orbLow : 0;
+      const hardStop = round2(validOrbLow > 0 ? Math.max(validOrbLow, atrStop) : atrStop);
       const target = round2(entryPrice + this.cfg.atr_target_k * atr);
 
       if (nowMin >= forceCloseMin) {
@@ -1025,13 +1095,34 @@
 
       const prevClose = Math.max(Number(snap.prev_close) || price, 1e-6);
       const chgPct = (price - prevClose) / prevClose;
+      const limitUp = Number(snap.limit_up) > 0 ? Number(snap.limit_up) : round2(prevClose * 1.1);
+      const distLu = DaytradeStrategy.distToLimitUp(price, limitUp);
+      const minDistLu = Number(this.cfg.min_dist_to_limit_up_pct) || 0.035;
       const vwapRef = Number(snap.est_vwap) > 0 ? Number(snap.est_vwap) : price;
+      const vwapStretchPct = vwapRef > 0 ? (price - vwapRef) / vwapRef : 0;
+      const maxVwapChase = Number(this.cfg.max_vwap_chase_pct) || 0.022;
 
-      // --- 劇本 L1：帶量突破 ORB 高點多（順勢突破） ---
+      // 距漲停過近（上檔空間受限、風險報酬比極差）不追高做多
+      if (limitUp > 0 && distLu <= minDistLu) {
+        return {
+          mode: 'DAYTRADE',
+          symbol: snap.symbol,
+          action: 'WAIT',
+          reason: `距漲停僅 ${(distLu * 100).toFixed(1)}%（上檔空間受限），不追高做多`,
+          price,
+          stop_price: stopPx,
+          target_price: targetPx,
+          priority: 'NORMAL',
+          extra: { side: 'LONG', dist_lu: distLu, limit_up: limitUp },
+        };
+      }
+
+      // --- 劇本 L1：帶量突破 ORB 高點多（順勢突破，且距 VWAP 未過度拉開乖離） ---
       if (
         price >= vwapRef &&
         price >= Number(snap.orb_high) &&
         chgPct < this.cfg.max_intraday_chg &&
+        vwapStretchPct <= maxVwapChase &&
         vol5d > 0 &&
         Number(snap.est_vol) >= this.cfg.min_vol_ratio * vol5d &&
         Number(snap.outer_ratio) >= this.cfg.min_outer_ratio &&
@@ -1634,6 +1725,8 @@
     let intradayLow = Infinity;
     let consecBelow = 0;
     let consecAbove = 0;
+    let deepBelowRun = 0;
+    let deepAboveRun = 0;
     let lastTouchSupportIdx = -99;
     let wasBelowVwap = false;
     let lastTouchVwapIdx = -99;
@@ -1644,6 +1737,7 @@
     const events = [];
     const trades = [];
     const timeline = [];
+    const sideStopCounts = { LONG: 0, SHORT: 0 };
     let pos = null;
     const wantManual = Boolean(manualEntryTime && /^\d{1,2}:\d{2}$/.test(manualEntryTime));
     const manualMin = wantManual ? parseHhmmMinutes(manualEntryTime) : -1;
@@ -1682,26 +1776,34 @@
       ) {
         lastTouchSupportIdx = i;
       }
+      // 若先前已連 2 根深度破線／站線 (>0.8%)，重置原方向追蹤，避免把深破後反抽誤認成「回測有守」
+      if (deepBelowRun >= 2) wasAboveVwap = false;
+      if (deepAboveRun >= 2) wasBelowVwap = false;
+
       if (estVwap > 0 && (b.low < estVwap * 0.996 || b.close < estVwap * 0.996)) {
         wasBelowVwap = true;
       }
-      if (wasBelowVwap && estVwap > 0 && b.high >= estVwap * (1 - 0.004) && b.close < estVwap) {
+      if (wasBelowVwap && estVwap > 0 && b.high >= estVwap * 0.996 && b.high <= estVwap * 1.012 && b.close < estVwap) {
         lastTouchVwapIdx = i;
       }
       if (estVwap > 0 && (b.high > estVwap * 1.004 || b.close > estVwap * 1.004)) {
         wasAboveVwap = true;
       }
-      if (wasAboveVwap && estVwap > 0 && b.low <= estVwap * (1 + 0.004) && b.close > estVwap) {
+      if (wasAboveVwap && estVwap > 0 && b.low >= estVwap * 0.988 && b.low <= estVwap * 1.004 && b.close > estVwap) {
         lastTouchVwapAboveIdx = i;
       }
       const touchedSupport = i - lastTouchSupportIdx <= 2;
-      const touchedVwapFromBelow = i - lastTouchVwapIdx <= 2;
-      const touchedVwapFromAbove = i - lastTouchVwapAboveIdx <= 2;
+      const touchedVwapFromBelow = wasBelowVwap && i - lastTouchVwapIdx <= 2;
+      const touchedVwapFromAbove = wasAboveVwap && i - lastTouchVwapAboveIdx <= 2;
 
       if (b.close < estVwap) consecBelow += 1;
       else consecBelow = 0;
       if (b.close > estVwap) consecAbove += 1;
       else consecAbove = 0;
+      if (estVwap > 0 && b.close < estVwap * 0.992) deepBelowRun += 1;
+      else deepBelowRun = 0;
+      if (estVwap > 0 && b.close > estVwap * 1.008) deepAboveRun += 1;
+      else deepAboveRun = 0;
 
       const tail3 = closedVols.slice(-3);
       const avgVol3 = tail3.length ? Math.round(tail3.reduce((s, v) => s + v, 0) / tail3.length) : 0;
@@ -1749,6 +1851,8 @@
           entry_price: b.close,
           entry_time: b.time,
           entry_min: b.min,
+          highest_since_entry: b.close,
+          lowest_since_entry: b.close,
           held_minutes: 0,
           trimmed: false,
         };
@@ -1774,11 +1878,13 @@
 
       if (pos !== null) {
         pos.held_minutes = Math.max(0, b.min - pos.entry_min);
+        pos.highest_since_entry = Math.max(Number(pos.highest_since_entry) || pos.entry_price, b.high, b.close);
+        pos.lowest_since_entry = Math.min(Number(pos.lowest_since_entry) || pos.entry_price, b.low, b.close);
       }
 
       const sig =
         modeKey === 'DAYTRADE'
-          ? strat.evaluate(snap, premarket, pos, { directionOverride })
+          ? strat.evaluate(snap, premarket, pos, { directionOverride, sideStopCounts })
           : strat.evaluate(snap, premarket, pos);
       const dec3 = mapActionToDecision3(sig.action, sig.extra);
       const sigSide = String(sig?.extra?.side || pos?.side || 'LONG').toUpperCase();
@@ -1792,6 +1898,8 @@
           entry_price: b.close,
           entry_time: b.time,
           entry_min: b.min,
+          highest_since_entry: b.close,
+          lowest_since_entry: b.close,
           held_minutes: 0,
           trimmed: false,
         };
@@ -1840,6 +1948,9 @@
           if (sig.action === 'TRIM') {
             pos.trimmed = true;
           } else {
+            if ((sig.action === 'STOP_LOSS_HARD' || sig.action === 'STOP_LOSS_SOFT') && pnlPts < 0) {
+              sideStopCounts[pos.side] = (Number(sideStopCounts[pos.side]) || 0) + 1;
+            }
             trades.push({
               side: pos.side,
               entry_time: pos.entry_time,

@@ -680,3 +680,95 @@ test('evaluateSwingRadarSignal evaluates screening strategy trigger, pullback, o
   const radarSkipMatches = html.match(/#stockPanelHeadingV93,\.strategy-action-pill,\.strategy-action-text,#stockRealtimeRadarV94/g) || [];
   assert.equal(radarSkipMatches.length, 3);
 });
+
+test('DaytradeStrategy uses position-scoped trailing stops, filters deep VWAP breakdowns, and enforces anti-chase & same-side stop caps', () => {
+  const pre3605 = { ...BASE_PRE, symbol: '3605', atr14: 9.66, vol_5d: 7120, hvn_support: 121.38 };
+  const dt = new Engine.DaytradeStrategy(Engine.DEFAULT_DUAL_CONFIG.modes.DAYTRADE, 'YELLOW');
+
+  // 1. Short position with lowest_since_entry=126.0 must NOT be stopped out by pre-entry intraday_low=122.5
+  const shortPos = {
+    symbol: '3605',
+    mode: 'DAYTRADE',
+    side: 'SHORT',
+    entry_price: 128.0,
+    lowest_since_entry: 126.0,
+    held_minutes: 25,
+  };
+  const holdShort = dt.evaluate(
+    makeSnap({
+      symbol: '3605',
+      now_minutes: 11 * 60 + 45,
+      price: 128.5,
+      prev_close: 125.5,
+      limit_up: 138.0,
+      intraday_low: 122.5,
+      orb_high: 133.0,
+      est_vwap: 129.83,
+      consec_above_vwap: 0,
+    }),
+    pre3605,
+    shortPos
+  );
+  assert.equal(holdShort.action, 'HOLD', 'pre-entry opening low must not falsely trigger STOP_LOSS_HARD on a later short');
+
+  // 2. Long entry blocked when too close to limit-up (<=3.5%) or stretched >2.2% above VWAP
+  const nearLuLong = dt.evaluate(
+    makeSnap({
+      symbol: '3605',
+      now_minutes: 10 * 60 + 5,
+      price: 133.5,
+      prev_close: 125.5,
+      limit_up: 138.0,
+      est_vwap: 130.15,
+      orb_high: 133.0,
+      est_vol: 33000,
+      outer_ratio: 0.72,
+      bar5m_is_red: true,
+    }),
+    pre3605,
+    null
+  );
+  assert.equal(nearLuLong.action, 'WAIT');
+  assert.match(nearLuLong.reason, /距漲停/);
+
+  const stretchedLong = dt.evaluate(
+    makeSnap({
+      symbol: '2330',
+      now_minutes: 10 * 60 + 5,
+      price: 105.0,
+      prev_close: 100.0,
+      limit_up: 110.0, // distLu = 4.55% > 3.5%
+      est_vwap: 102.2, // stretch = +2.74% > 2.2%
+      orb_high: 104.5,
+      est_vol: 5000,
+      outer_ratio: 0.72,
+      bar5m_is_red: true,
+    }),
+    BASE_PRE,
+    null
+  );
+  assert.equal(stretchedLong.action, 'WAIT', 'stretched breakout >2.2% above VWAP should not be chased');
+
+  // 3. Same-side stop-loss cap blocks repeated LONG re-entry after 1 losing stop, while still permitting SHORT
+  const cappedLong = dt.evaluate(makeSnap(), BASE_PRE, null, { sideStopCounts: { LONG: 1, SHORT: 0 } });
+  assert.equal(cappedLong.action, 'WAIT');
+  assert.match(cappedLong.reason, /今日做多已停損/);
+
+  // 4. Deep VWAP breakdown (>0.8% below VWAP for 2 bars + low < -1.2%) must NOT falsely trigger L2 BUY_VWAP_PULLBACK
+  const deadCatBars = [
+    { time: '09:00', open: 125.5, high: 127.5, low: 122.5, close: 125.5, volume: 0 },
+    { time: '09:05', open: 125.5, high: 132.5, low: 124.5, close: 132.5, volume: 3153000 },
+    { time: '09:10', open: 132.0, high: 133.0, low: 129.0, close: 130.5, volume: 1862000 },
+    { time: '09:15', open: 130.5, high: 131.0, low: 127.0, close: 127.5, volume: 1411000 },
+    { time: '09:20', open: 127.5, high: 129.5, low: 127.0, close: 128.5, volume: 976000 },
+    { time: '09:25', open: 128.5, high: 131.0, low: 127.5, close: 130.0, volume: 1551000 },
+  ];
+  const rDeadCat = Engine.replayIntradaySignals({
+    bars5m: deadCatBars,
+    mis: { code: '3605', date: '2026-12-04', prevClose: 125.5, upperLimit: 138.0, lowerLimit: 113.0 },
+    premarket: pre3605,
+    mode: 'DAYTRADE',
+    marketRegime: 'YELLOW',
+  });
+  assert.equal(rDeadCat.summary.entryCount, 0, 'deep breakdown bounce back across VWAP must not trigger BUY_VWAP_PULLBACK');
+});
