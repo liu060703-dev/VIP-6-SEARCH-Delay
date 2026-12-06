@@ -739,7 +739,7 @@
 
     const ruleSummary = isDT
       ? `雙向當沖 DaytradeStrategy｜大盤綠燈作多、黃燈多空雙向、紅燈專走放空（09:15–11:30）。作多：L1破ORB高(U型量≥1.8x＋外盤≥62%)／L2回測VWAP守穩收紅(外盤≥58%＋出量)；放空：S1破ORB低(內盤≥62%)／S2反彈不過VWAP(內盤≥58%＋出量)＋防標借鎖漲停熔斷＋13:15強制結清。`
-      : `SwingStrategy｜突破時窗 09:20–11:30（破N字頸線＋U型量≥1.5x＋外盤≥60%）／回測時窗 10:00–13:15（觸支撐±0.5%＋5分K補量站VWAP）；持倉優先 破KEY_LOW / 1.5x ATR硬停損(CRITICAL) ＞ 13:10尾盤MA5/中軌 ＞ 連2根破VWAP ＞ 1.5ATR+2.5x量+3%回吐減碼。`;
+      : `SwingStrategy｜突破時窗 09:20–11:30（破N字頸線＋U型量≥1.5x＋外盤≥60%）／回測時窗 10:00–13:15（觸支撐±0.5%＋5分K補量站VWAP）；採日線級留倉防守：破KEY_LOW / 1.5x ATR硬停損(CRITICAL) ＞ 13:10尾盤失守MA5 ＞ 1.5ATR+2.5x量+3%回吐分批減碼（盤中5分K破VWAP僅提示不洗出）。`;
 
     const decisionOptions = [
       {
@@ -1208,7 +1208,7 @@
             <ul>
               <li><strong>劇本 A（09:20–11:30 突破）</strong>：帶量突破日線 N 字頸線 ＋ 站穩 VWAP ＋ U 型預估量 ≥ 1.5x ＋ 外盤比 ≥ 60% ＋ 紅 5 分 K（價差 ≤ 0.50%）。</li>
               <li><strong>劇本 B（10:00–13:15 回測）</strong>：回測 VWAP 或 HVN 支撐區（±0.5%）有守 ＋ 5 分 K 補量重站 VWAP ＋ 外盤比 ≥ 55%。</li>
-              <li><strong>持倉風控優先序</strong>：破日線關鍵低點 <code>KEY_LOW</code> 或 <code>1.5x ATR</code> 硬停損 (CRITICAL) ＞ <code>13:10</code> 尾盤失守 MA5／20MA 中軌 ＞ 連 2 根 5 分 K 破 VWAP ＞ 達標 1.5x ATR 且爆量 ≥ 2.5x 並自高點回吐 ≥ 3% 建議分批減碼（<code>TRIM</code>）。</li>
+              <li><strong>持倉風控優先序（日線級留倉）</strong>：破日線關鍵低點 <code>KEY_LOW</code> 或 <code>1.5x ATR</code> 硬停損 (CRITICAL) ＞ <code>13:10</code> 尾盤確認失守 <code>MA5</code> ＞ 達標 1.5x ATR 且爆量 ≥ 2.5x 並自高點回吐 ≥ 3% 建議分批減碼（<code>TRIM</code>）。盤中 5 分 K 短暫跌破 VWAP 僅標註提醒，不會將波段單強制洗出。</li>
             </ul>
           </section>
 

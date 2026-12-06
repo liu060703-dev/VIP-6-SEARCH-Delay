@@ -1165,7 +1165,7 @@
       const ma5 = Number(pre?.ma5 ?? pre?.MA5 ?? 0) || 0;
       const bbMid = Number(pre?.bb_mid ?? pre?.BB_MID ?? 0) || 0;
 
-      // --- 已持倉：日線結構硬停損 > ATR追蹤 > 13:10尾盤確認 > 連破VWAP > 爆量長上影減碼 ---
+      // --- 已持倉：日線結構硬停損 > ATR追蹤 > 13:10尾盤MA5確認 > 爆量長上影減碼（盤中5分K破VWAP不強制洗出波段單） ---
       if (pos !== null && pos !== undefined) {
         const atrStop = round2(snap.intraday_high - this.cfg.atr_stop_k * atr);
         const hardStop = round2(Math.max(keyLow, atrStop));
@@ -1194,24 +1194,13 @@
             priority: 'CRITICAL',
           };
         }
-        if (nowMin >= eodMin && ((ma5 > 0 && price < ma5) || (bbMid > 0 && price < bbMid))) {
+        const lostEodLine = ma5 > 0 ? price < ma5 : bbMid > 0 && price < bbMid;
+        if (nowMin >= eodMin && lostEodLine) {
           return {
             mode: 'SWING',
             symbol: snap.symbol,
             action: 'STOP_LOSS_SOFT',
-            reason: `13:10尾盤確認失守 MA5(${ma5})/中軌(${bbMid})`,
-            price,
-            stop_price: hardStop,
-            target_price: hvnResist,
-            priority: 'NORMAL',
-          };
-        }
-        if ((Number(snap.consec_below_vwap) || 0) >= this.cfg.vwap_break_bars) {
-          return {
-            mode: 'SWING',
-            symbol: snap.symbol,
-            action: 'STOP_LOSS_SOFT',
-            reason: `連續 ${snap.consec_below_vwap} 根5分K破VWAP轉弱`,
+            reason: ma5 > 0 ? `13:10尾盤確認失守 MA5(${ma5})` : `13:10尾盤確認失守中軌(${bbMid})`,
             price,
             stop_price: hardStop,
             target_price: hvnResist,
@@ -1240,11 +1229,14 @@
           };
         }
 
+        const intradaySoftWarn = (Number(snap.consec_below_vwap) || 0) >= this.cfg.vwap_break_bars;
         return {
           mode: 'SWING',
           symbol: snap.symbol,
           action: 'HOLD',
-          reason: '波段多頭結構與尾盤防守有效',
+          reason: intradaySoftWarn
+            ? `波段續抱（盤中連 ${snap.consec_below_vwap} 根5分K壓於VWAP下，仍守日線防守 ${hardStop}）`
+            : '波段多頭結構與尾盤防守有效',
           price,
           stop_price: hardStop,
           target_price: hvnResist,

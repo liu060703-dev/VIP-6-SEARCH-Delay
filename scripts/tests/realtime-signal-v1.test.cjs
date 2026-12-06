@@ -143,11 +143,28 @@ test('SwingStrategy enforces BUY_BREAKOUT, BUY_PULLBACK, KEY_LOW/ATR hard stop, 
   );
   assert.equal(pb.action, 'BUY_PULLBACK');
 
-  // Position: 13:10 below MA5/BB_MID -> STOP_LOSS_SOFT
+  // Position: 13:10 below MA5 -> STOP_LOSS_SOFT
   const pos = { symbol: '2330', mode: 'SWING', entry_price: 100.0 };
   const eod = sw.evaluate(makeSnap({ now_minutes: 13 * 60 + 12, price: 102.0, intraday_high: 104.0 }), BASE_PRE, pos);
   assert.equal(eod.action, 'STOP_LOSS_SOFT');
   assert.match(eod.reason, /13:10尾盤/);
+
+  // Position: rebound stock above MA5 (102.5) even if below 20MA (108.0) -> HOLD at 13:12 (not falsely exited)
+  const eodRebound = sw.evaluate(
+    makeSnap({ now_minutes: 13 * 60 + 12, price: 104.0, intraday_high: 105.0 }),
+    { ...BASE_PRE, ma5: 102.5, bb_mid: 108.0 },
+    pos
+  );
+  assert.equal(eodRebound.action, 'HOLD');
+
+  // Position: intraday consec_below_vwap >= 2 does NOT prematurely kick out a swing position while daily stops hold
+  const vwapDip = sw.evaluate(
+    makeSnap({ now_minutes: 11 * 60 + 15, price: 103.5, intraday_high: 105.0, consec_below_vwap: 3 }),
+    BASE_PRE,
+    pos
+  );
+  assert.equal(vwapDip.action, 'HOLD');
+  assert.match(vwapDip.reason, /盤中連 3 根/);
 
   // Position: TRIM (gain >= 1.5*ATR=6, est_vol >= 2.5*2000=5000, pullback >= 3%)
   const tr = sw.evaluate(makeSnap({ price: 106.5, intraday_high: 110.5, est_vol: 5200 }), BASE_PRE, pos);
