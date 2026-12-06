@@ -457,7 +457,7 @@
 
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('孫悟空STOCK V9.4｜🤖 AI篩選 v2 雙軌候選排行', 44, 60);
+    ctx.fillText('齊天大聖 QUANT Terminal V9.6｜🤖 AI篩選 v2 雙軌候選排行', 44, 60);
 
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '20px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
@@ -539,7 +539,7 @@
       img.src = dataUrl;
       if (dl) {
         dl.href = dataUrl;
-        dl.download = `孫悟空STOCK_AI篩選v2_${report.tradeDate || 'report'}.png`;
+        dl.download = `齊天大聖_AI篩選v2_${report.tradeDate || 'report'}.png`;
       }
       if (meta) meta.textContent = `AI篩選 v2 圖片報告（${report.tradeDateIso}，前 ${items.length} 名）`;
       modal.classList.add('show');
@@ -555,7 +555,7 @@
       return;
     }
     const lines = [
-      `🤖 孫悟空STOCK V9.4｜AI篩選 v2 Top ${report.top.length}（${report.tradeDateIso}）`,
+      `🤖 齊天大聖 QUANT Terminal V9.6｜AI篩選 v2 Top ${report.top.length}（${report.tradeDateIso}）`,
       `大盤燈號：${report.regime?.label || '—'}｜符合 ${report.totalQualified} 檔`,
       '',
     ];

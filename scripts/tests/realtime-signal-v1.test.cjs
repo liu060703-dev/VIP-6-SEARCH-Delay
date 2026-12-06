@@ -215,7 +215,7 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
       css.includes('.rt-radar-table'),
     'intraday radar must be strictly scoped to stock workspace + realtime subtab'
   );
-  assert.ok(css.includes('viewport-mobile .rt-desktop-notify-only') && css.includes('.rt-notify-toast'), 'desktop-only notification styles required');
+  assert.ok(css.includes('viewport-mobile .rt-notify-toast') && css.includes('.rt-notify-toast'), 'desktop & mobile notification toast styles required');
 
   const uiJs = fs.readFileSync(path.join(root, 'realtime-signal-ui-v1.js'), 'utf8');
   assert.ok(uiJs.includes('id="rtDecisionBarV94"'));
@@ -225,8 +225,15 @@ test('index.html, css, and market-worker.mjs wire dual-mode tabs and TWSE_REALTI
   assert.ok(uiJs.includes('id="rtBacktestBoxV94"') && uiJs.includes('id="rtBacktestBtnV94"'), 'intraday backtest UI required');
   assert.ok(uiJs.includes('id="rtTimeStopToggleV94"'), 'optional 45m breakeven time-stop toggle required');
   assert.ok(uiJs.includes("host.id = 'stockRealtimeRadarV94'") && uiJs.includes('id="rtRadarScanBtnV94"'), 'multi-stock intraday radar UI required');
-  assert.ok(uiJs.includes('id="rtNotifyBtnV95"') && uiJs.includes('rt-desktop-notify-only'), 'desktop-only notification controls required');
-  assert.ok(html.includes('孫悟空STOCK V9.6'), 'index.html must carry V9.6 release label');
+  assert.ok(uiJs.includes('id="rtNotifyBtnV95"') && uiJs.includes('id="rtNotifyTestBtnV96"'), 'cross-platform notification toggle and test button required');
+  assert.ok(!uiJs.includes('rtRadarPresetBtnV94') && !uiJs.includes('🔥 熱門權值'), 'popular preset button must be removed from radar');
+  assert.ok(html.includes('⚡ 即時分析') && !html.includes('⚡ 證交所即時買賣'), 'label must be renamed to 即時分析');
+  assert.ok(uiJs.includes('當沖多(核)') && uiJs.includes('當沖空(觀)') && !uiJs.includes("addItems(reps.strong?.top, '強勢')"), 'daytrade radar import must use pure daytrade core + watch candidates without mixing swing stocks');
+  const hub = JSON.parse(fs.readFileSync(path.join(root, 'data/market/postclose-hub.json'), 'utf8'));
+  assert.ok(Array.isArray(hub.reports?.daytradeLong?.watchCandidates), 'daytradeLong.watchCandidates required');
+  assert.ok(Array.isArray(hub.reports?.daytradeShort?.watchCandidates), 'daytradeShort.watchCandidates required');
+  assert.ok(html.includes('齊天大聖 QUANT Terminal V9.6'), 'index.html must carry 齊天大聖 QUANT Terminal V9.6 release label');
+  assert.ok(html.includes('manifest.webmanifest'), 'index.html must link PWA manifest for mobile notifications');
 
   const mod = await import(pathToFileURL(path.join(root, 'market-worker.mjs')).href);
   const badCode = await mod.default.fetch(
@@ -663,6 +670,12 @@ test('evaluateSwingRadarSignal evaluates screening strategy trigger, pullback, o
   assert.match(uiSrc, /data-rt-radar-mode="SWING"/);
   assert.match(uiSrc, /data-rt-swing-src=/);
   assert.match(uiSrc, /盤中多檔波段雷達/);
+  assert.match(uiSrc, /id="rtNotifyTestBtnV96"/);
+  assert.match(uiSrc, /id="rtRadarNotifyTestBtnV96"/);
+  assert.match(uiSrc, /testRealtimeNotification/);
+  assert.doesNotMatch(uiSrc, /rt-desktop-notify-only/, 'notification controls must be available on mobile too');
+  assert.ok(fs.existsSync(path.join(rootDir, 'manifest.webmanifest')));
+  assert.ok(fs.existsSync(path.join(rootDir, 'sw-notify.js')));
   const html = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
   const radarSkipMatches = html.match(/#stockPanelHeadingV93,\.strategy-action-pill,\.strategy-action-text,#stockRealtimeRadarV94/g) || [];
   assert.equal(radarSkipMatches.length, 3);

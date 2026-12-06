@@ -656,6 +656,27 @@
           (rejectCounts['HVN空間未達預估停損2倍'] || 0) + converged.rrRejected.length;
       }
 
+      const coreCodeSet = new Set((converged.core || []).map((x) => x.code));
+      const watchCandidates = [
+        ...(converged.allPassedRr || []),
+        ...(converged.rrRejected || []).map((r) => r?.item || r),
+      ]
+        .filter((x) => x && x.code && !coreCodeSet.has(x.code))
+        .sort((a, b) => (b.evalResult?.final_score || 0) - (a.evalResult?.final_score || 0))
+        .slice(0, 6)
+        .map((x) => ({
+          code: x.code,
+          name: x.name,
+          market: x.market,
+          industry: x.industry || '',
+          close: x.close,
+          pct: x.pct,
+          grade: x.evalResult?.gradeChar || 'B',
+          score: Math.round((x.evalResult?.final_score || 0) * 100) / 100,
+          model: x.evalResult?.model || '',
+          modelLabel: x.evalResult?.modelLabel || '',
+        }));
+
       const verLabel = 'V5';
       const report = {
         schema: dir === 'short' ? Engine.SCHEMA_SHORT_V5 : Engine.SCHEMA_LONG_V5,
@@ -671,6 +692,7 @@
         rejectCounts,
         marketRegime,
         top: converged.core,
+        watchCandidates,
         completed: true,
       };
 
@@ -771,7 +793,7 @@
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
     ctx.fillText(
-      isShort ? '孫悟空STOCK V9.4｜📉 當沖空 V5（S1隔日沖／S2破線）排行' : '孫悟空STOCK V9.4｜📈 當沖多 V5（L1突破／L2回測）排行',
+      isShort ? '齊天大聖 QUANT Terminal V9.6｜📉 當沖空 V5（S1隔日沖／S2破線）排行' : '齊天大聖 QUANT Terminal V9.6｜📈 當沖多 V5（L1突破／L2回測）排行',
       44,
       62
     );
@@ -886,7 +908,7 @@
       img.src = dataUrl;
       if (dl) {
         dl.href = dataUrl;
-        dl.download = `孫悟空STOCK_${dirLabel(dir)}V2_${report.tradeDate || 'report'}.png`;
+        dl.download = `齊天大聖_${dirLabel(dir)}V2_${report.tradeDate || 'report'}.png`;
       }
       if (meta) {
         meta.textContent = `${dirLabel(dir)} V2 圖片報告（${report.tradeDateIso || report.tradeDate}，前 ${items.length} 名）`;

@@ -330,6 +330,36 @@ function buildPostCloseHub() {
     dtShortRejects['HVN空間未達預估停損2倍'] = dtShortConv.rrRejected.length;
   }
 
+  const buildDaytradeWatchList = (conv, maxWatch = 6) => {
+    const coreSet = new Set((conv.core || []).map((x) => x.code));
+    const pool = [
+      ...(conv.allPassedRr || []),
+      ...(conv.rrRejected || []).map((r) => r?.item || r),
+    ]
+      .filter((x) => x && x.code && !coreSet.has(x.code))
+      .sort((a, b) => (b.evalResult?.final_score || 0) - (a.evalResult?.final_score || 0));
+    const seenW = new Set();
+    const out = [];
+    for (const x of pool) {
+      if (seenW.has(x.code)) continue;
+      seenW.add(x.code);
+      out.push({
+        code: x.code,
+        name: x.name,
+        market: x.market,
+        industry: x.industry || '',
+        close: x.close,
+        pct: x.pct,
+        grade: x.evalResult?.gradeChar || 'B',
+        score: round2(x.evalResult?.final_score || 0),
+        model: x.evalResult?.model || '',
+        modelLabel: x.evalResult?.modelLabel || '',
+      });
+      if (out.length >= maxWatch) break;
+    }
+    return out;
+  };
+
   const daytradeLongReport = {
     schema: DayTradeV2.SCHEMA_LONG_V5,
     direction: 'long',
@@ -344,6 +374,7 @@ function buildPostCloseHub() {
     rejectCounts: dtLongRejects,
     marketRegime: dtMarketRegime,
     top: dtLongConv.core,
+    watchCandidates: buildDaytradeWatchList(dtLongConv, 6),
     completed: true,
   };
 
@@ -361,6 +392,7 @@ function buildPostCloseHub() {
     rejectCounts: dtShortRejects,
     marketRegime: dtMarketRegime,
     top: dtShortConv.core,
+    watchCandidates: buildDaytradeWatchList(dtShortConv, 6),
     completed: true,
   };
 

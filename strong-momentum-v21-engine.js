@@ -840,7 +840,7 @@
 
     ctx.fillStyle = '#F6E2A1';
     ctx.font = '700 24px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('孫悟空STOCK V9.3｜強勢飆股（平衡版 v2.1）量化戰報', M, 84);
+    ctx.fillText('齊天大聖 QUANT Terminal V9.6｜強勢飆股（平衡版 v2.1）量化戰報', M, 84);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 50px "Noto Sans TC", "Microsoft JhengHei", sans-serif';

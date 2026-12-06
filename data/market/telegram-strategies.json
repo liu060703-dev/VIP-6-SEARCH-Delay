@@ -1,7 +1,7 @@
 {
   "schema": "shitou-telegram-strategies-v1",
   "tradeDateIso": "2026-12-04",
-  "generatedAt": "2026-12-04T09:53:14.257Z",
+  "generatedAt": "2026-12-06T12:24:36.089Z",
   "source": "EXACT_WEBSITE_POSTCLOSE_HUB_V9_3",
   "universeTotal": 1949,
   "regime": {
@@ -181,6 +181,7 @@
         "grade": "S",
         "score": 82,
         "setup": "L1・強勢突破續航",
+        "actionTag": "WAIT_PULLBACK",
         "gateLabel": "L1・強勢突破續航｜週轉 3.1%｜族群共振15檔｜HVN真空無壓(≥2x)｜距關鍵價 6.0%",
         "earlyWatchOnly": false,
         "displayRank": 1,
@@ -206,6 +207,7 @@
         "grade": "S",
         "score": 86,
         "setup": "S1・隔日沖急噴過熱",
+        "actionTag": "WAIT_BOUNCE",
         "gateLabel": "S1・隔日沖急噴過熱｜週轉 9.1%｜盤前複核隔日沖分點｜OBV頂背離｜族群轉弱2檔｜HVN空間 3.9x",
         "displayRank": 1,
         "close": 151.5,

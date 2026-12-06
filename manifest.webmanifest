@@ -1,0 +1,23 @@
+{
+  "name": "齊天大聖 QUANT Terminal",
+  "short_name": "齊天大聖",
+  "description": "台股全市場盤後量化研究與證交所即時當沖／波段雷達終端",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1024",
+  "theme_color": "#101530",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png?v=9.6.1",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./favicon-32x32.png?v=9.6.1",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ]
+}

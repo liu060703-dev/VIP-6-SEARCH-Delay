@@ -93,10 +93,12 @@
 
   function closeAllSheets() {
     const marketSheet = doc.getElementById('mobileMarketSheetV90');
+    const stockSheet = doc.getElementById('mobileStockSheetV90');
     const stratSheet = doc.getElementById('mobileStrategySheetV90');
     const chipsSheet = doc.getElementById('mobileChipsSheetV90');
     const backdrop = doc.getElementById('mobileSheetBackdropV90');
     if (marketSheet) marketSheet.hidden = true;
+    if (stockSheet) stockSheet.hidden = true;
     if (stratSheet) stratSheet.hidden = true;
     if (chipsSheet) chipsSheet.hidden = true;
     if (backdrop) backdrop.hidden = true;
@@ -117,6 +119,19 @@
   function selectTab(tab, filter) {
     closeAllSheets();
     root.ShitouWorkspaceV831?.select?.(tab, filter);
+    root.scrollTo?.({ top: 0, behavior: 'smooth' });
+    syncMobileDockActive();
+  }
+
+  function selectStockSubtab(subMode) {
+    const target = subMode === 'realtime' ? 'realtime' : 'postclose';
+    closeAllSheets();
+    root.ShitouWorkspaceV831?.select?.('stock');
+    if (typeof root.setStockSubtabV93 === 'function') {
+      root.setStockSubtabV93(target, { autoRun: false });
+    } else if (root.ShitouRealtimeUiV1?.setSubtab) {
+      root.ShitouRealtimeUiV1.setSubtab(target, { autoRun: false });
+    }
     root.scrollTo?.({ top: 0, behavior: 'smooth' });
     syncMobileDockActive();
   }
@@ -146,6 +161,14 @@
       marketSheet.querySelectorAll('[data-msheet-market]').forEach((btn) => {
         const mode = btn.dataset.msheetMarket;
         btn.classList.toggle('is-active', mode === 'market' ? tab === 'market' : tab === 'filters' && filter === 'sentiment');
+      });
+    }
+
+    const stockSheet = doc.getElementById('mobileStockSheetV90');
+    if (stockSheet) {
+      const subtab = doc.body?.dataset?.stockSubtab === 'realtime' ? 'realtime' : 'postclose';
+      stockSheet.querySelectorAll('[data-msheet-stock]').forEach((btn) => {
+        btn.classList.toggle('is-active', tab === 'stock' && btn.dataset.msheetStock === subtab);
       });
     }
 
@@ -186,6 +209,26 @@
     marketSheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeAllSheets);
     marketSheet.querySelector('[data-msheet-market="market"]')?.addEventListener('click', () => selectTab('market'));
     marketSheet.querySelector('[data-msheet-market="sentiment"]')?.addEventListener('click', () => selectTab('filters', 'sentiment'));
+
+    const stockSheet = doc.createElement('div');
+    stockSheet.id = 'mobileStockSheetV90';
+    stockSheet.className = 'mobile-strategy-sheet';
+    stockSheet.hidden = true;
+    stockSheet.setAttribute('role', 'dialog');
+    stockSheet.setAttribute('aria-label', '個股分析功能切換');
+    stockSheet.innerHTML = `
+      <div class="mobile-sheet-head">
+        <span>個股分析功能</span>
+        <button type="button" class="mobile-sheet-close" aria-label="關閉">✕</button>
+      </div>
+      <div class="mobile-sheet-grid">
+        <button type="button" data-msheet-stock="postclose"><strong>📊 盤後分析</strong><small>日線結構、法人籌碼與隔日計畫</small></button>
+        <button type="button" data-msheet-stock="realtime"><strong>⚡ 即時分析</strong><small>盤中當沖／波段五檔與多檔雷達</small></button>
+      </div>
+    `;
+    stockSheet.querySelector('.mobile-sheet-close')?.addEventListener('click', closeAllSheets);
+    stockSheet.querySelector('[data-msheet-stock="postclose"]')?.addEventListener('click', () => selectStockSubtab('postclose'));
+    stockSheet.querySelector('[data-msheet-stock="realtime"]')?.addEventListener('click', () => selectStockSubtab('realtime'));
 
     const chipsSheet = doc.createElement('div');
     chipsSheet.id = 'mobileChipsSheetV90';
@@ -244,11 +287,11 @@
     `;
 
     dock.querySelector('[data-mdock="market"]')?.addEventListener('click', () => toggleSheet('mobileMarketSheetV90'));
-    dock.querySelector('[data-mdock="stock"]')?.addEventListener('click', () => selectTab('stock'));
+    dock.querySelector('[data-mdock="stock"]')?.addEventListener('click', () => toggleSheet('mobileStockSheetV90'));
     dock.querySelector('[data-mdock="chips"]')?.addEventListener('click', () => toggleSheet('mobileChipsSheetV90'));
     dock.querySelector('[data-mdock="strategies"]')?.addEventListener('click', () => toggleSheet('mobileStrategySheetV90'));
 
-    doc.body.append(backdrop, marketSheet, chipsSheet, sheet, dock);
+    doc.body.append(backdrop, marketSheet, stockSheet, chipsSheet, sheet, dock);
     syncMobileDockActive();
   }
 
@@ -270,7 +313,7 @@
     if (doc.body) {
       new MutationObserver(syncMobileDockActive).observe(doc.body, {
         attributes: true,
-        attributeFilter: ['data-workspace-v831', 'data-workspace-filter-v831'],
+        attributeFilter: ['data-workspace-v831', 'data-workspace-filter-v831', 'data-stock-subtab'],
       });
     }
   }

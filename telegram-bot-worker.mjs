@@ -27,7 +27,7 @@ let commandsSynced = false;
 const stockReportCache = new Map();
 
 const BOT_COMMANDS_V93 = [
-  { command: "start", description: "📋 開啟孫悟空STOCK V9.6 主選單" },
+  { command: "start", description: "📋 開啟齊天大聖 QUANT Terminal V9.6 主選單" },
   { command: "market", description: "📈 大盤分析（位階・法人・明日與20日推演）" },
   { command: "sentiment", description: "🌡️ 情緒波動（紅黃綠燈・HV20・建議倉位）" },
   { command: "chips", description: "💰 法人籌碼（現貨流向・四象限・板塊前5）" },
@@ -285,7 +285,7 @@ export function pickScreenCandidates(snapshot, mode = "momentum", limit = 5) {
 
 export function formatHelpMessage(siteBase = DEFAULT_SITE_BASE) {
   const text = [
-    "🐒 <b>孫悟空STOCK V9.6｜台股全功能查股與盤後推播機器人</b>",
+    "🐒 <b>齊天大聖 QUANT Terminal V9.6｜台股全功能查股與盤後推播機器人</b>",
     "<i>與網頁版 V9.6 功能完全同步（從🪨石頭少爺Agent蹦出來的）</i>",
     "",
     "直接傳送指令、點擊下方按鈕或輸入 4 碼代號／中文股名：",
@@ -770,7 +770,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
 
   const regimeStr = strategies.regime?.label ? `｜大盤 ${strategies.regime.label}` : "";
   const lines = [
-    `🎯 <b>孫悟空STOCK V9.6｜每日盤後六大策略總覽（${escapeHtml(date)}）</b>`,
+    `🎯 <b>齊天大聖 QUANT Terminal V9.6｜每日盤後六大策略總覽（${escapeHtml(date)}）</b>`,
     `與網站 V9.6 引擎完全同步${escapeHtml(regimeStr)}`,
   ];
   const seen = new Map();
@@ -813,7 +813,7 @@ export function formatDailyStrategiesMessage(strategies, siteBase = DEFAULT_SITE
     });
   }
 
-  lines.push("", "<i>以上與孫悟空STOCK V9.6 網頁版正式掃描一致，僅供盤後研究參考，不構成買賣建議。</i>");
+  lines.push("", "<i>以上與齊天大聖 QUANT Terminal V9.6 網頁版正式掃描一致，僅供盤後研究參考，不構成買賣建議。</i>");
 
   const quickButtons = [...seen.values()].map((r) => ({
     text: `🔎 ${r.code} ${r.name}`,
@@ -1162,7 +1162,7 @@ export function formatScreenMessage(strategies, mode, siteBase = DEFAULT_SITE_BA
     { text: "🌡️ 情緒", callback_data: "cmd:sentiment" },
     { text: "📋 主選單", callback_data: "cmd:help" },
   ]);
-  rows.push([{ text: "🌐 開啟孫悟空STOCK V9.6 網頁版", url: siteBase }]);
+  rows.push([{ text: "🌐 開啟齊天大聖 QUANT Terminal V9.6 網頁版", url: siteBase }]);
 
   return { text: lines.join("\n"), reply_markup: { inline_keyboard: rows } };
 }
@@ -1653,7 +1653,7 @@ export async function handleCommand(parsed, chatId, env, fetcher = fetch) {
     return {
       text: res.already
         ? "✅ 這個對話已經在<b>每日盤後自動推播</b>名單中！\n每個交易日盤後（大盤日K、明日與 20 日 Kronos 模型更新完成後）將自動發送大盤預測與六大策略總覽（V9.6）。"
-        : "🔔 <b>訂閱成功！</b>\n之後每個交易日盤後（約 15:15～18:00，待資料與模型同日核對完成），會自動推播：\n1. 大盤位階、三大法人籌碼＋明日與未來 20 交易日 Kronos 推演\n2. 孫悟空STOCK V9.6 六大策略（主升段 v2.1／當沖多空 V5／強勢飆股 v2.1／MACD+ v2／AI篩選 v2）",
+        : "🔔 <b>訂閱成功！</b>\n之後每個交易日盤後（約 15:15～18:00，待資料與模型同日核對完成），會自動推播：\n1. 大盤位階、三大法人籌碼＋明日與未來 20 交易日 Kronos 推演\n2. 齊天大聖 QUANT Terminal V9.6 六大策略（主升段 v2.1／當沖多空 V5／強勢飆股 v2.1／MACD+ v2／AI篩選 v2）",
       reply_markup: {
         inline_keyboard: [
           [

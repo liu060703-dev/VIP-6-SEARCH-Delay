@@ -108,7 +108,7 @@ test('SITE_ASSETS service binding serves all V9.6 commands (market, sentiment, c
   assert.equal(daily.length, 2);
   assert.match(daily[0].text, /台股加權指數/);
   assert.match(daily[0].text, /大盤三大法人買賣超/);
-  assert.match(daily[1].text, /孫悟空STOCK V9\.6｜每日盤後六大策略總覽/);
+  assert.match(daily[1].text, /齊天大聖 QUANT Terminal V9\.6｜每日盤後六大策略總覽/);
   assert.match(daily[1].text, /主升段 v2\.1/);
   assert.match(daily[1].text, /當沖空 V5/);
   assert.match(daily[1].text, /AI篩選 v2/);
@@ -150,7 +150,7 @@ test('subscribe, unsubscribe, and runDailyBroadcast deduplicate by tradeDate', a
   assert.match(run1.tradeDate, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(sent.length, 2);
   assert.match(sent[0].text, /每日盤後自動推播/);
-  assert.match(sent[1].text, /孫悟空STOCK V9\.6｜每日盤後六大策略總覽/);
+  assert.match(sent[1].text, /齊天大聖 QUANT Terminal V9\.6｜每日盤後六大策略總覽/);
 
   // Second broadcast on same tradeDate skips cleanly
   const run2 = await bot.runDailyBroadcast(env, mockFetch);
