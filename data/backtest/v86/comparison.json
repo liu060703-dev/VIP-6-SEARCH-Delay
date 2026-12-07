@@ -1,7 +1,7 @@
 {
   "schema": "v86-comparison-v1",
-  "generatedAt": "2026-11-03T10:42:34.630Z",
-  "policySHA256": "afd2a50467a31baff21de9ef72677532efaaa270e0e8fbc8f962ab52049b498c",
+  "generatedAt": "2026-12-07T16:01:54.330Z",
+  "policySHA256": "5a18aa070837246c784bf3b4ddbe8f0ae616b13e2bbe9947d476b25afb6c7ca9",
   "sampleUnit": "ONE_TARGET_TRADING_DAY",
   "protocol": "FIXED_POLICY_CHRONOLOGICAL_50_20_30_NO_OPTIMIZATION",
   "partitions": {
@@ -36,7 +36,7 @@
           },
           "returnMAE": 0.009891507087134278,
           "intervalCoverage": 0.896551724137931,
-          "meanIntervalWidthReturn": 0.03555509400351241,
+          "meanIntervalWidthReturn": 0.0355550966315897,
           "calibration": {
             "status": "UNCALIBRATED_SAMPLE_SHARES_DIAGNOSTIC_ONLY",
             "multiclassBrier": 0.6550377155172413,
@@ -742,9 +742,9 @@
             "n": 7,
             "hitRate": 0.5714285714285714
           },
-          "returnMAE": 0.01207050707219601,
+          "returnMAE": 0.012070504840728814,
           "intervalCoverage": 0.8333333333333334,
-          "meanIntervalWidthReturn": 0.03745485380758232,
+          "meanIntervalWidthReturn": 0.03745485752259206,
           "calibration": {
             "status": "UNCALIBRATED_SAMPLE_SHARES_DIAGNOSTIC_ONLY",
             "multiclassBrier": 0.5945095486111112,
@@ -841,7 +841,7 @@
             "BULL_PULLBACK": {
               "n": 5,
               "accuracy": 0.4,
-              "returnMAE": 0.014217456684903951
+              "returnMAE": 0.014217448651622045
             },
             "CRASH_RISK": {
               "n": 2,
@@ -997,9 +997,9 @@
             "n": 5,
             "hitRate": 0.6
           },
-          "returnMAE": 0.01207050707219601,
+          "returnMAE": 0.012070504840728814,
           "intervalCoverage": 0.8888888888888888,
-          "meanIntervalWidthReturn": 0.054087790216823556,
+          "meanIntervalWidthReturn": 0.05408779442901969,
           "calibration": {
             "status": "UNCALIBRATED_SAMPLE_SHARES_DIAGNOSTIC_ONLY",
             "multiclassBrier": 0.5945095486111112,
@@ -1096,7 +1096,7 @@
             "BULL_PULLBACK": {
               "n": 5,
               "accuracy": 0.4,
-              "returnMAE": 0.014217456684903951
+              "returnMAE": 0.014217448651622045
             },
             "CRASH_RISK": {
               "n": 2,
@@ -1156,9 +1156,9 @@
             "n": 9,
             "hitRate": 0.5555555555555556
           },
-          "returnMAE": 0.010345184405897642,
+          "returnMAE": 0.01034518371337334,
           "intervalCoverage": 0.8793103448275862,
-          "meanIntervalWidthReturn": 0.03533191532984853,
+          "meanIntervalWidthReturn": 0.03533191779682123,
           "calibration": {
             "status": "UNCALIBRATED_SAMPLE_SHARES_DIAGNOSTIC_ONLY",
             "multiclassBrier": 0.6378300107758621,
@@ -1260,7 +1260,7 @@
             "BULL_PULLBACK": {
               "n": 14,
               "accuracy": 0.2857142857142857,
-              "returnMAE": 0.011041751982162729
+              "returnMAE": 0.011041749113133477
             },
             "STRONG_BREAKOUT": {
               "n": 2,
@@ -1411,9 +1411,9 @@
             "n": 6,
             "hitRate": 0.6666666666666666
           },
-          "returnMAE": 0.010345184405897642,
+          "returnMAE": 0.01034518371337334,
           "intervalCoverage": 0.9482758620689655,
-          "meanIntervalWidthReturn": 0.05918852019471121,
+          "meanIntervalWidthReturn": 0.05918852150194449,
           "calibration": {
             "status": "UNCALIBRATED_SAMPLE_SHARES_DIAGNOSTIC_ONLY",
             "multiclassBrier": 0.6378300107758621,
@@ -1515,7 +1515,7 @@
             "BULL_PULLBACK": {
               "n": 14,
               "accuracy": 0.2857142857142857,
-              "returnMAE": 0.011041751982162729
+              "returnMAE": 0.011041749113133477
             },
             "STRONG_BREAKOUT": {
               "n": 2,
@@ -1782,7 +1782,7 @@
         "direction": "MIXED",
         "pointReturn": -0.002475143388109391,
         "low": 44709.80390625,
-        "high": 46164.83125,
+        "high": 46164.830859375,
         "shares": {
           "BULL": 0.3125,
           "BEAR": 0.5,
@@ -1893,7 +1893,7 @@
       "A": {
         "direction": "MIXED",
         "pointReturn": 0.003958215366786311,
-        "low": 44971.421875,
+        "low": 44971.418359375,
         "high": 46884.56484375,
         "shares": {
           "BULL": 0.53125,
@@ -2845,7 +2845,7 @@
       "A": {
         "direction": "MIXED",
         "pointReturn": 0.005187735852160813,
-        "low": 46572.09921875,
+        "low": 46572.098828125,
         "high": 48073.82109375,
         "shares": {
           "BULL": 0.59375,
@@ -2902,7 +2902,7 @@
         "direction": "BULL",
         "pointReturn": 0.0066054089964131535,
         "low": 46659.83515625,
-        "high": 48115.67734375,
+        "high": 48115.677734375,
         "shares": {
           "BULL": 0.65625,
           "BEAR": 0.1875,
@@ -3069,7 +3069,7 @@
       "A": {
         "direction": "MIXED",
         "pointReturn": 0.002209335708657223,
-        "low": 45272.135546875,
+        "low": 45272.1359375,
         "high": 46653.88203125,
         "shares": {
           "BULL": 0.4375,
@@ -4132,8 +4132,8 @@
       "historySignature": "eb1b95e4",
       "A": {
         "direction": "MIXED",
-        "pointReturn": -0.0005024400097644044,
-        "low": 47854.484375,
+        "pointReturn": -0.0005024801761739361,
+        "low": 47854.483984375,
         "high": 49565.34765625,
         "shares": {
           "BULL": 0.34375,
@@ -4161,7 +4161,7 @@
       },
       "C": {
         "direction": "ABSTAIN",
-        "pointReturn": -0.0005024400097644044,
+        "pointReturn": -0.0005024801761739361,
         "low": 47545.36280130167,
         "high": 49706.29719869833,
         "shares": {
@@ -4302,7 +4302,7 @@
         "direction": "BEAR",
         "pointReturn": -0.005842552674934609,
         "low": 45401.95625,
-        "high": 47236.828515625,
+        "high": 47236.828125,
         "shares": {
           "BULL": 0.21875,
           "BEAR": 0.6875,
@@ -4637,7 +4637,7 @@
       "A": {
         "direction": "MIXED",
         "pointReturn": -0.008287915412847568,
-        "low": 44741.146484375,
+        "low": 44741.14296875,
         "high": 46943.598046875,
         "shares": {
           "BULL": 0.21875,
@@ -4666,7 +4666,7 @@
       "C": {
         "direction": "ABSTAIN",
         "pointReturn": -0.008287915412847568,
-        "low": 44741.146484375,
+        "low": 44741.14296875,
         "high": 47662.901805760586,
         "shares": {
           "BULL": 0.21875,
@@ -4694,7 +4694,7 @@
         "direction": "MIXED",
         "pointReturn": 0.006476675324798897,
         "low": 44468.09296875,
-        "high": 46271.028515625,
+        "high": 46271.028125,
         "shares": {
           "BULL": 0.53125,
           "BEAR": 0.3125,
