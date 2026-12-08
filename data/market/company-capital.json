@@ -1,13 +1,13 @@
 {
   "schema": "shitou-company-capital-v1",
-  "generatedAt": "2026-12-07T13:29:53.349Z",
+  "generatedAt": "2026-12-08T23:20:39.775Z",
   "sources": {
     "twse": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
     "tpex": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
   },
   "sourceDates": {
-    "twse": "2026-12-06",
-    "tpex": "2026-12-07"
+    "twse": "2026-12-08",
+    "tpex": "2026-12-08"
   },
   "counts": {
     "total": 1992,
@@ -1289,7 +1289,7 @@
     "1795": {
       "name": "美時",
       "market": "TWSE",
-      "paidInCapitalNtd": 2700352570,
+      "paidInCapitalNtd": 2699886590,
       "listingDate": "2019-12-16"
     },
     "1796": {
@@ -2483,7 +2483,7 @@
     "2461": {
       "name": "光群雷",
       "market": "TWSE",
-      "paidInCapitalNtd": 1902939630,
+      "paidInCapitalNtd": 1852939630,
       "listingDate": "2001-09-17"
     },
     "2462": {
@@ -2897,7 +2897,7 @@
     "2614": {
       "name": "東森",
       "market": "TWSE",
-      "paidInCapitalNtd": 3534461420,
+      "paidInCapitalNtd": 4784461420,
       "listingDate": "1995-09-23"
     },
     "2615": {
@@ -3557,7 +3557,7 @@
     "3017": {
       "name": "奇鋐",
       "market": "TWSE",
-      "paidInCapitalNtd": 3926701070,
+      "paidInCapitalNtd": 3944786070,
       "listingDate": "2002-09-27"
     },
     "3018": {
@@ -5549,7 +5549,7 @@
     "4163": {
       "name": "鐿鈦",
       "market": "TPEx",
-      "paidInCapitalNtd": 506751430,
+      "paidInCapitalNtd": 506681430,
       "listingDate": "2012-11-15"
     },
     "4164": {
@@ -6191,13 +6191,13 @@
     "4737": {
       "name": "華廣",
       "market": "TWSE",
-      "paidInCapitalNtd": 773982530,
+      "paidInCapitalNtd": 774092530,
       "listingDate": "2010-12-23"
     },
     "4739": {
       "name": "康普",
       "market": "TWSE",
-      "paidInCapitalNtd": 1246513130,
+      "paidInCapitalNtd": 1247024140,
       "listingDate": "2017-09-08"
     },
     "4741": {
@@ -6587,7 +6587,7 @@
     "4979": {
       "name": "華星光",
       "market": "TPEx",
-      "paidInCapitalNtd": 1428020270,
+      "paidInCapitalNtd": 1429416550,
       "listingDate": "2011-12-12"
     },
     "4989": {
@@ -8093,7 +8093,7 @@
     "6209": {
       "name": "今國光",
       "market": "TWSE",
-      "paidInCapitalNtd": 1818875490,
+      "paidInCapitalNtd": 1824061450,
       "listingDate": "2004-11-08"
     },
     "6210": {
@@ -9623,7 +9623,7 @@
     "6799": {
       "name": "來頡",
       "market": "TWSE",
-      "paidInCapitalNtd": 436521930,
+      "paidInCapitalNtd": 436422930,
       "listingDate": "2022-05-12"
     },
     "6803": {
@@ -11067,7 +11067,7 @@
       "listingDate": "2014-04-11"
     },
     "8155": {
-      "name": "博智電子",
+      "name": "博智",
       "market": "TPEx",
       "paidInCapitalNtd": 628851790,
       "listingDate": "2012-12-18"
@@ -11183,7 +11183,7 @@
     "8277": {
       "name": "商丞",
       "market": "TPEx",
-      "paidInCapitalNtd": 395000000,
+      "paidInCapitalNtd": 495000000,
       "listingDate": "2004-12-27"
     },
     "8279": {
