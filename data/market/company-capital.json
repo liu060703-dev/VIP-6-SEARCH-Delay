@@ -1,13 +1,13 @@
 {
   "schema": "shitou-company-capital-v1",
-  "generatedAt": "2026-12-08T23:20:39.775Z",
+  "generatedAt": "2026-12-10T02:41:45.959Z",
   "sources": {
     "twse": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
     "tpex": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
   },
   "sourceDates": {
-    "twse": "2026-12-08",
-    "tpex": "2026-12-08"
+    "twse": "2026-12-09",
+    "tpex": "2026-12-09"
   },
   "counts": {
     "total": 1992,
@@ -2063,7 +2063,7 @@
     "2362": {
       "name": "藍天",
       "market": "TWSE",
-      "paidInCapitalNtd": 6222630000,
+      "paidInCapitalNtd": 6122630000,
       "listingDate": "1997-04-02"
     },
     "2363": {
@@ -2285,7 +2285,7 @@
     "2417": {
       "name": "圓剛",
       "market": "TWSE",
-      "paidInCapitalNtd": 1572188640,
+      "paidInCapitalNtd": 1571488640,
       "listingDate": "2000-09-11"
     },
     "2419": {
@@ -5009,7 +5009,7 @@
     "3605": {
       "name": "宏致",
       "market": "TWSE",
-      "paidInCapitalNtd": 1752703390,
+      "paidInCapitalNtd": 1770126570,
       "listingDate": "2009-03-26"
     },
     "3607": {
@@ -5333,7 +5333,7 @@
     "3717": {
       "name": "聯嘉投控",
       "market": "TWSE",
-      "paidInCapitalNtd": 2109482860,
+      "paidInCapitalNtd": 2203008650,
       "listingDate": "2025-08-15"
     },
     "3718": {
@@ -8951,7 +8951,7 @@
     "6576": {
       "name": "逸達",
       "market": "TPEx",
-      "paidInCapitalNtd": 1575405410,
+      "paidInCapitalNtd": 1575432660,
       "listingDate": "2018-06-29"
     },
     "6577": {
@@ -9251,7 +9251,7 @@
     "6669": {
       "name": "緯穎",
       "market": "TWSE",
-      "paidInCapitalNtd": 5601997720,
+      "paidInCapitalNtd": 5840254990,
       "listingDate": "2019-03-27"
     },
     "6670": {
@@ -10019,7 +10019,7 @@
     "6933": {
       "name": "AMAX-KY",
       "market": "TWSE",
-      "paidInCapitalNtd": 427326010,
+      "paidInCapitalNtd": 427876010,
       "listingDate": "2023-11-08"
     },
     "6934": {
@@ -10205,7 +10205,7 @@
     "7556": {
       "name": "意德士科技",
       "market": "TPEx",
-      "paidInCapitalNtd": 290808690,
+      "paidInCapitalNtd": 292184040,
       "listingDate": "2020-10-30"
     },
     "7584": {
@@ -10349,7 +10349,7 @@
     "7730": {
       "name": "暉盛-創",
       "market": "TWSE",
-      "paidInCapitalNtd": 386365680,
+      "paidInCapitalNtd": 406365680,
       "listingDate": "2025-11-04"
     },
     "7732": {
@@ -11561,7 +11561,7 @@
     "8916": {
       "name": "光隆",
       "market": "TPEx",
-      "paidInCapitalNtd": 1488411510,
+      "paidInCapitalNtd": 1488486510,
       "listingDate": "1999-04-20"
     },
     "8917": {
