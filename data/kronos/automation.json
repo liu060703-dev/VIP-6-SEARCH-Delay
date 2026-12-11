@@ -1,9 +1,9 @@
 {
   "schema": "KRONOS_AUTOMATION_V1",
-  "identity": "ab5c3623c135fcdc8de7793d3f2390e69e360e6f818d9dc069698211bbb8029e",
-  "asOf": "2026-12-09",
-  "targetDate": "2026-12-10",
-  "generatedAt": "2026-12-10T02:59:21.861Z",
-  "successCount": 1690,
+  "identity": "304b64632d5396f63d0b4259f3c06b2397ec1280c4c0d764794a247ac6214557",
+  "asOf": "2026-12-10",
+  "targetDate": "2026-12-11",
+  "generatedAt": "2026-12-11T05:51:47.813Z",
+  "successCount": 1687,
   "unavailable": {}
 }
