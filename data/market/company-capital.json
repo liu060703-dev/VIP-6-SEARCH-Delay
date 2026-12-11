@@ -1,13 +1,13 @@
 {
   "schema": "shitou-company-capital-v1",
-  "generatedAt": "2026-12-10T02:41:45.959Z",
+  "generatedAt": "2026-12-11T05:35:12.006Z",
   "sources": {
     "twse": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
     "tpex": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
   },
   "sourceDates": {
-    "twse": "2026-12-09",
-    "tpex": "2026-12-09"
+    "twse": "2026-12-10",
+    "tpex": "2026-12-10"
   },
   "counts": {
     "total": 1992,
@@ -3947,7 +3947,7 @@
     "3131": {
       "name": "弘塑",
       "market": "TPEx",
-      "paidInCapitalNtd": 298316230,
+      "paidInCapitalNtd": 304136010,
       "listingDate": "2011-01-17"
     },
     "3135": {
@@ -9005,7 +9005,7 @@
     "6589": {
       "name": "台康生技",
       "market": "TWSE",
-      "paidInCapitalNtd": 3020681690,
+      "paidInCapitalNtd": 3027880180,
       "listingDate": "2025-07-21"
     },
     "6590": {
@@ -9137,7 +9137,7 @@
     "6629": {
       "name": "泰金-KY",
       "market": "TPEx",
-      "paidInCapitalNtd": 383795630,
+      "paidInCapitalNtd": 383838920,
       "listingDate": "2019-06-06"
     },
     "6637": {
@@ -9275,7 +9275,7 @@
     "6674": {
       "name": "鋐寶科技",
       "market": "TWSE",
-      "paidInCapitalNtd": 682224590,
+      "paidInCapitalNtd": 682044590,
       "listingDate": "2018-11-28"
     },
     "6679": {
@@ -10067,7 +10067,7 @@
     "6949": {
       "name": "沛爾*-創",
       "market": "TWSE",
-      "paidInCapitalNtd": 655800500,
+      "paidInCapitalNtd": 657800500,
       "listingDate": "2024-03-08"
     },
     "6951": {
@@ -10271,7 +10271,7 @@
     "7710": {
       "name": "東擎科技",
       "market": "TWSE",
-      "paidInCapitalNtd": 700195800,
+      "paidInCapitalNtd": 699875800,
       "listingDate": "2026-10-27"
     },
     "7711": {
@@ -10943,7 +10943,7 @@
     "8091": {
       "name": "翔名",
       "market": "TPEx",
-      "paidInCapitalNtd": 569436510,
+      "paidInCapitalNtd": 577826800,
       "listingDate": "2004-06-24"
     },
     "8092": {
