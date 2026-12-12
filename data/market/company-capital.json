@@ -1,13 +1,13 @@
 {
   "schema": "shitou-company-capital-v1",
-  "generatedAt": "2026-12-11T05:35:12.006Z",
+  "generatedAt": "2026-12-12T05:30:54.625Z",
   "sources": {
     "twse": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
     "tpex": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
   },
   "sourceDates": {
-    "twse": "2026-12-10",
-    "tpex": "2026-12-10"
+    "twse": "2026-12-11",
+    "tpex": "2026-12-11"
   },
   "counts": {
     "total": 1992,
@@ -3503,7 +3503,7 @@
     "3005": {
       "name": "神基",
       "market": "TWSE",
-      "paidInCapitalNtd": 6245701500,
+      "paidInCapitalNtd": 6248015500,
       "listingDate": "2002-02-25"
     },
     "3006": {
@@ -5447,7 +5447,7 @@
     "4128": {
       "name": "中天",
       "market": "TPEx",
-      "paidInCapitalNtd": 5881705970,
+      "paidInCapitalNtd": 6031705970,
       "listingDate": "2006-06-09"
     },
     "4129": {
@@ -7535,7 +7535,7 @@
     "6021": {
       "name": "美好證",
       "market": "TPEx",
-      "paidInCapitalNtd": 3120059740,
+      "paidInCapitalNtd": 3082479740,
       "listingDate": "2003-04-21"
     },
     "6023": {
@@ -8423,7 +8423,7 @@
     "6283": {
       "name": "淳安",
       "market": "TWSE",
-      "paidInCapitalNtd": 1475813430,
+      "paidInCapitalNtd": 1474813430,
       "listingDate": "2008-01-21"
     },
     "6284": {
@@ -8471,7 +8471,7 @@
     "6409": {
       "name": "旭隼",
       "market": "TWSE",
-      "paidInCapitalNtd": 882535660,
+      "paidInCapitalNtd": 882285660,
       "listingDate": "2014-03-31"
     },
     "6411": {
@@ -9893,7 +9893,7 @@
     "6902": {
       "name": "GOGOLOOK",
       "market": "TWSE",
-      "paidInCapitalNtd": 355504980,
+      "paidInCapitalNtd": 359614480,
       "listingDate": "2023-07-13"
     },
     "6903": {
@@ -10757,7 +10757,7 @@
     "8042": {
       "name": "金山電",
       "market": "TPEx",
-      "paidInCapitalNtd": 1314799540,
+      "paidInCapitalNtd": 1428604180,
       "listingDate": "2004-03-22"
     },
     "8043": {
@@ -11111,7 +11111,7 @@
     "8210": {
       "name": "勤誠",
       "market": "TWSE",
-      "paidInCapitalNtd": 1256191460,
+      "paidInCapitalNtd": 1256019460,
       "listingDate": "2011-12-01"
     },
     "8213": {
