@@ -3,26 +3,10 @@
   "symbol": "TAIEX",
   "market": "TWSE_INDEX",
   "name": "臺灣加權股價指數",
-  "closeDate": "2026-12-11",
-  "close": 36814.39,
+  "closeDate": "2026-12-15",
+  "close": 36102.06,
   "completed": true,
   "dailySeries": [
-    {
-      "date": "2026-06-18",
-      "open": 45972.26,
-      "high": 46565.7,
-      "low": 45972.26,
-      "close": 46465.2,
-      "volume": 16336544104
-    },
-    {
-      "date": "2026-06-22",
-      "open": 46679.57,
-      "high": 47871.19,
-      "low": 46679.57,
-      "close": 47741.51,
-      "volume": 15727229822
-    },
     {
       "date": "2026-06-23",
       "open": 47795.09,
@@ -966,6 +950,22 @@
       "low": 36743.82,
       "close": 36814.39,
       "volume": 11750564814
+    },
+    {
+      "date": "2026-12-14",
+      "open": 37321.96,
+      "high": 37811.58,
+      "low": 36908.37,
+      "close": 37028.17,
+      "volume": 8860997316
+    },
+    {
+      "date": "2026-12-15",
+      "open": 36560.97,
+      "high": 36694.53,
+      "low": 35980.87,
+      "close": 36102.06,
+      "volume": 9531846684
     }
   ],
   "dailySeriesMeta": {
@@ -973,10 +973,10 @@
     "requestedBars": 120,
     "minRecommendedBars": 60,
     "returnedBars": 120,
-    "taiexOhlcRowsAvailable": 471,
-    "fmtqikVolumeRowsAvailable": 153,
-    "firstDate": "2026-06-18",
-    "lastDate": "2026-12-11",
+    "taiexOhlcRowsAvailable": 473,
+    "fmtqikVolumeRowsAvailable": 155,
+    "firstDate": "2026-06-23",
+    "lastDate": "2026-12-15",
     "ascending": true,
     "onlyCompletedBars": true,
     "readyForTrident": true,
@@ -1482,26 +1482,26 @@
       "2027-12-29",
       "2027-12-30"
     ],
-    "generatedAt": "2026-12-12T05:30:51.729Z",
+    "generatedAt": "2026-12-15T09:48:27.402Z",
     "futureSessionPolicy": "依目前公告交易日；臨時休市可能變更",
     "sourceSha256": "79b9c509a48ecb746e7936fda5aa1a956283a90368a7a7d1f1e1b53799e23787",
     "historicalSource": "https://www.twse.com.tw/exchangeReport/FMTQIK",
-    "historicalSnapshotHash": "5df67484bfc6d1cc69c3f19bc18c8e55d4a716d241df6a63f525537f8e64e7f6",
-    "end": "2026-12-11",
+    "historicalSnapshotHash": "ffec2b5e1a1a7563b596c2e0f541de35ca9085c1f3d8a830ddbd8911a31adda3",
+    "end": "2026-12-15",
     "independentIndexCalendar": true
   },
   "sourceReceipt": {
     "url": "https://vip-6-market-api.liu060703.workers.dev/?market=TAIEX",
     "officialRecovery": null,
-    "retrievedAt": "2026-12-12T05:30:51.729Z",
-    "sha256": "be07c9f474ac32d675e30d3c7928a3a132455f423e8f379c63f73059bd0e059a",
+    "retrievedAt": "2026-12-15T09:48:27.402Z",
+    "sha256": "7e1defeb433f17b8bdc0f80ddc33a44ba7aa037dfe36e1560b3d0598c5565139",
     "officialChecks": [
       {
         "month": "2026-12",
         "url": "https://www.twse.com.tw/exchangeReport/FMTQIK?response=json&date=20261201",
-        "sha256": "257c47c3ab3d5a4f245505d59c18aeed4d8df2d8c3cf92c00ad003fcb8308bfb"
+        "sha256": "74f16d20c1273b4b847283755ca521cfa35c07a9cb773dc1e247a84aa01e7d33"
       }
     ],
-    "expectedCompletedDate": "2026-12-11"
+    "expectedCompletedDate": "2026-12-15"
   }
 }

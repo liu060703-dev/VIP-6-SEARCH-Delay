@@ -1,13 +1,13 @@
 {
   "schema": "shitou-company-capital-v1",
-  "generatedAt": "2026-12-12T05:30:54.625Z",
+  "generatedAt": "2026-12-15T09:48:29.725Z",
   "sources": {
     "twse": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
     "tpex": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
   },
   "sourceDates": {
-    "twse": "2026-12-11",
-    "tpex": "2026-12-11"
+    "twse": "2026-12-14",
+    "tpex": "2026-12-14"
   },
   "counts": {
     "total": 1992,
@@ -6377,7 +6377,7 @@
     "4912": {
       "name": "聯德控股-KY",
       "market": "TWSE",
-      "paidInCapitalNtd": 669530990,
+      "paidInCapitalNtd": 669130990,
       "listingDate": "2015-05-21"
     },
     "4915": {
@@ -6695,7 +6695,7 @@
     "5209": {
       "name": "新鼎",
       "market": "TPEx",
-      "paidInCapitalNtd": 285672240,
+      "paidInCapitalNtd": 305749840,
       "listingDate": "2002-02-25"
     },
     "5210": {
@@ -7631,7 +7631,7 @@
     "6117": {
       "name": "迎廣",
       "market": "TWSE",
-      "paidInCapitalNtd": 925867490,
+      "paidInCapitalNtd": 934164850,
       "listingDate": "2003-08-25"
     },
     "6118": {
