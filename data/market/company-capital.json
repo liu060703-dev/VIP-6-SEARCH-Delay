@@ -1,13 +1,13 @@
 {
   "schema": "shitou-company-capital-v1",
-  "generatedAt": "2026-12-15T09:48:29.725Z",
+  "generatedAt": "2026-12-16T20:55:51.733Z",
   "sources": {
     "twse": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
     "tpex": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
   },
   "sourceDates": {
-    "twse": "2026-12-14",
-    "tpex": "2026-12-14"
+    "twse": "2026-12-15",
+    "tpex": "2026-12-16"
   },
   "counts": {
     "total": 1992,
@@ -1871,7 +1871,7 @@
     "2312": {
       "name": "金寶",
       "market": "TWSE",
-      "paidInCapitalNtd": 15059532110,
+      "paidInCapitalNtd": 15065762110,
       "listingDate": "1989-11-07"
     },
     "2313": {
@@ -2501,7 +2501,7 @@
     "2465": {
       "name": "麗臺",
       "market": "TWSE",
-      "paidInCapitalNtd": 939460310,
+      "paidInCapitalNtd": 1039460310,
       "listingDate": "2001-09-19"
     },
     "2466": {
@@ -5183,7 +5183,7 @@
     "3680": {
       "name": "家登",
       "market": "TPEx",
-      "paidInCapitalNtd": 962116900,
+      "paidInCapitalNtd": 970389900,
       "listingDate": "2011-08-31"
     },
     "3684": {
@@ -7943,7 +7943,7 @@
     "6182": {
       "name": "合晶",
       "market": "TPEx",
-      "paidInCapitalNtd": 6253056620,
+      "paidInCapitalNtd": 6409703390,
       "listingDate": "2002-05-16"
     },
     "6183": {
@@ -8555,7 +8555,7 @@
     "6435": {
       "name": "大中",
       "market": "TPEx",
-      "paidInCapitalNtd": 374613000,
+      "paidInCapitalNtd": 374603000,
       "listingDate": "2016-01-07"
     },
     "6438": {
@@ -8651,7 +8651,7 @@
     "6472": {
       "name": "保瑞",
       "market": "TWSE",
-      "paidInCapitalNtd": 1280191220,
+      "paidInCapitalNtd": 1280133060,
       "listingDate": "2023-12-19"
     },
     "6474": {
@@ -8921,7 +8921,7 @@
     "6568": {
       "name": "宏觀",
       "market": "TPEx",
-      "paidInCapitalNtd": 307962000,
+      "paidInCapitalNtd": 310302000,
       "listingDate": "2016-12-28"
     },
     "6569": {
@@ -9797,7 +9797,7 @@
     "6870": {
       "name": "騰雲",
       "market": "TPEx",
-      "paidInCapitalNtd": 283175500,
+      "paidInCapitalNtd": 296648150,
       "listingDate": "2023-09-14"
     },
     "6872": {
